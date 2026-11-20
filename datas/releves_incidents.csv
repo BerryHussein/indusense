@@ -1,0 +1,1246 @@
+incident_id;date;time;operator_name;machine_id;severity;operator_badge;comment;shift;type_surchauffe;type_baisse_pression;type_vibration;type_bruit_mecanique;type_surconsommation;type_blocage_mecanique;type_alarme_capteur;type_arret_urgence;type_defaut_qualite
+INC-000001;01/06/2025;05:42;Lucas Bernard;MACH-06;4;OP1002;chauffe anormale;nuit;1;0;0;0;0;0;0;0;0
+INC-000002;01/06/2025;21:08;Hugo Thomas;MACH-15;3;OP1004;micro-fuite / baisse pression;apres-midi;0;1;0;0;0;0;0;0;0
+INC-000003;02/06/2025;05:43;Lucas Bernard;MACH-10;2;OP1002;défaut capteur confirmé;nuit;0;0;0;0;0;0;1;0;0
+INC-000004;03/06/2025;05:43;Sophie Leclerc;MACH-10;3;OP1006;signal capteur hors plage;nuit;0;0;0;0;0;0;1;0;0
+INC-000005;04/06/2025;01:01;Marie Dupont;MACH-14;2;OP1001;alerte température haute;nuit;1;0;0;0;0;0;0;0;0
+INC-000006;04/06/2025;05:43;Lucas Bernard;MACH-10;4;OP1002;alarme capteur;nuit;0;0;0;0;0;0;1;0;0
+INC-000007;04/06/2025;22:24;Chloé Robert;MACH-01;3;OP1005;surchauffe capteur thermique;nuit;1;0;0;0;0;0;0;0;0
+INC-000008;05/06/2025;01:01;Lucas Bernard;MACH-14;3;OP1002;montée thermique progressive;nuit;1;0;0;0;0;0;0;0;0
+INC-000009;06/06/2025;01:01;Lucas Bernard;MACH-14;4;OP1002;chauffe anormale;nuit;1;0;0;0;0;0;0;0;0
+INC-000010;07/06/2025;00:56;Camille Martin;MACH-13;3;OP1001;bruit mécanique anormal;nuit;0;0;0;1;0;0;0;0;0
+INC-000011;08/06/2025;09:10;Nathan Richard;MACH-06;3;OP1006;chauffe anormale;matin;1;0;0;0;0;0;0;0;0
+INC-000012;09/06/2025;03:34;Emma Dubois;MACH-10;3;OP1003;alarme capteur;nuit;0;0;0;0;0;0;1;0;0
+INC-000013;10/06/2025;01:11;Chloé Robert;MACH-03;3;OP1005;alarme capteur active;nuit;0;0;0;0;0;0;1;0;0
+INC-000014;11/06/2025;14:54;Jules Moreau;MACH-01;3;OP1010;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000015;11/06/2025;18:38;Hugo Thomas;MACH-01;2;OP1004;vibrations excessives détectées;apres-midi;0;0;1;0;0;0;0;0;0
+INC-000016;11/06/2025;18:43;Lucas Bernard;MACH-01;2;OP1002;vibration anormale roulement;apres-midi;0;0;1;0;0;0;0;0;0
+INC-000017;12/06/2025;04:17;Sophie Leclerc;MACH-06;2;OP1006;défaut capteur confirmé;nuit;0;0;0;0;0;0;1;0;0
+INC-000018;12/06/2025;04:46;Camille Martin;MACH-15;3;OP1001;vibration excessive;nuit;0;0;1;0;0;0;0;0;0
+INC-000019;12/06/2025;09:25;Marie Dupont;MACH-13;3;OP1001;circuit hydraulique en défaut;matin;0;1;0;0;0;0;0;0;0
+INC-000020;12/06/2025;09:48;Pierre Martin;MACH-13;2;OP1003;baisse pression hydraulique;matin;0;1;0;0;0;0;0;0;0
+INC-000021;12/06/2025;10:27;Emma Dubois;MACH-07;3;OP1003;alarme capteur;matin;0;0;0;0;0;0;1;0;0
+INC-000022;12/06/2025;11:15;Pierre Martin;MACH-01;2;OP1003;oscillations hors tolérance;matin;0;0;1;0;0;0;0;0;0
+INC-000023;12/06/2025;18:38;Pierre Martin;MACH-01;3;OP1003;vibration anormale roulement;apres-midi;0;0;1;0;0;0;0;0;0
+INC-000024;12/06/2025;18:45;Sophie Leclerc;MACH-01;3;OP1006;oscillations hors tolérance;apres-midi;0;0;1;0;0;0;0;0;0
+INC-000025;13/06/2025;04:17;Sophie Leclerc;MACH-06;3;OP1006;défaut capteur confirmé;nuit;0;0;0;0;0;0;1;0;0
+INC-000026;13/06/2025;09:48;Antoine Moreau;MACH-13;3;OP1007;pression en dessous seuil critique;matin;0;1;0;0;0;0;0;0;0
+INC-000027;13/06/2025;09:49;Lucas Bernard;MACH-13;3;OP1002;micro-fuite détectée — chute pression;matin;0;1;0;0;0;0;0;0;0
+INC-000028;13/06/2025;11:02;Pierre Martin;MACH-01;3;OP1003;vibration anormale roulement;matin;0;0;1;0;0;0;0;0;0
+INC-000029;13/06/2025;11:15;Hugo Thomas;MACH-01;3;OP1004;vibration anormale roulement;matin;0;0;1;0;0;0;0;0;0
+INC-000030;13/06/2025;13:44;Antoine Moreau;MACH-12;2;OP1007;balourd rotor confirmé;matin;0;0;1;0;0;0;0;0;0
+INC-000031;13/06/2025;18:38;Jules Moreau;MACH-01;4;OP1010;vibration excessive;apres-midi;0;0;1;0;0;0;0;0;0
+INC-000032;13/06/2025;20:54;Pierre Martin;MACH-06;2;OP1003;pression en dessous seuil critique;apres-midi;0;1;0;0;0;0;0;0;0
+INC-000033;14/06/2025;01:07;Sophie Leclerc;MACH-05;2;OP1006;défaut capteur confirmé;nuit;0;0;0;0;0;0;1;0;0
+INC-000034;14/06/2025;01:43;Lucas Bernard;MACH-05;2;OP1002;perte intermittente signal mesure;nuit;0;0;0;0;0;0;1;0;0
+INC-000035;14/06/2025;04:17;Sarah Leroy;MACH-06;4;OP1009;alarme capteur;nuit;0;0;0;0;0;0;1;0;0
+INC-000036;14/06/2025;09:48;Nathan Richard;MACH-13;4;OP1006;baisse pression hydraulique;matin;0;1;0;0;0;0;0;0;0
+INC-000037;14/06/2025;11:15;Sarah Leroy;MACH-01;4;OP1009;vibration excessive;matin;0;0;1;0;0;0;0;0;0
+INC-000038;14/06/2025;13:44;Marie Dupont;MACH-12;3;OP1001;vibration anormale roulement;matin;0;0;1;0;0;0;0;0;0
+INC-000039;14/06/2025;20:46;Hugo Thomas;MACH-13;3;OP1004;non-conformité dimensionnelle;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000040;14/06/2025;20:54;Marie Dupont;MACH-06;3;OP1001;baisse pression hydraulique;apres-midi;0;1;0;0;0;0;0;0;0
+INC-000041;14/06/2025;21:14;Chloé Robert;MACH-14;2;OP1005;chauffe anormale;apres-midi;1;0;0;0;0;0;0;0;0
+INC-000042;14/06/2025;21:27;Sarah Leroy;MACH-04;3;OP1009;alarme capteur;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000043;15/06/2025;00:07;Antoine Moreau;MACH-01;2;OP1007;alerte température haute;nuit;1;0;0;0;0;0;0;0;0
+INC-000044;15/06/2025;01:31;Sophie Leclerc;MACH-05;3;OP1006;défaut capteur confirmé;nuit;0;0;0;0;0;0;1;0;0
+INC-000045;15/06/2025;01:43;Julie Petit;MACH-05;3;OP1008;alarme capteur active;nuit;0;0;0;0;0;0;1;0;0
+INC-000046;15/06/2025;13:44;Camille Martin;MACH-12;4;OP1001;vibration excessive;matin;0;0;1;0;0;0;0;0;0
+INC-000047;15/06/2025;14:35;Nathan Richard;MACH-15;2;OP1006;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000048;15/06/2025;20:54;Emma Dubois;MACH-06;4;OP1003;micro-fuite / baisse pression;apres-midi;0;1;0;0;0;0;0;0;0
+INC-000049;16/06/2025;00:07;Chloé Robert;MACH-01;3;OP1005;montée thermique progressive;nuit;1;0;0;0;0;0;0;0;0
+INC-000050;16/06/2025;00:50;Antoine Moreau;MACH-01;3;OP1007;surchauffe capteur thermique;nuit;1;0;0;0;0;0;0;0;0
+INC-000051;16/06/2025;01:43;Enzo Durand;MACH-05;4;OP1008;alarme capteur + arrêt ligne;nuit;0;0;0;0;0;0;1;1;0
+INC-000052;16/06/2025;17:35;Camille Martin;MACH-08;3;OP1001;alarme capteur;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000053;16/06/2025;21:17;Emma Dubois;MACH-05;3;OP1003;vibration excessive;apres-midi;0;0;1;0;0;0;0;0;0
+INC-000054;16/06/2025;21:24;Chloé Robert;MACH-05;3;OP1005;surconsommation électrique;apres-midi;0;0;0;0;1;0;0;0;0
+INC-000055;17/06/2025;00:07;Nathan Richard;MACH-01;4;OP1006;chauffe anormale + arrêt ligne;nuit;1;0;0;0;0;0;0;1;0
+INC-000056;19/06/2025;13:22;Sarah Leroy;MACH-15;3;OP1009;défaut qualité pièces;matin;0;0;0;0;0;0;0;0;1
+INC-000057;20/06/2025;06:53;Lina Petit;MACH-15;3;OP1007;défaut qualité pièces constaté;matin;0;0;0;0;0;0;0;0;1
+INC-000058;20/06/2025;23:25;Emma Dubois;MACH-12;2;OP1003;alarme capteur;nuit;0;0;0;0;0;0;1;0;0
+INC-000059;21/06/2025;08:07;Camille Martin;MACH-11;3;OP1001;alarme capteur;matin;0;0;0;0;0;0;1;0;0
+INC-000060;21/06/2025;10:38;Nathan Richard;MACH-12;2;OP1006;vibration excessive;matin;0;0;1;0;0;0;0;0;0
+INC-000061;21/06/2025;20:55;Hugo Thomas;MACH-05;3;OP1004;alarme capteur;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000062;22/06/2025;00:14;Hugo Thomas;MACH-06;2;OP1004;circuit hydraulique en défaut;nuit;0;1;0;0;0;0;0;0;0
+INC-000063;22/06/2025;04:50;Chloé Robert;MACH-09;2;OP1005;surconsommation électrique;nuit;0;0;0;0;1;0;0;0;0
+INC-000064;22/06/2025;12:16;Lina Petit;MACH-05;3;OP1007;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-000065;22/06/2025;15:26;Sarah Leroy;MACH-15;2;OP1009;température anormalement élevée;apres-midi;1;0;0;0;0;0;0;0;0
+INC-000066;22/06/2025;19:31;Jules Moreau;MACH-13;3;OP1010;vibration excessive;apres-midi;0;0;1;0;0;0;0;0;0
+INC-000067;22/06/2025;20:15;Lucas Bernard;MACH-08;3;OP1002;micro-fuite / baisse pression;apres-midi;0;1;0;0;0;0;0;0;0
+INC-000068;23/06/2025;00:14;Sophie Leclerc;MACH-06;3;OP1006;pression en dessous seuil critique;nuit;0;1;0;0;0;0;0;0;0
+INC-000069;23/06/2025;23:16;Lina Petit;MACH-13;3;OP1007;vibration excessive;nuit;0;0;1;0;0;0;0;0;0
+INC-000070;24/06/2025;00:14;Emma Dubois;MACH-06;4;OP1003;micro-fuite / baisse pression;nuit;0;1;0;0;0;0;0;0;0
+INC-000071;24/06/2025;01:51;Lucas Bernard;MACH-06;2;OP1002;pièces hors tolérance — contrôle qualité;nuit;0;0;0;0;0;0;0;0;1
+INC-000072;24/06/2025;09:57;Camille Martin;MACH-06;3;OP1001;micro-fuite / baisse pression;matin;0;1;0;0;0;0;0;0;0
+INC-000073;25/06/2025;01:51;Marie Dupont;MACH-06;3;OP1001;pièces hors tolérance — contrôle qualité;nuit;0;0;0;0;0;0;0;0;1
+INC-000074;25/06/2025;05:43;Lucas Bernard;MACH-03;3;OP1002;chauffe anormale;nuit;1;0;0;0;0;0;0;0;0
+INC-000075;25/06/2025;10:09;Sophie Leclerc;MACH-12;2;OP1006;vibration anormale roulement;matin;0;0;1;0;0;0;0;0;0
+INC-000076;25/06/2025;10:21;Chloé Robert;MACH-03;2;OP1005;surchauffe capteur thermique;matin;1;0;0;0;0;0;0;0;0
+INC-000077;25/06/2025;10:48;Pierre Martin;MACH-03;3;OP1003;surchauffe capteur thermique;matin;1;0;0;0;0;0;0;0;0
+INC-000078;25/06/2025;14:47;Antoine Moreau;MACH-15;2;OP1007;perte intermittente signal mesure;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000079;25/06/2025;14:48;Pierre Martin;MACH-15;2;OP1003;alarme capteur active;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000080;25/06/2025;17:55;Lucas Bernard;MACH-09;3;OP1002;alarme capteur;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000081;26/06/2025;00:07;Enzo Durand;MACH-15;2;OP1008;alarme capteur;nuit;0;0;0;0;0;0;1;0;0
+INC-000082;26/06/2025;01:51;Chloé Robert;MACH-06;4;OP1005;défaut qualité pièces;nuit;0;0;0;0;0;0;0;0;1
+INC-000083;26/06/2025;10:04;Hugo Thomas;MACH-03;3;OP1004;alerte température haute;matin;1;0;0;0;0;0;0;0;0
+INC-000084;26/06/2025;10:09;Antoine Moreau;MACH-12;3;OP1007;vibrations excessives détectées;matin;0;0;1;0;0;0;0;0;0
+INC-000085;26/06/2025;10:21;Marie Dupont;MACH-03;3;OP1001;température anormalement élevée;matin;1;0;0;0;0;0;0;0;0
+INC-000086;26/06/2025;14:28;Marie Dupont;MACH-15;3;OP1001;défaut capteur confirmé;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000087;26/06/2025;14:48;Sophie Leclerc;MACH-15;3;OP1006;perte intermittente signal mesure;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000088;27/06/2025;10:09;Nathan Richard;MACH-12;4;OP1006;vibration excessive;matin;0;0;1;0;0;0;0;0;0
+INC-000089;27/06/2025;10:21;Sarah Leroy;MACH-03;5;OP1009;chauffe anormale;matin;1;0;0;0;0;0;0;0;0
+INC-000090;27/06/2025;13:11;Lina Petit;MACH-03;3;OP1007;surconsommation électrique;matin;0;0;0;0;1;0;0;0;0
+INC-000091;27/06/2025;14:48;Emma Dubois;MACH-15;4;OP1003;alarme capteur + arrêt ligne;apres-midi;0;0;0;0;0;0;1;1;0
+INC-000092;30/06/2025;07:53;Julie Petit;MACH-10;2;OP1008;micro-fuite détectée — chute pression;matin;0;1;0;0;0;0;0;0;0
+INC-000093;01/07/2025;07:19;Camille Martin;MACH-09;3;OP1001;alarme capteur;matin;0;0;0;0;0;0;1;0;0
+INC-000094;01/07/2025;07:53;Chloé Robert;MACH-10;3;OP1005;circuit hydraulique en défaut;matin;0;1;0;0;0;0;0;0;0
+INC-000095;01/07/2025;16:18;Enzo Durand;MACH-05;3;OP1008;défaut qualité pièces;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000096;01/07/2025;20:53;Enzo Durand;MACH-08;3;OP1008;défaut qualité pièces;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000097;02/07/2025;06:33;Marie Dupont;MACH-13;2;OP1001;pic courant anormal moteur;matin;0;0;0;0;1;0;0;0;0
+INC-000098;02/07/2025;07:53;Chloé Robert;MACH-10;4;OP1005;micro-fuite / baisse pression;matin;0;1;0;0;0;0;0;0;0
+INC-000099;02/07/2025;16:53;Sarah Leroy;MACH-08;2;OP1009;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000100;02/07/2025;21:35;Enzo Durand;MACH-04;2;OP1008;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000101;03/07/2025;06:09;Camille Martin;MACH-10;2;OP1001;vibration excessive;matin;0;0;1;0;0;0;0;0;0
+INC-000102;03/07/2025;06:10;Marie Dupont;MACH-13;3;OP1001;surconsommation électrique constatée;matin;0;0;0;0;1;0;0;0;0
+INC-000103;03/07/2025;06:33;Julie Petit;MACH-13;3;OP1008;pic courant anormal moteur;matin;0;0;0;0;1;0;0;0;0
+INC-000104;03/07/2025;23:04;Lucas Bernard;MACH-03;2;OP1002;pic courant anormal moteur;nuit;0;0;0;0;1;0;0;0;0
+INC-000105;03/07/2025;23:17;Lucas Bernard;MACH-03;3;OP1002;consommation hors plage nominale;nuit;0;0;0;0;1;0;0;0;0
+INC-000106;04/07/2025;06:33;Lucas Bernard;MACH-13;4;OP1002;surconsommation électrique;matin;0;0;0;0;1;0;0;0;0
+INC-000107;04/07/2025;14:09;Antoine Moreau;MACH-03;3;OP1007;échauffement bobinage moteur;apres-midi;0;0;0;0;1;0;0;0;0
+INC-000108;04/07/2025;14:10;Marie Dupont;MACH-03;2;OP1001;surconsommation électrique constatée;apres-midi;0;0;0;0;1;0;0;0;0
+INC-000109;04/07/2025;18:26;Hugo Thomas;MACH-09;3;OP1004;alarme capteur;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000110;04/07/2025;23:04;Antoine Moreau;MACH-03;3;OP1007;surconsommation électrique constatée;nuit;0;0;0;0;1;0;0;0;0
+INC-000111;04/07/2025;23:07;Julie Petit;MACH-03;3;OP1008;surconsommation électrique constatée;nuit;0;0;0;0;1;0;0;0;0
+INC-000112;05/07/2025;01:31;Lina Petit;MACH-11;3;OP1007;défaut qualité pièces;nuit;0;0;0;0;0;0;0;0;1
+INC-000113;05/07/2025;14:02;Chloé Robert;MACH-03;3;OP1005;consommation hors plage nominale;apres-midi;0;0;0;0;1;0;0;0;0
+INC-000114;05/07/2025;14:10;Sophie Leclerc;MACH-03;3;OP1006;pic courant anormal moteur;apres-midi;0;0;0;0;1;0;0;0;0
+INC-000115;05/07/2025;15:25;Chloé Robert;MACH-03;2;OP1005;baisse pression hydraulique;apres-midi;0;1;0;0;0;0;0;0;0
+INC-000116;05/07/2025;15:41;Hugo Thomas;MACH-03;3;OP1004;circuit hydraulique en défaut;apres-midi;0;1;0;0;0;0;0;0;0
+INC-000117;05/07/2025;23:04;Sarah Leroy;MACH-03;5;OP1009;pic courant anormal moteur;nuit;0;0;0;0;1;0;0;0;0
+INC-000118;06/07/2025;11:12;Nathan Richard;MACH-02;2;OP1006;défaut qualité pièces;matin;0;0;0;0;0;0;0;0;1
+INC-000119;06/07/2025;14:10;Chloé Robert;MACH-03;5;OP1005;surconsommation électrique;apres-midi;0;0;0;0;1;0;0;0;0
+INC-000120;06/07/2025;15:25;Pierre Martin;MACH-03;3;OP1003;micro-fuite détectée — chute pression;apres-midi;0;1;0;0;0;0;0;0;0
+INC-000121;06/07/2025;15:48;Sophie Leclerc;MACH-03;3;OP1006;pression en dessous seuil critique;apres-midi;0;1;0;0;0;0;0;0;0
+INC-000122;06/07/2025;23:30;Julie Petit;MACH-06;2;OP1008;non-conformité dimensionnelle;nuit;0;0;0;0;0;0;0;0;1
+INC-000123;07/07/2025;12:04;Lucas Bernard;MACH-05;3;OP1002;vibration excessive;matin;0;0;1;0;0;0;0;0;0
+INC-000124;07/07/2025;15:25;Nathan Richard;MACH-03;5;OP1006;micro-fuite / baisse pression;apres-midi;0;1;0;0;0;0;0;0;0
+INC-000125;07/07/2025;23:30;Hugo Thomas;MACH-06;3;OP1004;pièces hors tolérance — contrôle qualité;nuit;0;0;0;0;0;0;0;0;1
+INC-000126;08/07/2025;05:29;Sophie Leclerc;MACH-03;2;OP1006;chute taux de production anormale;nuit;0;0;0;0;0;0;0;0;1
+INC-000127;08/07/2025;05:34;Lucas Bernard;MACH-03;3;OP1002;pièces hors tolérance — contrôle qualité;nuit;0;0;0;0;0;0;0;0;1
+INC-000128;08/07/2025;19:46;Antoine Moreau;MACH-02;2;OP1007;circuit hydraulique en défaut;apres-midi;0;1;0;0;0;0;0;0;0
+INC-000129;08/07/2025;23:30;Lucas Bernard;MACH-06;4;OP1002;défaut qualité pièces;nuit;0;0;0;0;0;0;0;0;1
+INC-000130;09/07/2025;04:31;Antoine Moreau;MACH-13;2;OP1007;pic courant anormal moteur;nuit;0;0;0;0;1;0;0;0;0
+INC-000131;09/07/2025;04:39;Sophie Leclerc;MACH-13;3;OP1006;échauffement bobinage moteur;nuit;0;0;0;0;1;0;0;0;0
+INC-000132;09/07/2025;05:29;Lucas Bernard;MACH-03;3;OP1002;non-conformité dimensionnelle;nuit;0;0;0;0;0;0;0;0;1
+INC-000133;09/07/2025;05:46;Marie Dupont;MACH-03;3;OP1001;pièces hors tolérance — contrôle qualité;nuit;0;0;0;0;0;0;0;0;1
+INC-000134;09/07/2025;07:23;Enzo Durand;MACH-10;2;OP1008;surconsommation électrique;matin;0;0;0;0;1;0;0;0;0
+INC-000135;09/07/2025;09:03;Hugo Thomas;MACH-10;2;OP1004;montée thermique progressive;matin;1;0;0;0;0;0;0;0;0
+INC-000136;09/07/2025;09:48;Chloé Robert;MACH-10;2;OP1005;surchauffe capteur thermique;matin;1;0;0;0;0;0;0;0;0
+INC-000137;09/07/2025;19:46;Marie Dupont;MACH-02;3;OP1001;circuit hydraulique en défaut;apres-midi;0;1;0;0;0;0;0;0;0
+INC-000138;09/07/2025;22:19;Jules Moreau;MACH-05;3;OP1010;défaut qualité pièces;nuit;0;0;0;0;0;0;0;0;1
+INC-000139;10/07/2025;04:31;Julie Petit;MACH-13;3;OP1008;pic courant anormal moteur;nuit;0;0;0;0;1;0;0;0;0
+INC-000140;10/07/2025;04:57;Antoine Moreau;MACH-13;3;OP1007;surconsommation électrique constatée;nuit;0;0;0;0;1;0;0;0;0
+INC-000141;10/07/2025;05:29;Lina Petit;MACH-03;5;OP1007;défaut qualité pièces;nuit;0;0;0;0;0;0;0;0;1
+INC-000142;10/07/2025;08:42;Nathan Richard;MACH-08;3;OP1006;défaut qualité pièces;matin;0;0;0;0;0;0;0;0;1
+INC-000143;10/07/2025;09:03;Sophie Leclerc;MACH-10;3;OP1006;température anormalement élevée;matin;1;0;0;0;0;0;0;0;0
+INC-000144;10/07/2025;09:50;Marie Dupont;MACH-10;3;OP1001;température anormalement élevée;matin;1;0;0;0;0;0;0;0;0
+INC-000145;10/07/2025;19:46;Emma Dubois;MACH-02;4;OP1003;micro-fuite / baisse pression;apres-midi;0;1;0;0;0;0;0;0;0
+INC-000146;10/07/2025;21:49;Hugo Thomas;MACH-12;3;OP1004;défaut qualité pièces;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000147;11/07/2025;04:31;Jules Moreau;MACH-13;4;OP1010;surconsommation électrique;nuit;0;0;0;0;1;0;0;0;0
+INC-000148;11/07/2025;09:03;Enzo Durand;MACH-10;4;OP1008;chauffe anormale + arrêt ligne;matin;1;0;0;0;0;0;0;1;0
+INC-000149;12/07/2025;03:51;Antoine Moreau;MACH-12;2;OP1007;bruit mécanique anormal;nuit;0;0;0;1;0;0;0;0;0
+INC-000150;13/07/2025;03:51;Antoine Moreau;MACH-12;3;OP1007;bruit mécanique anormal;nuit;0;0;0;1;0;0;0;0;0
+INC-000151;13/07/2025;20:11;Enzo Durand;MACH-04;3;OP1008;alarme capteur;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000152;14/07/2025;03:51;Lucas Bernard;MACH-12;4;OP1002;bruit mécanique anormal;nuit;0;0;0;1;0;0;0;0;0
+INC-000153;15/07/2025;01:14;Lucas Bernard;MACH-08;3;OP1002;chauffe anormale;nuit;1;0;0;0;0;0;0;0;0
+INC-000154;15/07/2025;02:13;Hugo Thomas;MACH-03;3;OP1004;surconsommation électrique;nuit;0;0;0;0;1;0;0;0;0
+INC-000155;15/07/2025;05:15;Lucas Bernard;MACH-13;3;OP1002;surconsommation électrique;nuit;0;0;0;0;1;0;0;0;0
+INC-000156;15/07/2025;09:55;Antoine Moreau;MACH-09;2;OP1007;choc sur transmission;matin;0;0;0;1;0;0;0;0;0
+INC-000157;15/07/2025;22:37;Hugo Thomas;MACH-08;2;OP1004;surconsommation électrique;nuit;0;0;0;0;1;0;0;0;0
+INC-000158;16/07/2025;09:55;Antoine Moreau;MACH-09;3;OP1007;frottement mécanique cyclique;matin;0;0;0;1;0;0;0;0;0
+INC-000159;16/07/2025;16:03;Marie Dupont;MACH-09;2;OP1001;perte intermittente signal mesure;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000160;17/07/2025;08:33;Jules Moreau;MACH-10;3;OP1010;vibration excessive;matin;0;0;1;0;0;0;0;0;0
+INC-000161;17/07/2025;09:55;Camille Martin;MACH-09;5;OP1001;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-000162;17/07/2025;16:03;Chloé Robert;MACH-09;3;OP1005;défaut capteur confirmé;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000163;18/07/2025;06:53;Pierre Martin;MACH-02;2;OP1003;non-conformité dimensionnelle;matin;0;0;0;0;0;0;0;0;1
+INC-000164;18/07/2025;10:24;Nathan Richard;MACH-11;3;OP1006;alarme capteur;matin;0;0;0;0;0;0;1;0;0
+INC-000165;18/07/2025;14:17;Hugo Thomas;MACH-05;2;OP1004;chauffe anormale;apres-midi;1;0;0;0;0;0;0;0;0
+INC-000166;18/07/2025;16:03;Lina Petit;MACH-09;5;OP1007;alarme capteur;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000167;19/07/2025;06:53;Pierre Martin;MACH-02;3;OP1003;chute taux de production anormale;matin;0;0;0;0;0;0;0;0;1
+INC-000168;19/07/2025;13:06;Lucas Bernard;MACH-13;2;OP1002;surconsommation électrique constatée;matin;0;0;0;0;1;0;0;0;0
+INC-000169;20/07/2025;06:53;Chloé Robert;MACH-02;4;OP1005;défaut qualité pièces;matin;0;0;0;0;0;0;0;0;1
+INC-000170;20/07/2025;08:30;Nathan Richard;MACH-03;3;OP1006;surconsommation électrique;matin;0;0;0;0;1;0;0;0;0
+INC-000171;20/07/2025;13:06;Hugo Thomas;MACH-13;3;OP1004;surconsommation électrique constatée;matin;0;0;0;0;1;0;0;0;0
+INC-000172;20/07/2025;13:51;Sophie Leclerc;MACH-13;3;OP1006;consommation hors plage nominale;matin;0;0;0;0;1;0;0;0;0
+INC-000173;20/07/2025;18:07;Marie Dupont;MACH-05;2;OP1001;consommation hors plage nominale;apres-midi;0;0;0;0;1;0;0;0;0
+INC-000174;20/07/2025;22:24;Antoine Moreau;MACH-06;2;OP1007;consommation hors plage nominale;nuit;0;0;0;0;1;0;0;0;0
+INC-000175;21/07/2025;11:06;Jules Moreau;MACH-01;3;OP1010;vibration excessive;matin;0;0;1;0;0;0;0;0;0
+INC-000176;21/07/2025;13:06;Camille Martin;MACH-13;4;OP1001;surconsommation électrique;matin;0;0;0;0;1;0;0;0;0
+INC-000177;21/07/2025;18:07;Sophie Leclerc;MACH-05;3;OP1006;pic courant anormal moteur;apres-midi;0;0;0;0;1;0;0;0;0
+INC-000178;21/07/2025;22:24;Lucas Bernard;MACH-06;3;OP1002;échauffement bobinage moteur;nuit;0;0;0;0;1;0;0;0;0
+INC-000179;22/07/2025;12:52;Pierre Martin;MACH-01;2;OP1003;perte intermittente signal mesure;matin;0;0;0;0;0;0;1;0;0
+INC-000180;22/07/2025;18:07;Nathan Richard;MACH-05;5;OP1006;surconsommation électrique;apres-midi;0;0;0;0;1;0;0;0;0
+INC-000181;22/07/2025;20:56;Lucas Bernard;MACH-10;2;OP1002;micro-fuite détectée — chute pression;apres-midi;0;1;0;0;0;0;0;0;0
+INC-000182;22/07/2025;21:03;Lucas Bernard;MACH-04;3;OP1002;surconsommation électrique;apres-midi;0;0;0;0;1;0;0;0;0
+INC-000183;22/07/2025;22:24;Emma Dubois;MACH-06;4;OP1003;surconsommation électrique;nuit;0;0;0;0;1;0;0;0;0
+INC-000184;22/07/2025;23:53;Lucas Bernard;MACH-07;3;OP1002;micro-fuite / baisse pression;nuit;0;1;0;0;0;0;0;0;0
+INC-000185;23/07/2025;02:19;Pierre Martin;MACH-13;2;OP1003;alarme capteur active;nuit;0;0;0;0;0;0;1;0;0
+INC-000186;23/07/2025;02:40;Marie Dupont;MACH-13;3;OP1001;signal capteur hors plage;nuit;0;0;0;0;0;0;1;0;0
+INC-000187;23/07/2025;12:06;Chloé Robert;MACH-01;3;OP1005;défaut capteur confirmé;matin;0;0;0;0;0;0;1;0;0
+INC-000188;23/07/2025;12:52;Pierre Martin;MACH-01;3;OP1003;perte intermittente signal mesure;matin;0;0;0;0;0;0;1;0;0
+INC-000189;23/07/2025;20:56;Antoine Moreau;MACH-10;3;OP1007;pression en dessous seuil critique;apres-midi;0;1;0;0;0;0;0;0;0
+INC-000190;24/07/2025;02:19;Chloé Robert;MACH-13;3;OP1005;signal capteur hors plage;nuit;0;0;0;0;0;0;1;0;0
+INC-000191;24/07/2025;02:48;Julie Petit;MACH-13;3;OP1008;signal capteur hors plage;nuit;0;0;0;0;0;0;1;0;0
+INC-000192;24/07/2025;08:49;Camille Martin;MACH-03;3;OP1001;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-000193;24/07/2025;11:46;Lina Petit;MACH-05;3;OP1007;défaut qualité pièces;matin;0;0;0;0;0;0;0;0;1
+INC-000194;24/07/2025;12:52;Hugo Thomas;MACH-01;4;OP1004;alarme capteur active;matin;0;0;0;0;0;0;1;0;0
+INC-000195;24/07/2025;13:14;Lucas Bernard;MACH-08;2;OP1002;chauffe anormale;matin;1;0;0;0;0;0;0;0;0
+INC-000196;24/07/2025;20:56;Nathan Richard;MACH-10;4;OP1006;micro-fuite / baisse pression;apres-midi;0;1;0;0;0;0;0;0;0
+INC-000197;25/07/2025;02:19;Camille Martin;MACH-13;4;OP1001;alarme capteur;nuit;0;0;0;0;0;0;1;0;0
+INC-000198;25/07/2025;17:36;Julie Petit;MACH-15;2;OP1008;température anormalement élevée;apres-midi;1;0;0;0;0;0;0;0;0
+INC-000199;25/07/2025;17:46;Lucas Bernard;MACH-15;2;OP1002;surchauffe capteur thermique;apres-midi;1;0;0;0;0;0;0;0;0
+INC-000200;26/07/2025;17:34;Antoine Moreau;MACH-15;3;OP1007;température anormalement élevée;apres-midi;1;0;0;0;0;0;0;0;0
+INC-000201;26/07/2025;17:36;Chloé Robert;MACH-15;3;OP1005;surchauffe capteur thermique;apres-midi;1;0;0;0;0;0;0;0;0
+INC-000202;26/07/2025;23:08;Julie Petit;MACH-09;2;OP1008;pièces hors tolérance — contrôle qualité;nuit;0;0;0;0;0;0;0;0;1
+INC-000203;26/07/2025;23:45;Marie Dupont;MACH-09;2;OP1001;défaut qualité pièces constaté;nuit;0;0;0;0;0;0;0;0;1
+INC-000204;27/07/2025;12:37;Jules Moreau;MACH-04;2;OP1010;vibration excessive;matin;0;0;1;0;0;0;0;0;0
+INC-000205;27/07/2025;17:36;Camille Martin;MACH-15;4;OP1001;chauffe anormale + arrêt ligne;apres-midi;1;0;0;0;0;0;0;1;0
+INC-000206;27/07/2025;20:45;Lina Petit;MACH-15;3;OP1007;vibration excessive;apres-midi;0;0;1;0;0;0;0;0;0
+INC-000207;27/07/2025;23:08;Lucas Bernard;MACH-09;3;OP1002;défaut qualité pièces constaté;nuit;0;0;0;0;0;0;0;0;1
+INC-000208;27/07/2025;23:43;Sophie Leclerc;MACH-09;3;OP1006;non-conformité dimensionnelle;nuit;0;0;0;0;0;0;0;0;1
+INC-000209;28/07/2025;14:48;Antoine Moreau;MACH-07;2;OP1007;alarme capteur active;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000210;28/07/2025;17:31;Julie Petit;MACH-06;2;OP1008;cliquetis roulement axe;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000211;28/07/2025;23:08;Chloé Robert;MACH-09;4;OP1005;défaut qualité pièces;nuit;0;0;0;0;0;0;0;0;1
+INC-000212;29/07/2025;14:48;Antoine Moreau;MACH-07;3;OP1007;signal capteur hors plage;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000213;29/07/2025;17:31;Marie Dupont;MACH-06;3;OP1001;frottement mécanique cyclique;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000214;29/07/2025;18:48;Hugo Thomas;MACH-06;2;OP1004;balourd rotor confirmé;apres-midi;0;0;1;0;0;0;0;0;0
+INC-000215;30/07/2025;14:48;Chloé Robert;MACH-07;4;OP1005;alarme capteur;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000216;30/07/2025;17:31;Lucas Bernard;MACH-06;4;OP1002;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000217;30/07/2025;18:48;Pierre Martin;MACH-06;3;OP1003;vibration anormale roulement;apres-midi;0;0;1;0;0;0;0;0;0
+INC-000218;31/07/2025;01:19;Lucas Bernard;MACH-14;2;OP1002;bruit mécanique anormal;nuit;0;0;0;1;0;0;0;0;0
+INC-000219;31/07/2025;04:30;Lucas Bernard;MACH-01;3;OP1002;surconsommation électrique;nuit;0;0;0;0;1;0;0;0;0
+INC-000220;31/07/2025;11:56;Hugo Thomas;MACH-11;3;OP1004;alarme capteur;matin;0;0;0;0;0;0;1;0;0
+INC-000221;31/07/2025;17:49;Lina Petit;MACH-03;3;OP1007;alarme capteur;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000222;31/07/2025;18:48;Nathan Richard;MACH-06;4;OP1006;vibration excessive;apres-midi;0;0;1;0;0;0;0;0;0
+INC-000223;01/08/2025;17:37;Julie Petit;MACH-09;2;OP1008;frottement mécanique cyclique;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000224;02/08/2025;02:27;Sarah Leroy;MACH-01;3;OP1009;surconsommation électrique;nuit;0;0;0;0;1;0;0;0;0
+INC-000225;02/08/2025;09:45;Camille Martin;MACH-09;2;OP1001;surconsommation électrique;matin;0;0;0;0;1;0;0;0;0
+INC-000226;02/08/2025;12:22;Lina Petit;MACH-08;3;OP1007;vibration excessive;matin;0;0;1;0;0;0;0;0;0
+INC-000227;02/08/2025;17:37;Marie Dupont;MACH-09;3;OP1001;cliquetis roulement axe;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000228;02/08/2025;22:08;Marie Dupont;MACH-13;2;OP1001;alerte température haute;nuit;1;0;0;0;0;0;0;0;0
+INC-000229;02/08/2025;22:40;Chloé Robert;MACH-13;3;OP1005;température anormalement élevée;nuit;1;0;0;0;0;0;0;0;0
+INC-000230;03/08/2025;07:25;Chloé Robert;MACH-12;2;OP1005;baisse pression hydraulique;matin;0;1;0;0;0;0;0;0;0
+INC-000231;03/08/2025;17:37;Lucas Bernard;MACH-09;5;OP1002;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000232;03/08/2025;22:08;Chloé Robert;MACH-13;3;OP1005;température anormalement élevée;nuit;1;0;0;0;0;0;0;0;0
+INC-000233;03/08/2025;22:15;Pierre Martin;MACH-13;3;OP1003;montée thermique progressive;nuit;1;0;0;0;0;0;0;0;0
+INC-000234;04/08/2025;03:16;Sarah Leroy;MACH-05;3;OP1009;alarme capteur;nuit;0;0;0;0;0;0;1;0;0
+INC-000235;04/08/2025;07:04;Chloé Robert;MACH-08;3;OP1005;surconsommation électrique;matin;0;0;0;0;1;0;0;0;0
+INC-000236;04/08/2025;07:25;Lucas Bernard;MACH-12;3;OP1002;baisse pression hydraulique;matin;0;1;0;0;0;0;0;0;0
+INC-000237;04/08/2025;22:08;Nathan Richard;MACH-13;4;OP1006;chauffe anormale;nuit;1;0;0;0;0;0;0;0;0
+INC-000238;05/08/2025;07:25;Emma Dubois;MACH-12;4;OP1003;micro-fuite / baisse pression;matin;0;1;0;0;0;0;0;0;0
+INC-000239;05/08/2025;10:28;Jules Moreau;MACH-15;2;OP1010;surconsommation électrique;matin;0;0;0;0;1;0;0;0;0
+INC-000240;05/08/2025;11:10;Hugo Thomas;MACH-10;3;OP1004;surconsommation électrique;matin;0;0;0;0;1;0;0;0;0
+INC-000241;06/08/2025;01:29;Antoine Moreau;MACH-01;2;OP1007;frottement mécanique cyclique;nuit;0;0;0;1;0;0;0;0;0
+INC-000242;07/08/2025;01:29;Sophie Leclerc;MACH-01;3;OP1006;cliquetis roulement axe;nuit;0;0;0;1;0;0;0;0;0
+INC-000243;07/08/2025;01:35;Hugo Thomas;MACH-01;3;OP1004;choc sur transmission;nuit;0;0;0;1;0;0;0;0;0
+INC-000244;07/08/2025;04:14;Camille Martin;MACH-07;2;OP1001;chauffe anormale;nuit;1;0;0;0;0;0;0;0;0
+INC-000245;07/08/2025;18:20;Lina Petit;MACH-10;3;OP1007;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000246;08/08/2025;00:21;Sarah Leroy;MACH-13;3;OP1009;bruit mécanique anormal;nuit;0;0;0;1;0;0;0;0;0
+INC-000247;08/08/2025;01:29;Jules Moreau;MACH-01;4;OP1010;frottement mécanique cyclique;nuit;0;0;0;1;0;0;0;0;0
+INC-000248;08/08/2025;02:21;Camille Martin;MACH-08;3;OP1001;surconsommation électrique;nuit;0;0;0;0;1;0;0;0;0
+INC-000249;08/08/2025;13:43;Lucas Bernard;MACH-09;2;OP1002;micro-fuite / baisse pression;matin;0;1;0;0;0;0;0;0;0
+INC-000250;09/08/2025;14:25;Lucas Bernard;MACH-08;3;OP1002;défaut qualité pièces;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000251;10/08/2025;12:22;Chloé Robert;MACH-12;3;OP1005;alarme capteur;matin;0;0;0;0;0;0;1;0;0
+INC-000252;10/08/2025;22:11;Nathan Richard;MACH-14;2;OP1006;bruit mécanique anormal;nuit;0;0;0;1;0;0;0;0;0
+INC-000253;11/08/2025;12:46;Sophie Leclerc;MACH-05;2;OP1006;baisse pression hydraulique;matin;0;1;0;0;0;0;0;0;0
+INC-000254;11/08/2025;22:40;Jules Moreau;MACH-08;3;OP1010;vibration excessive;nuit;0;0;1;0;0;0;0;0;0
+INC-000255;11/08/2025;23:14;Enzo Durand;MACH-03;3;OP1008;bruit mécanique anormal;nuit;0;0;0;1;0;0;0;0;0
+INC-000256;12/08/2025;12:46;Julie Petit;MACH-05;3;OP1008;micro-fuite détectée — chute pression;matin;0;1;0;0;0;0;0;0;0
+INC-000257;13/08/2025;08:17;Emma Dubois;MACH-15;3;OP1003;surconsommation électrique;matin;0;0;0;0;1;0;0;0;0
+INC-000258;13/08/2025;12:46;Enzo Durand;MACH-05;5;OP1008;pression en dessous seuil critique;matin;0;1;0;0;0;0;0;0;0
+INC-000259;14/08/2025;13:55;Sarah Leroy;MACH-02;3;OP1009;surconsommation électrique;matin;0;0;0;0;1;0;0;0;0
+INC-000260;14/08/2025;23:28;Julie Petit;MACH-01;2;OP1008;baisse pression hydraulique;nuit;0;1;0;0;0;0;0;0;0
+INC-000261;15/08/2025;15:53;Hugo Thomas;MACH-07;3;OP1004;vibration excessive;apres-midi;0;0;1;0;0;0;0;0;0
+INC-000262;15/08/2025;23:28;Marie Dupont;MACH-01;3;OP1001;micro-fuite détectée — chute pression;nuit;0;1;0;0;0;0;0;0;0
+INC-000263;15/08/2025;23:49;Lucas Bernard;MACH-01;3;OP1002;pression en dessous seuil critique;nuit;0;1;0;0;0;0;0;0;0
+INC-000264;16/08/2025;03:19;Marie Dupont;MACH-05;2;OP1001;oscillations hors tolérance;nuit;0;0;1;0;0;0;0;0;0
+INC-000265;16/08/2025;23:28;Lina Petit;MACH-01;4;OP1007;micro-fuite / baisse pression;nuit;0;1;0;0;0;0;0;0;0
+INC-000266;17/08/2025;03:19;Hugo Thomas;MACH-05;3;OP1004;oscillations hors tolérance;nuit;0;0;1;0;0;0;0;0;0
+INC-000267;17/08/2025;19:44;Lucas Bernard;MACH-12;3;OP1002;micro-fuite / baisse pression;apres-midi;0;1;0;0;0;0;0;0;0
+INC-000268;18/08/2025;03:19;Emma Dubois;MACH-05;5;OP1003;vibration excessive;nuit;0;0;1;0;0;0;0;0;0
+INC-000269;18/08/2025;10:49;Hugo Thomas;MACH-14;2;OP1004;signal capteur hors plage;matin;0;0;0;0;0;0;1;0;0
+INC-000270;19/08/2025;06:27;Lucas Bernard;MACH-06;3;OP1002;micro-fuite / baisse pression;matin;0;1;0;0;0;0;0;0;0
+INC-000271;19/08/2025;10:49;Sophie Leclerc;MACH-14;3;OP1006;perte intermittente signal mesure;matin;0;0;0;0;0;0;1;0;0
+INC-000272;19/08/2025;22:32;Pierre Martin;MACH-09;2;OP1003;surchauffe capteur thermique;nuit;1;0;0;0;0;0;0;0;0
+INC-000273;20/08/2025;07:55;Enzo Durand;MACH-07;3;OP1008;vibration excessive;matin;0;0;1;0;0;0;0;0;0
+INC-000274;20/08/2025;10:49;Enzo Durand;MACH-14;4;OP1008;signal capteur hors plage;matin;0;0;0;0;0;0;1;0;0
+INC-000275;20/08/2025;14:28;Lina Petit;MACH-14;3;OP1007;défaut qualité pièces;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000276;20/08/2025;20:38;Hugo Thomas;MACH-13;3;OP1004;surconsommation électrique;apres-midi;0;0;0;0;1;0;0;0;0
+INC-000277;20/08/2025;22:12;Marie Dupont;MACH-09;3;OP1001;alerte température haute;nuit;1;0;0;0;0;0;0;0;0
+INC-000278;20/08/2025;22:32;Julie Petit;MACH-09;3;OP1008;température anormalement élevée;nuit;1;0;0;0;0;0;0;0;0
+INC-000279;21/08/2025;18:46;Chloé Robert;MACH-08;2;OP1005;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000280;21/08/2025;22:32;Jules Moreau;MACH-09;4;OP1010;chauffe anormale + arrêt ligne;nuit;1;0;0;0;0;0;0;1;0
+INC-000281;22/08/2025;02:31;Jules Moreau;MACH-03;3;OP1010;vibration excessive;nuit;0;0;1;0;0;0;0;0;0
+INC-000282;22/08/2025;12:44;Sarah Leroy;MACH-08;3;OP1009;défaut qualité pièces;matin;0;0;0;0;0;0;0;0;1
+INC-000283;23/08/2025;13:37;Chloé Robert;MACH-15;3;OP1005;vibration excessive;matin;0;0;1;0;0;0;0;0;0
+INC-000284;24/08/2025;23:05;Hugo Thomas;MACH-07;2;OP1004;bruit mécanique anormal;nuit;0;0;0;1;0;0;0;0;0
+INC-000285;25/08/2025;02:17;Lucas Bernard;MACH-10;2;OP1002;surconsommation électrique;nuit;0;0;0;0;1;0;0;0;0
+INC-000286;26/08/2025;11:11;Sarah Leroy;MACH-07;3;OP1009;vibration excessive;matin;0;0;1;0;0;0;0;0;0
+INC-000287;26/08/2025;11:40;Chloé Robert;MACH-06;2;OP1005;température anormalement élevée;matin;1;0;0;0;0;0;0;0;0
+INC-000288;26/08/2025;13:42;Lina Petit;MACH-09;2;OP1007;pièce bloquée convoyeur;matin;0;0;0;0;0;1;0;0;0
+INC-000289;26/08/2025;20:03;Chloé Robert;MACH-15;3;OP1005;pièces hors tolérance — contrôle qualité;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000290;27/08/2025;09:12;Sarah Leroy;MACH-12;2;OP1009;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-000291;27/08/2025;10:35;Hugo Thomas;MACH-10;2;OP1004;chauffe anormale;matin;1;0;0;0;0;0;0;0;0
+INC-000292;27/08/2025;11:40;Chloé Robert;MACH-06;3;OP1005;alerte température haute;matin;1;0;0;0;0;0;0;0;0
+INC-000293;28/08/2025;11:40;Hugo Thomas;MACH-06;4;OP1004;chauffe anormale;matin;1;0;0;0;0;0;0;0;0
+INC-000294;28/08/2025;19:29;Camille Martin;MACH-08;3;OP1001;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000295;28/08/2025;21:06;Chloé Robert;MACH-06;2;OP1005;défaut capteur confirmé;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000296;29/08/2025;00:50;Lucas Bernard;MACH-01;3;OP1002;alarme capteur;nuit;0;0;0;0;0;0;1;0;0
+INC-000297;29/08/2025;21:06;Marie Dupont;MACH-06;3;OP1001;perte intermittente signal mesure;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000298;30/08/2025;02:08;Emma Dubois;MACH-11;2;OP1003;alarme capteur;nuit;0;0;0;0;0;0;1;0;0
+INC-000299;30/08/2025;03:55;Chloé Robert;MACH-15;3;OP1005;chauffe anormale;nuit;1;0;0;0;0;0;0;0;0
+INC-000300;30/08/2025;12:36;Emma Dubois;MACH-06;3;OP1003;micro-fuite / baisse pression;matin;0;1;0;0;0;0;0;0;0
+INC-000301;30/08/2025;12:37;Jules Moreau;MACH-05;2;OP1010;défaut qualité pièces;matin;0;0;0;0;0;0;0;0;1
+INC-000302;30/08/2025;21:06;Lucas Bernard;MACH-06;4;OP1002;alarme capteur;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000303;30/08/2025;22:36;Sarah Leroy;MACH-01;3;OP1009;surconsommation électrique;nuit;0;0;0;0;1;0;0;0;0
+INC-000304;31/08/2025;16:42;Antoine Moreau;MACH-08;2;OP1007;signal capteur hors plage;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000305;31/08/2025;16:54;Marie Dupont;MACH-08;2;OP1001;signal capteur hors plage;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000306;01/09/2025;16:34;Julie Petit;MACH-08;3;OP1008;signal capteur hors plage;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000307;01/09/2025;16:54;Antoine Moreau;MACH-08;3;OP1007;défaut capteur confirmé;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000308;01/09/2025;19:55;Chloé Robert;MACH-05;2;OP1005;pièces hors tolérance — contrôle qualité;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000309;02/09/2025;01:05;Hugo Thomas;MACH-03;3;OP1004;micro-fuite détectée — chute pression;nuit;0;1;0;0;0;0;0;0;0
+INC-000310;02/09/2025;01:10;Antoine Moreau;MACH-03;2;OP1007;pression en dessous seuil critique;nuit;0;1;0;0;0;0;0;0;0
+INC-000311;02/09/2025;15:30;Enzo Durand;MACH-08;3;OP1008;alarme capteur;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000312;02/09/2025;16:54;Chloé Robert;MACH-08;4;OP1005;alarme capteur;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000313;02/09/2025;19:55;Chloé Robert;MACH-05;3;OP1005;chute taux de production anormale;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000314;03/09/2025;01:08;Sophie Leclerc;MACH-03;3;OP1006;baisse pression hydraulique;nuit;0;1;0;0;0;0;0;0;0
+INC-000315;03/09/2025;01:10;Sophie Leclerc;MACH-03;3;OP1006;pression en dessous seuil critique;nuit;0;1;0;0;0;0;0;0;0
+INC-000316;03/09/2025;12:34;Lucas Bernard;MACH-13;2;OP1002;température anormalement élevée;matin;1;0;0;0;0;0;0;0;0
+INC-000317;03/09/2025;12:55;Antoine Moreau;MACH-13;3;OP1007;température anormalement élevée;matin;1;0;0;0;0;0;0;0;0
+INC-000318;03/09/2025;19:55;Nathan Richard;MACH-05;5;OP1006;défaut qualité pièces;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000319;04/09/2025;01:10;Sarah Leroy;MACH-03;4;OP1009;micro-fuite / baisse pression;nuit;0;1;0;0;0;0;0;0;0
+INC-000320;04/09/2025;12:34;Marie Dupont;MACH-13;3;OP1001;alerte température haute;matin;1;0;0;0;0;0;0;0;0
+INC-000321;04/09/2025;12:46;Antoine Moreau;MACH-13;3;OP1007;température anormalement élevée;matin;1;0;0;0;0;0;0;0;0
+INC-000322;05/09/2025;00:24;Enzo Durand;MACH-14;3;OP1008;surconsommation électrique;nuit;0;0;0;0;1;0;0;0;0
+INC-000323;05/09/2025;12:34;Camille Martin;MACH-13;4;OP1001;chauffe anormale;matin;1;0;0;0;0;0;0;0;0
+INC-000324;05/09/2025;21:26;Antoine Moreau;MACH-03;3;OP1007;choc sur transmission;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000325;05/09/2025;21:54;Hugo Thomas;MACH-03;2;OP1004;cliquetis roulement axe;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000326;06/09/2025;14:06;Sophie Leclerc;MACH-06;2;OP1006;signal capteur hors plage;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000327;06/09/2025;14:45;Marie Dupont;MACH-06;2;OP1001;perte intermittente signal mesure;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000328;06/09/2025;21:54;Sophie Leclerc;MACH-03;3;OP1006;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000329;06/09/2025;21:57;Antoine Moreau;MACH-03;3;OP1007;frottement mécanique cyclique;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000330;07/09/2025;09:46;Nathan Richard;MACH-03;3;OP1006;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-000331;07/09/2025;14:06;Antoine Moreau;MACH-06;3;OP1007;perte intermittente signal mesure;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000332;07/09/2025;14:54;Chloé Robert;MACH-06;3;OP1005;défaut capteur confirmé;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000333;07/09/2025;21:54;Enzo Durand;MACH-03;4;OP1008;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000334;08/09/2025;14:06;Chloé Robert;MACH-06;4;OP1005;alarme capteur;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000335;08/09/2025;19:06;Pierre Martin;MACH-04;2;OP1003;surconsommation électrique constatée;apres-midi;0;0;0;0;1;0;0;0;0
+INC-000336;08/09/2025;22:30;Lucas Bernard;MACH-01;2;OP1002;vibration anormale roulement;nuit;0;0;1;0;0;0;0;0;0
+INC-000337;09/09/2025;19:06;Marie Dupont;MACH-04;3;OP1001;échauffement bobinage moteur;apres-midi;0;0;0;0;1;0;0;0;0
+INC-000338;09/09/2025;22:30;Marie Dupont;MACH-01;3;OP1001;balourd rotor confirmé;nuit;0;0;1;0;0;0;0;0;0
+INC-000339;09/09/2025;22:42;Pierre Martin;MACH-01;3;OP1003;balourd rotor confirmé;nuit;0;0;1;0;0;0;0;0;0
+INC-000340;10/09/2025;15:34;Nathan Richard;MACH-11;2;OP1006;défaut qualité pièces;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000341;10/09/2025;16:03;Lucas Bernard;MACH-08;2;OP1002;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000342;10/09/2025;19:06;Enzo Durand;MACH-04;4;OP1008;surconsommation électrique;apres-midi;0;0;0;0;1;0;0;0;0
+INC-000343;10/09/2025;22:30;Hugo Thomas;MACH-01;4;OP1004;vibration excessive;nuit;0;0;1;0;0;0;0;0;0
+INC-000344;11/09/2025;19:10;Chloé Robert;MACH-02;3;OP1005;alarme capteur;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000345;11/09/2025;19:36;Lucas Bernard;MACH-14;2;OP1002;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000346;12/09/2025;02:10;Lucas Bernard;MACH-03;3;OP1002;bruit mécanique anormal;nuit;0;0;0;1;0;0;0;0;0
+INC-000347;12/09/2025;02:39;Sophie Leclerc;MACH-03;2;OP1006;cliquetis roulement axe;nuit;0;0;0;1;0;0;0;0;0
+INC-000348;12/09/2025;14:08;Lina Petit;MACH-13;3;OP1007;défaut qualité pièces;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000349;12/09/2025;22:44;Hugo Thomas;MACH-01;2;OP1004;perte intermittente signal mesure;nuit;0;0;0;0;0;0;1;0;0
+INC-000350;13/09/2025;02:01;Hugo Thomas;MACH-03;3;OP1004;bruit mécanique anormal;nuit;0;0;0;1;0;0;0;0;0
+INC-000351;13/09/2025;02:39;Chloé Robert;MACH-03;3;OP1005;frottement mécanique cyclique;nuit;0;0;0;1;0;0;0;0;0
+INC-000352;13/09/2025;08:29;Sophie Leclerc;MACH-10;2;OP1006;alarme capteur active;matin;0;0;0;0;0;0;1;0;0
+INC-000353;13/09/2025;12:33;Chloé Robert;MACH-09;3;OP1005;chauffe anormale;matin;1;0;0;0;0;0;0;0;0
+INC-000354;13/09/2025;22:28;Sophie Leclerc;MACH-01;3;OP1006;signal capteur hors plage;nuit;0;0;0;0;0;0;1;0;0
+INC-000355;13/09/2025;22:44;Lucas Bernard;MACH-01;3;OP1002;perte intermittente signal mesure;nuit;0;0;0;0;0;0;1;0;0
+INC-000356;14/09/2025;00:27;Lina Petit;MACH-04;3;OP1007;micro-fuite / baisse pression;nuit;0;1;0;0;0;0;0;0;0
+INC-000357;14/09/2025;02:39;Enzo Durand;MACH-03;4;OP1008;bruit mécanique anormal;nuit;0;0;0;1;0;0;0;0;0
+INC-000358;14/09/2025;03:08;Antoine Moreau;MACH-13;2;OP1007;vibrations excessives détectées;nuit;0;0;1;0;0;0;0;0;0
+INC-000359;14/09/2025;03:30;Antoine Moreau;MACH-13;3;OP1007;balourd rotor confirmé;nuit;0;0;1;0;0;0;0;0;0
+INC-000360;14/09/2025;08:29;Antoine Moreau;MACH-10;3;OP1007;signal capteur hors plage;matin;0;0;0;0;0;0;1;0;0
+INC-000361;14/09/2025;14:42;Camille Martin;MACH-08;3;OP1001;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000362;14/09/2025;22:44;Sarah Leroy;MACH-01;4;OP1009;alarme capteur;nuit;0;0;0;0;0;0;1;0;0
+INC-000363;15/09/2025;03:08;Hugo Thomas;MACH-13;3;OP1004;oscillations hors tolérance;nuit;0;0;1;0;0;0;0;0;0
+INC-000364;15/09/2025;03:53;Lucas Bernard;MACH-13;3;OP1002;vibration anormale roulement;nuit;0;0;1;0;0;0;0;0;0
+INC-000365;15/09/2025;08:29;Lucas Bernard;MACH-10;4;OP1002;perte intermittente signal mesure;matin;0;0;0;0;0;0;1;0;0
+INC-000366;15/09/2025;22:14;Camille Martin;MACH-11;3;OP1001;pièces hors tolérance — contrôle qualité;nuit;0;0;0;0;0;0;0;0;1
+INC-000367;16/09/2025;01:35;Jules Moreau;MACH-08;3;OP1010;vibration excessive;nuit;0;0;1;0;0;0;0;0;0
+INC-000368;16/09/2025;03:08;Nathan Richard;MACH-13;4;OP1006;vibration excessive;nuit;0;0;1;0;0;0;0;0;0
+INC-000369;17/09/2025;02:54;Hugo Thomas;MACH-10;2;OP1004;signal capteur hors plage;nuit;0;0;0;0;0;0;1;0;0
+INC-000370;18/09/2025;02:54;Sophie Leclerc;MACH-10;3;OP1006;alarme capteur active;nuit;0;0;0;0;0;0;1;0;0
+INC-000371;19/09/2025;02:54;Chloé Robert;MACH-10;4;OP1005;alarme capteur;nuit;0;0;0;0;0;0;1;0;0
+INC-000372;19/09/2025;04:28;Sophie Leclerc;MACH-15;2;OP1006;alarme capteur active;nuit;0;0;0;0;0;0;1;0;0
+INC-000373;19/09/2025;04:49;Pierre Martin;MACH-15;2;OP1003;perte intermittente signal mesure;nuit;0;0;0;0;0;0;1;0;0
+INC-000374;20/09/2025;03:07;Lucas Bernard;MACH-01;2;OP1002;perte intermittente signal mesure;nuit;0;0;0;0;0;0;1;0;0
+INC-000375;20/09/2025;03:24;Antoine Moreau;MACH-01;2;OP1007;alarme capteur active;nuit;0;0;0;0;0;0;1;0;0
+INC-000376;20/09/2025;04:28;Hugo Thomas;MACH-15;3;OP1004;perte intermittente signal mesure;nuit;0;0;0;0;0;0;1;0;0
+INC-000377;20/09/2025;04:45;Pierre Martin;MACH-15;3;OP1003;perte intermittente signal mesure;nuit;0;0;0;0;0;0;1;0;0
+INC-000378;20/09/2025;06:45;Julie Petit;MACH-14;2;OP1008;frottement mécanique cyclique;matin;0;0;0;1;0;0;0;0;0
+INC-000379;20/09/2025;22:07;Pierre Martin;MACH-01;2;OP1003;défaut qualité pièces constaté;nuit;0;0;0;0;0;0;0;0;1
+INC-000380;20/09/2025;22:39;Pierre Martin;MACH-01;2;OP1003;chute taux de production anormale;nuit;0;0;0;0;0;0;0;0;1
+INC-000381;21/09/2025;03:05;Antoine Moreau;MACH-01;3;OP1007;signal capteur hors plage;nuit;0;0;0;0;0;0;1;0;0
+INC-000382;21/09/2025;03:24;Chloé Robert;MACH-01;3;OP1005;défaut capteur confirmé;nuit;0;0;0;0;0;0;1;0;0
+INC-000383;21/09/2025;04:28;Sarah Leroy;MACH-15;4;OP1009;alarme capteur;nuit;0;0;0;0;0;0;1;0;0
+INC-000384;21/09/2025;05:38;Julie Petit;MACH-13;3;OP1008;défaut qualité pièces constaté;nuit;0;0;0;0;0;0;0;0;1
+INC-000385;21/09/2025;05:42;Hugo Thomas;MACH-13;2;OP1004;pièces hors tolérance — contrôle qualité;nuit;0;0;0;0;0;0;0;0;1
+INC-000386;21/09/2025;06:45;Marie Dupont;MACH-14;3;OP1001;cliquetis roulement axe;matin;0;0;0;1;0;0;0;0;0
+INC-000387;21/09/2025;22:39;Chloé Robert;MACH-01;3;OP1005;défaut qualité pièces constaté;nuit;0;0;0;0;0;0;0;0;1
+INC-000388;21/09/2025;22:42;Chloé Robert;MACH-01;3;OP1005;non-conformité dimensionnelle;nuit;0;0;0;0;0;0;0;0;1
+INC-000389;22/09/2025;03:24;Emma Dubois;MACH-01;4;OP1003;alarme capteur;nuit;0;0;0;0;0;0;1;0;0
+INC-000390;22/09/2025;05:42;Marie Dupont;MACH-13;3;OP1001;non-conformité dimensionnelle;nuit;0;0;0;0;0;0;0;0;1
+INC-000391;22/09/2025;05:53;Chloé Robert;MACH-13;3;OP1005;non-conformité dimensionnelle;nuit;0;0;0;0;0;0;0;0;1
+INC-000392;22/09/2025;06:45;Nathan Richard;MACH-14;4;OP1006;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-000393;22/09/2025;14:20;Marie Dupont;MACH-09;2;OP1001;alerte température haute;apres-midi;1;0;0;0;0;0;0;0;0
+INC-000394;22/09/2025;16:12;Lucas Bernard;MACH-04;3;OP1002;vibration excessive;apres-midi;0;0;1;0;0;0;0;0;0
+INC-000395;22/09/2025;22:39;Hugo Thomas;MACH-01;4;OP1004;défaut qualité pièces;nuit;0;0;0;0;0;0;0;0;1
+INC-000396;23/09/2025;05:42;Camille Martin;MACH-13;4;OP1001;défaut qualité pièces;nuit;0;0;0;0;0;0;0;0;1
+INC-000397;23/09/2025;14:20;Lucas Bernard;MACH-09;3;OP1002;température anormalement élevée;apres-midi;1;0;0;0;0;0;0;0;0
+INC-000398;24/09/2025;14:20;Emma Dubois;MACH-09;5;OP1003;chauffe anormale;apres-midi;1;0;0;0;0;0;0;0;0
+INC-000399;25/09/2025;06:43;Enzo Durand;MACH-11;2;OP1008;chauffe anormale;matin;1;0;0;0;0;0;0;0;0
+INC-000400;25/09/2025;10:16;Chloé Robert;MACH-03;2;OP1005;cliquetis roulement axe;matin;0;0;0;1;0;0;0;0;0
+INC-000401;25/09/2025;10:52;Julie Petit;MACH-03;3;OP1008;choc sur transmission;matin;0;0;0;1;0;0;0;0;0
+INC-000402;26/09/2025;10:16;Sophie Leclerc;MACH-03;3;OP1006;cliquetis roulement axe;matin;0;0;0;1;0;0;0;0;0
+INC-000403;26/09/2025;10:47;Lucas Bernard;MACH-03;3;OP1002;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-000404;26/09/2025;15:44;Jules Moreau;MACH-05;3;OP1010;micro-fuite / baisse pression;apres-midi;0;1;0;0;0;0;0;0;0
+INC-000405;26/09/2025;21:31;Marie Dupont;MACH-09;2;OP1001;vibration anormale roulement;apres-midi;0;0;1;0;0;0;0;0;0
+INC-000406;27/09/2025;04:37;Jules Moreau;MACH-08;3;OP1010;bruit mécanique anormal;nuit;0;0;0;1;0;0;0;0;0
+INC-000407;27/09/2025;10:16;Sarah Leroy;MACH-03;5;OP1009;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-000408;27/09/2025;12:46;Emma Dubois;MACH-04;3;OP1003;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-000409;27/09/2025;21:31;Hugo Thomas;MACH-09;3;OP1004;balourd rotor confirmé;apres-midi;0;0;1;0;0;0;0;0;0
+INC-000410;28/09/2025;07:21;Lucas Bernard;MACH-06;3;OP1002;vibration excessive;matin;0;0;1;0;0;0;0;0;0
+INC-000411;28/09/2025;21:31;Chloé Robert;MACH-09;5;OP1005;vibration excessive;apres-midi;0;0;1;0;0;0;0;0;0
+INC-000412;29/09/2025;13:18;Camille Martin;MACH-11;3;OP1001;non-conformité dimensionnelle;matin;0;0;0;0;0;0;0;0;1
+INC-000413;30/09/2025;16:18;Lucas Bernard;MACH-03;3;OP1002;défaut qualité pièces;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000414;01/10/2025;11:09;Emma Dubois;MACH-11;2;OP1003;pression en dessous seuil critique;matin;0;1;0;0;0;0;0;0;0
+INC-000415;01/10/2025;13:09;Camille Martin;MACH-06;3;OP1001;vibration excessive;matin;0;0;1;0;0;0;0;0;0
+INC-000416;02/10/2025;07:05;Jules Moreau;MACH-08;3;OP1010;micro-fuite / baisse pression;matin;0;1;0;0;0;0;0;0;0
+INC-000417;02/10/2025;13:54;Jules Moreau;MACH-11;3;OP1010;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-000418;02/10/2025;19:55;Pierre Martin;MACH-14;2;OP1003;surchauffe capteur thermique;apres-midi;1;0;0;0;0;0;0;0;0
+INC-000419;02/10/2025;20:54;Julie Petit;MACH-12;2;OP1008;non-conformité dimensionnelle;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000420;03/10/2025;03:32;Hugo Thomas;MACH-07;3;OP1004;chauffe anormale;nuit;1;0;0;0;0;0;0;0;0
+INC-000421;03/10/2025;13:25;Antoine Moreau;MACH-11;2;OP1007;température anormalement élevée;matin;1;0;0;0;0;0;0;0;0
+INC-000422;03/10/2025;13:35;Antoine Moreau;MACH-11;2;OP1007;surchauffe capteur thermique;matin;1;0;0;0;0;0;0;0;0
+INC-000423;03/10/2025;16:28;Chloé Robert;MACH-01;2;OP1005;échauffement bobinage moteur;apres-midi;0;0;0;0;1;0;0;0;0
+INC-000424;03/10/2025;19:55;Antoine Moreau;MACH-14;3;OP1007;surchauffe capteur thermique;apres-midi;1;0;0;0;0;0;0;0;0
+INC-000425;03/10/2025;20:54;Pierre Martin;MACH-12;3;OP1003;chute taux de production anormale;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000426;04/10/2025;07:22;Emma Dubois;MACH-10;3;OP1003;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-000427;04/10/2025;08:08;Hugo Thomas;MACH-03;3;OP1004;frottement mécanique cyclique;matin;0;0;0;1;0;0;0;0;0
+INC-000428;04/10/2025;08:57;Pierre Martin;MACH-03;2;OP1003;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-000429;04/10/2025;13:35;Chloé Robert;MACH-11;3;OP1005;température anormalement élevée;matin;1;0;0;0;0;0;0;0;0
+INC-000430;04/10/2025;13:42;Antoine Moreau;MACH-11;3;OP1007;surchauffe capteur thermique;matin;1;0;0;0;0;0;0;0;0
+INC-000431;04/10/2025;15:11;Chloé Robert;MACH-13;3;OP1005;défaut qualité pièces;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000432;04/10/2025;16:28;Lucas Bernard;MACH-01;3;OP1002;échauffement bobinage moteur;apres-midi;0;0;0;0;1;0;0;0;0
+INC-000433;04/10/2025;16:32;Marie Dupont;MACH-01;3;OP1001;consommation hors plage nominale;apres-midi;0;0;0;0;1;0;0;0;0
+INC-000434;04/10/2025;19:55;Camille Martin;MACH-14;4;OP1001;chauffe anormale;apres-midi;1;0;0;0;0;0;0;0;0
+INC-000435;04/10/2025;20:54;Hugo Thomas;MACH-12;4;OP1004;défaut qualité pièces;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000436;05/10/2025;03:21;Julie Petit;MACH-13;3;OP1008;balourd rotor confirmé;nuit;0;0;1;0;0;0;0;0;0
+INC-000437;05/10/2025;03:25;Chloé Robert;MACH-13;2;OP1005;vibrations excessives détectées;nuit;0;0;1;0;0;0;0;0;0
+INC-000438;05/10/2025;08:45;Pierre Martin;MACH-03;3;OP1003;choc sur transmission;matin;0;0;0;1;0;0;0;0;0
+INC-000439;05/10/2025;08:57;Chloé Robert;MACH-03;3;OP1005;frottement mécanique cyclique;matin;0;0;0;1;0;0;0;0;0
+INC-000440;05/10/2025;13:35;Hugo Thomas;MACH-11;4;OP1004;chauffe anormale;matin;1;0;0;0;0;0;0;0;0
+INC-000441;05/10/2025;16:28;Enzo Durand;MACH-01;4;OP1008;surconsommation électrique;apres-midi;0;0;0;0;1;0;0;0;0
+INC-000442;05/10/2025;21:16;Lucas Bernard;MACH-12;2;OP1002;signal capteur hors plage;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000443;06/10/2025;02:08;Marie Dupont;MACH-03;3;OP1001;vibration anormale roulement;nuit;0;0;1;0;0;0;0;0;0
+INC-000444;06/10/2025;02:49;Sophie Leclerc;MACH-03;2;OP1006;balourd rotor confirmé;nuit;0;0;1;0;0;0;0;0;0
+INC-000445;06/10/2025;03:22;Marie Dupont;MACH-13;3;OP1001;oscillations hors tolérance;nuit;0;0;1;0;0;0;0;0;0
+INC-000446;06/10/2025;03:25;Sophie Leclerc;MACH-13;3;OP1006;balourd rotor confirmé;nuit;0;0;1;0;0;0;0;0;0
+INC-000447;06/10/2025;05:38;Emma Dubois;MACH-11;2;OP1003;vibration excessive;nuit;0;0;1;0;0;0;0;0;0
+INC-000448;06/10/2025;08:57;Chloé Robert;MACH-03;5;OP1005;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-000449;06/10/2025;10:01;Sarah Leroy;MACH-11;3;OP1009;signal capteur hors plage;matin;0;0;0;0;0;0;1;0;0
+INC-000450;06/10/2025;11:41;Emma Dubois;MACH-07;3;OP1003;chauffe anormale;matin;1;0;0;0;0;0;0;0;0
+INC-000451;06/10/2025;21:16;Hugo Thomas;MACH-12;3;OP1004;perte intermittente signal mesure;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000452;07/10/2025;02:28;Chloé Robert;MACH-12;2;OP1005;température anormalement élevée;nuit;1;0;0;0;0;0;0;0;0
+INC-000453;07/10/2025;02:49;Julie Petit;MACH-03;3;OP1008;vibration anormale roulement;nuit;0;0;1;0;0;0;0;0;0
+INC-000454;07/10/2025;02:49;Chloé Robert;MACH-12;2;OP1005;température anormalement élevée;nuit;1;0;0;0;0;0;0;0;0
+INC-000455;07/10/2025;02:55;Chloé Robert;MACH-03;3;OP1005;vibrations excessives détectées;nuit;0;0;1;0;0;0;0;0;0
+INC-000456;07/10/2025;03:25;Emma Dubois;MACH-13;4;OP1003;vibration excessive;nuit;0;0;1;0;0;0;0;0;0
+INC-000457;07/10/2025;10:02;Julie Petit;MACH-06;2;OP1008;vibrations excessives détectées;matin;0;0;1;0;0;0;0;0;0
+INC-000458;07/10/2025;13:07;Antoine Moreau;MACH-13;3;OP1007;perte intermittente signal mesure;matin;0;0;0;0;0;0;1;0;0
+INC-000459;07/10/2025;13:40;Hugo Thomas;MACH-13;2;OP1004;perte intermittente signal mesure;matin;0;0;0;0;0;0;1;0;0
+INC-000460;07/10/2025;21:16;Nathan Richard;MACH-12;4;OP1006;alarme capteur;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000461;08/10/2025;02:28;Pierre Martin;MACH-12;3;OP1003;alerte température haute;nuit;1;0;0;0;0;0;0;0;0
+INC-000462;08/10/2025;02:49;Emma Dubois;MACH-03;5;OP1003;vibration excessive;nuit;0;0;1;0;0;0;0;0;0
+INC-000463;08/10/2025;02:51;Lucas Bernard;MACH-12;3;OP1002;température anormalement élevée;nuit;1;0;0;0;0;0;0;0;0
+INC-000464;08/10/2025;10:02;Hugo Thomas;MACH-06;3;OP1004;vibrations excessives détectées;matin;0;0;1;0;0;0;0;0;0
+INC-000465;08/10/2025;11:37;Emma Dubois;MACH-14;2;OP1003;alarme capteur;matin;0;0;0;0;0;0;1;0;0
+INC-000466;08/10/2025;13:07;Sophie Leclerc;MACH-13;3;OP1006;signal capteur hors plage;matin;0;0;0;0;0;0;1;0;0
+INC-000467;08/10/2025;13:40;Pierre Martin;MACH-13;3;OP1003;signal capteur hors plage;matin;0;0;0;0;0;0;1;0;0
+INC-000468;09/10/2025;01:07;Camille Martin;MACH-08;2;OP1001;alarme capteur;nuit;0;0;0;0;0;0;1;0;0
+INC-000469;09/10/2025;02:28;Enzo Durand;MACH-12;4;OP1008;chauffe anormale + arrêt ligne;nuit;1;0;0;0;0;0;0;1;0
+INC-000470;09/10/2025;03:34;Camille Martin;MACH-01;3;OP1001;défaut qualité pièces;nuit;0;0;0;0;0;0;0;0;1
+INC-000471;09/10/2025;10:02;Sarah Leroy;MACH-06;4;OP1009;vibration excessive;matin;0;0;1;0;0;0;0;0;0
+INC-000472;09/10/2025;13:40;Camille Martin;MACH-13;4;OP1001;alarme capteur;matin;0;0;0;0;0;0;1;0;0
+INC-000473;10/10/2025;08:01;Nathan Richard;MACH-07;3;OP1006;micro-fuite / baisse pression;matin;0;1;0;0;0;0;0;0;0
+INC-000474;11/10/2025;16:25;Chloé Robert;MACH-01;2;OP1005;défaut capteur confirmé;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000475;11/10/2025;22:56;Julie Petit;MACH-14;2;OP1008;surchauffe capteur thermique;nuit;1;0;0;0;0;0;0;0;0
+INC-000476;11/10/2025;23:26;Jules Moreau;MACH-12;3;OP1010;alarme capteur;nuit;0;0;0;0;0;0;1;0;0
+INC-000477;12/10/2025;16:25;Marie Dupont;MACH-01;3;OP1001;défaut capteur confirmé;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000478;12/10/2025;16:42;Julie Petit;MACH-01;3;OP1008;perte intermittente signal mesure;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000479;12/10/2025;22:48;Enzo Durand;MACH-01;3;OP1008;alarme capteur;nuit;0;0;0;0;0;0;1;0;0
+INC-000480;12/10/2025;22:56;Hugo Thomas;MACH-14;3;OP1004;alerte température haute;nuit;1;0;0;0;0;0;0;0;0
+INC-000481;13/10/2025;16:25;Jules Moreau;MACH-01;4;OP1010;alarme capteur;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000482;13/10/2025;20:17;Camille Martin;MACH-15;2;OP1001;alarme capteur;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000483;13/10/2025;22:56;Camille Martin;MACH-14;4;OP1001;alerte température haute;nuit;1;0;0;0;0;0;0;0;0
+INC-000484;14/10/2025;11:27;Emma Dubois;MACH-11;3;OP1003;surconsommation électrique;matin;0;0;0;0;1;0;0;0;0
+INC-000485;15/10/2025;00:18;Enzo Durand;MACH-05;3;OP1008;bruit mécanique anormal;nuit;0;0;0;1;0;0;0;0;0
+INC-000486;18/10/2025;20:01;Jules Moreau;MACH-12;2;OP1010;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000487;18/10/2025;20:26;Emma Dubois;MACH-02;3;OP1003;micro-fuite / baisse pression;apres-midi;0;1;0;0;0;0;0;0;0
+INC-000488;19/10/2025;16:18;Jules Moreau;MACH-07;3;OP1010;défaut qualité pièces;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000489;21/10/2025;01:30;Nathan Richard;MACH-15;2;OP1006;bruit mécanique anormal;nuit;0;0;0;1;0;0;0;0;0
+INC-000490;21/10/2025;13:53;Lina Petit;MACH-15;3;OP1007;défaut qualité pièces;matin;0;0;0;0;0;0;0;0;1
+INC-000491;22/10/2025;21:43;Enzo Durand;MACH-09;3;OP1008;chauffe anormale;apres-midi;1;0;0;0;0;0;0;0;0
+INC-000492;23/10/2025;16:45;Sarah Leroy;MACH-01;3;OP1009;chauffe anormale;apres-midi;1;0;0;0;0;0;0;0;0
+INC-000493;24/10/2025;13:32;Jules Moreau;MACH-09;3;OP1010;surconsommation électrique;matin;0;0;0;0;1;0;0;0;0
+INC-000494;24/10/2025;22:07;Chloé Robert;MACH-08;3;OP1005;alarme capteur;nuit;0;0;0;0;0;0;1;0;0
+INC-000495;25/10/2025;01:23;Hugo Thomas;MACH-05;3;OP1004;vibration excessive;nuit;0;0;1;0;0;0;0;0;0
+INC-000496;25/10/2025;09:57;Chloé Robert;MACH-15;3;OP1005;vibration excessive;matin;0;0;1;0;0;0;0;0;0
+INC-000497;25/10/2025;11:03;Enzo Durand;MACH-08;3;OP1008;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-000498;25/10/2025;18:51;Camille Martin;MACH-15;2;OP1001;surconsommation électrique;apres-midi;0;0;0;0;1;0;0;0;0
+INC-000499;25/10/2025;23:40;Jules Moreau;MACH-15;2;OP1010;alarme capteur;nuit;0;0;0;0;0;0;1;0;0
+INC-000500;26/10/2025;00:17;Lina Petit;MACH-01;3;OP1007;chauffe anormale;nuit;1;0;0;0;0;0;0;0;0
+INC-000501;26/10/2025;03:45;Chloé Robert;MACH-15;2;OP1005;défaut qualité pièces;nuit;0;0;0;0;0;0;0;0;1
+INC-000502;27/10/2025;05:48;Enzo Durand;MACH-13;3;OP1008;alarme capteur;nuit;0;0;0;0;0;0;1;0;0
+INC-000503;27/10/2025;16:03;Emma Dubois;MACH-14;3;OP1003;surconsommation électrique;apres-midi;0;0;0;0;1;0;0;0;0
+INC-000504;28/10/2025;00:38;Lucas Bernard;MACH-08;3;OP1002;alarme capteur;nuit;0;0;0;0;0;0;1;0;0
+INC-000505;30/10/2025;14:08;Sophie Leclerc;MACH-13;2;OP1006;pic courant anormal moteur;apres-midi;0;0;0;0;1;0;0;0;0
+INC-000506;30/10/2025;14:57;Julie Petit;MACH-13;3;OP1008;surconsommation électrique constatée;apres-midi;0;0;0;0;1;0;0;0;0
+INC-000507;31/10/2025;06:02;Nathan Richard;MACH-13;3;OP1006;défaut qualité pièces;matin;0;0;0;0;0;0;0;0;1
+INC-000508;31/10/2025;14:08;Pierre Martin;MACH-13;3;OP1003;consommation hors plage nominale;apres-midi;0;0;0;0;1;0;0;0;0
+INC-000509;31/10/2025;14:38;Marie Dupont;MACH-13;3;OP1001;consommation hors plage nominale;apres-midi;0;0;0;0;1;0;0;0;0
+INC-000510;01/11/2025;14:08;Enzo Durand;MACH-13;4;OP1008;échauffement bobinage moteur;apres-midi;0;0;0;0;1;0;0;0;0
+INC-000511;01/11/2025;22:38;Lina Petit;MACH-11;2;OP1007;bruit mécanique anormal;nuit;0;0;0;1;0;0;0;0;0
+INC-000512;02/11/2025;05:36;Sarah Leroy;MACH-01;3;OP1009;chauffe anormale;nuit;1;0;0;0;0;0;0;0;0
+INC-000513;03/11/2025;04:06;Jules Moreau;MACH-07;2;OP1010;bruit mécanique anormal;nuit;0;0;0;1;0;0;0;0;0
+INC-000514;06/11/2025;09:39;Lucas Bernard;MACH-05;3;OP1002;défaut qualité pièces;matin;0;0;0;0;0;0;0;0;1
+INC-000515;08/11/2025;04:52;Enzo Durand;MACH-05;3;OP1008;surconsommation électrique;nuit;0;0;0;0;1;0;0;0;0
+INC-000516;08/11/2025;16:26;Julie Petit;MACH-14;2;OP1008;signal capteur hors plage;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000517;08/11/2025;18:09;Hugo Thomas;MACH-14;2;OP1004;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000518;08/11/2025;20:50;Lina Petit;MACH-12;3;OP1007;chauffe anormale;apres-midi;1;0;0;0;0;0;0;0;0
+INC-000519;09/11/2025;06:45;Chloé Robert;MACH-10;2;OP1005;signal capteur hors plage;matin;0;0;0;0;0;0;1;0;0
+INC-000520;09/11/2025;16:26;Julie Petit;MACH-14;3;OP1008;défaut capteur confirmé;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000521;09/11/2025;18:09;Pierre Martin;MACH-14;3;OP1003;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000522;09/11/2025;20:02;Lina Petit;MACH-01;3;OP1007;pièces hors tolérance — contrôle qualité;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000523;09/11/2025;21:15;Marie Dupont;MACH-13;3;OP1001;pic courant anormal moteur;apres-midi;0;0;0;0;1;0;0;0;0
+INC-000524;09/11/2025;21:38;Hugo Thomas;MACH-13;2;OP1004;échauffement bobinage moteur;apres-midi;0;0;0;0;1;0;0;0;0
+INC-000525;09/11/2025;22:14;Hugo Thomas;MACH-05;3;OP1004;alarme capteur;nuit;0;0;0;0;0;0;1;0;0
+INC-000526;10/11/2025;06:45;Julie Petit;MACH-10;3;OP1008;défaut capteur confirmé;matin;0;0;0;0;0;0;1;0;0
+INC-000527;10/11/2025;16:26;Emma Dubois;MACH-14;4;OP1003;alarme capteur;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000528;10/11/2025;18:09;Camille Martin;MACH-14;4;OP1001;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000529;10/11/2025;21:38;Lucas Bernard;MACH-13;3;OP1002;consommation hors plage nominale;apres-midi;0;0;0;0;1;0;0;0;0
+INC-000530;10/11/2025;21:49;Hugo Thomas;MACH-13;3;OP1004;pic courant anormal moteur;apres-midi;0;0;0;0;1;0;0;0;0
+INC-000531;11/11/2025;06:45;Nathan Richard;MACH-10;4;OP1006;alarme capteur;matin;0;0;0;0;0;0;1;0;0
+INC-000532;11/11/2025;10:12;Lucas Bernard;MACH-10;3;OP1002;surconsommation électrique;matin;0;0;0;0;1;0;0;0;0
+INC-000533;11/11/2025;17:01;Lina Petit;MACH-09;3;OP1007;micro-fuite / baisse pression;apres-midi;0;1;0;0;0;0;0;0;0
+INC-000534;11/11/2025;19:52;Sarah Leroy;MACH-11;2;OP1009;micro-fuite / baisse pression;apres-midi;0;1;0;0;0;0;0;0;0
+INC-000535;11/11/2025;21:17;Lina Petit;MACH-13;3;OP1007;défaut qualité pièces;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000536;11/11/2025;21:38;Nathan Richard;MACH-13;4;OP1006;surconsommation électrique;apres-midi;0;0;0;0;1;0;0;0;0
+INC-000537;12/11/2025;10:52;Hugo Thomas;MACH-15;3;OP1004;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-000538;13/11/2025;04:03;Jules Moreau;MACH-15;3;OP1010;échauffement bobinage moteur;nuit;0;0;0;0;1;0;0;0;0
+INC-000539;13/11/2025;04:56;Antoine Moreau;MACH-04;2;OP1007;vibration anormale roulement;nuit;0;0;1;0;0;0;0;0;0
+INC-000540;13/11/2025;15:01;Hugo Thomas;MACH-15;3;OP1004;défaut qualité pièces;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000541;14/11/2025;01:09;Pierre Martin;MACH-01;2;OP1003;signal capteur hors plage;nuit;0;0;0;0;0;0;1;0;0
+INC-000542;14/11/2025;01:14;Lucas Bernard;MACH-01;2;OP1002;perte intermittente signal mesure;nuit;0;0;0;0;0;0;1;0;0
+INC-000543;14/11/2025;04:03;Sophie Leclerc;MACH-04;3;OP1006;balourd rotor confirmé;nuit;0;0;1;0;0;0;0;0;0
+INC-000544;14/11/2025;04:56;Hugo Thomas;MACH-04;3;OP1004;vibration anormale roulement;nuit;0;0;1;0;0;0;0;0;0
+INC-000545;14/11/2025;12:47;Hugo Thomas;MACH-11;2;OP1004;alarme capteur;matin;0;0;0;0;0;0;1;0;0
+INC-000546;15/11/2025;01:14;Marie Dupont;MACH-01;3;OP1001;signal capteur hors plage;nuit;0;0;0;0;0;0;1;0;0
+INC-000547;15/11/2025;01:35;Julie Petit;MACH-01;3;OP1008;alarme capteur active;nuit;0;0;0;0;0;0;1;0;0
+INC-000548;15/11/2025;04:56;Lina Petit;MACH-04;4;OP1007;vibration excessive + arrêt ligne;nuit;0;0;1;0;0;0;0;1;0
+INC-000549;15/11/2025;07:46;Chloé Robert;MACH-09;3;OP1005;défaut qualité pièces;matin;0;0;0;0;0;0;0;0;1
+INC-000550;15/11/2025;10:55;Camille Martin;MACH-09;3;OP1001;vibration excessive;matin;0;0;1;0;0;0;0;0;0
+INC-000551;15/11/2025;11:04;Lucas Bernard;MACH-04;2;OP1002;alerte température haute;matin;1;0;0;0;0;0;0;0;0
+INC-000552;16/11/2025;01:14;Chloé Robert;MACH-01;4;OP1005;alarme capteur;nuit;0;0;0;0;0;0;1;0;0
+INC-000553;16/11/2025;11:04;Chloé Robert;MACH-04;3;OP1005;montée thermique progressive;matin;1;0;0;0;0;0;0;0;0
+INC-000554;16/11/2025;13:17;Chloé Robert;MACH-08;2;OP1005;défaut qualité pièces;matin;0;0;0;0;0;0;0;0;1
+INC-000555;16/11/2025;16:14;Chloé Robert;MACH-09;3;OP1005;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000556;16/11/2025;16:49;Nathan Richard;MACH-05;3;OP1006;chauffe anormale;apres-midi;1;0;0;0;0;0;0;0;0
+INC-000557;17/11/2025;11:04;Chloé Robert;MACH-04;4;OP1005;chauffe anormale;matin;1;0;0;0;0;0;0;0;0
+INC-000558;19/11/2025;22:39;Chloé Robert;MACH-03;3;OP1005;surconsommation électrique constatée;nuit;0;0;0;0;1;0;0;0;0
+INC-000559;19/11/2025;22:49;Marie Dupont;MACH-03;2;OP1001;pic courant anormal moteur;nuit;0;0;0;0;1;0;0;0;0
+INC-000560;19/11/2025;23:40;Sophie Leclerc;MACH-08;2;OP1006;perte intermittente signal mesure;nuit;0;0;0;0;0;0;1;0;0
+INC-000561;19/11/2025;23:46;Chloé Robert;MACH-08;2;OP1005;défaut capteur confirmé;nuit;0;0;0;0;0;0;1;0;0
+INC-000562;20/11/2025;22:49;Julie Petit;MACH-03;3;OP1008;surconsommation électrique constatée;nuit;0;0;0;0;1;0;0;0;0
+INC-000563;20/11/2025;22:53;Chloé Robert;MACH-03;3;OP1005;échauffement bobinage moteur;nuit;0;0;0;0;1;0;0;0;0
+INC-000564;20/11/2025;23:07;Lucas Bernard;MACH-09;2;OP1002;défaut qualité pièces;nuit;0;0;0;0;0;0;0;0;1
+INC-000565;20/11/2025;23:40;Marie Dupont;MACH-08;3;OP1001;signal capteur hors plage;nuit;0;0;0;0;0;0;1;0;0
+INC-000566;20/11/2025;23:45;Marie Dupont;MACH-08;3;OP1001;perte intermittente signal mesure;nuit;0;0;0;0;0;0;1;0;0
+INC-000567;21/11/2025;22:49;Enzo Durand;MACH-03;5;OP1008;surconsommation électrique;nuit;0;0;0;0;1;0;0;0;0
+INC-000568;21/11/2025;23:40;Camille Martin;MACH-08;4;OP1001;alarme capteur + arrêt ligne;nuit;0;0;0;0;0;0;1;1;0
+INC-000569;22/11/2025;07:47;Emma Dubois;MACH-05;3;OP1003;défaut qualité pièces;matin;0;0;0;0;0;0;0;0;1
+INC-000570;22/11/2025;20:48;Chloé Robert;MACH-01;3;OP1005;défaut qualité pièces;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000571;23/11/2025;02:26;Lina Petit;MACH-08;2;OP1007;défaut qualité pièces;nuit;0;0;0;0;0;0;0;0;1
+INC-000572;23/11/2025;16:03;Nathan Richard;MACH-11;3;OP1006;alarme capteur;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000573;24/11/2025;03:32;Lucas Bernard;MACH-07;2;OP1002;vibration anormale roulement;nuit;0;0;1;0;0;0;0;0;0
+INC-000574;24/11/2025;06:27;Marie Dupont;MACH-13;3;OP1001;pic courant anormal moteur;matin;0;0;0;0;1;0;0;0;0
+INC-000575;24/11/2025;06:36;Lucas Bernard;MACH-13;2;OP1002;surconsommation électrique constatée;matin;0;0;0;0;1;0;0;0;0
+INC-000576;24/11/2025;12:12;Lina Petit;MACH-15;3;OP1007;perte intermittente signal mesure;matin;0;0;0;0;0;0;1;0;0
+INC-000577;25/11/2025;02:07;Emma Dubois;MACH-08;3;OP1003;alarme capteur;nuit;0;0;0;0;0;0;1;0;0
+INC-000578;25/11/2025;03:08;Jules Moreau;MACH-11;2;OP1010;vibration excessive;nuit;0;0;1;0;0;0;0;0;0
+INC-000579;25/11/2025;03:32;Julie Petit;MACH-07;3;OP1008;vibrations excessives détectées;nuit;0;0;1;0;0;0;0;0;0
+INC-000580;25/11/2025;06:36;Lucas Bernard;MACH-13;3;OP1002;échauffement bobinage moteur;matin;0;0;0;0;1;0;0;0;0
+INC-000581;25/11/2025;06:40;Antoine Moreau;MACH-13;3;OP1007;échauffement bobinage moteur;matin;0;0;0;0;1;0;0;0;0
+INC-000582;25/11/2025;11:29;Sarah Leroy;MACH-06;2;OP1009;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-000583;25/11/2025;14:26;Julie Petit;MACH-03;2;OP1008;alarme capteur active;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000584;25/11/2025;14:31;Chloé Robert;MACH-03;3;OP1005;défaut capteur confirmé;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000585;25/11/2025;17:09;Chloé Robert;MACH-10;2;OP1005;micro-fuite détectée — chute pression;apres-midi;0;1;0;0;0;0;0;0;0
+INC-000586;26/11/2025;03:32;Enzo Durand;MACH-07;4;OP1008;vibration excessive;nuit;0;0;1;0;0;0;0;0;0
+INC-000587;26/11/2025;06:36;Hugo Thomas;MACH-13;4;OP1004;surconsommation électrique;matin;0;0;0;0;1;0;0;0;0
+INC-000588;26/11/2025;14:05;Chloé Robert;MACH-03;3;OP1005;perte intermittente signal mesure;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000589;26/11/2025;14:26;Sophie Leclerc;MACH-03;3;OP1006;alarme capteur active;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000590;26/11/2025;17:09;Sophie Leclerc;MACH-10;3;OP1006;circuit hydraulique en défaut;apres-midi;0;1;0;0;0;0;0;0;0
+INC-000591;26/11/2025;17:49;Sophie Leclerc;MACH-10;3;OP1006;pression en dessous seuil critique;apres-midi;0;1;0;0;0;0;0;0;0
+INC-000592;27/11/2025;14:26;Enzo Durand;MACH-03;5;OP1008;alarme capteur;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000593;27/11/2025;17:09;Jules Moreau;MACH-10;4;OP1010;micro-fuite / baisse pression + arrêt ligne;apres-midi;0;1;0;0;0;0;0;1;0
+INC-000594;27/11/2025;21:47;Hugo Thomas;MACH-09;3;OP1004;chauffe anormale;apres-midi;1;0;0;0;0;0;0;0;0
+INC-000595;28/11/2025;16:42;Lina Petit;MACH-12;2;OP1007;micro-fuite / baisse pression;apres-midi;0;1;0;0;0;0;0;0;0
+INC-000596;29/11/2025;17:04;Hugo Thomas;MACH-05;3;OP1004;alarme capteur;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000597;30/11/2025;02:12;Sarah Leroy;MACH-08;3;OP1009;alarme capteur;nuit;0;0;0;0;0;0;1;0;0
+INC-000598;30/11/2025;11:01;Camille Martin;MACH-03;3;OP1001;défaut qualité pièces;matin;0;0;0;0;0;0;0;0;1
+INC-000599;01/12/2025;13:16;Lucas Bernard;MACH-13;3;OP1002;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-000600;01/12/2025;13:43;Lucas Bernard;MACH-13;2;OP1002;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-000601;01/12/2025;21:06;Camille Martin;MACH-09;3;OP1001;surconsommation électrique;apres-midi;0;0;0;0;1;0;0;0;0
+INC-000602;02/12/2025;13:30;Marie Dupont;MACH-13;3;OP1001;choc sur transmission;matin;0;0;0;1;0;0;0;0;0
+INC-000603;02/12/2025;13:41;Hugo Thomas;MACH-15;3;OP1004;micro-fuite / baisse pression;matin;0;1;0;0;0;0;0;0;0
+INC-000604;02/12/2025;13:43;Chloé Robert;MACH-13;3;OP1005;cliquetis roulement axe;matin;0;0;0;1;0;0;0;0;0
+INC-000605;02/12/2025;21:04;Julie Petit;MACH-13;2;OP1008;défaut capteur confirmé;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000606;02/12/2025;21:56;Hugo Thomas;MACH-13;3;OP1004;signal capteur hors plage;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000607;03/12/2025;13:43;Emma Dubois;MACH-13;4;OP1003;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-000608;03/12/2025;21:04;Chloé Robert;MACH-13;3;OP1005;défaut capteur confirmé;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000609;03/12/2025;21:35;Sophie Leclerc;MACH-13;3;OP1006;alarme capteur active;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000610;04/12/2025;16:03;Marie Dupont;MACH-01;2;OP1001;chute taux de production anormale;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000611;04/12/2025;21:04;Jules Moreau;MACH-13;4;OP1010;perte intermittente signal mesure;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000612;05/12/2025;05:51;Julie Petit;MACH-14;2;OP1008;défaut qualité pièces constaté;nuit;0;0;0;0;0;0;0;0;1
+INC-000613;05/12/2025;15:05;Camille Martin;MACH-06;2;OP1001;pièce bloquée convoyeur;apres-midi;0;0;0;0;0;1;0;0;0
+INC-000614;05/12/2025;16:03;Marie Dupont;MACH-01;3;OP1001;défaut qualité pièces constaté;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000615;05/12/2025;16:36;Antoine Moreau;MACH-01;3;OP1007;chute taux de production anormale;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000616;06/12/2025;05:51;Hugo Thomas;MACH-14;3;OP1004;défaut qualité pièces constaté;nuit;0;0;0;0;0;0;0;0;1
+INC-000617;06/12/2025;10:01;Emma Dubois;MACH-08;3;OP1003;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-000618;06/12/2025;16:03;Hugo Thomas;MACH-01;4;OP1004;défaut qualité pièces;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000619;06/12/2025;19:06;Chloé Robert;MACH-01;2;OP1005;défaut qualité pièces constaté;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000620;07/12/2025;05:51;Hugo Thomas;MACH-14;4;OP1004;pièces hors tolérance — contrôle qualité;nuit;0;0;0;0;0;0;0;0;1
+INC-000621;07/12/2025;19:06;Lucas Bernard;MACH-01;3;OP1002;chute taux de production anormale;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000622;07/12/2025;19:27;Marie Dupont;MACH-01;3;OP1001;pièces hors tolérance — contrôle qualité;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000623;07/12/2025;19:41;Lucas Bernard;MACH-13;3;OP1002;choc sur transmission;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000624;07/12/2025;19:56;Julie Petit;MACH-13;2;OP1008;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000625;08/12/2025;00:24;Emma Dubois;MACH-05;3;OP1003;alarme capteur;nuit;0;0;0;0;0;0;1;0;0
+INC-000626;08/12/2025;02:10;Jules Moreau;MACH-09;2;OP1010;bruit mécanique anormal;nuit;0;0;0;1;0;0;0;0;0
+INC-000627;08/12/2025;19:06;Emma Dubois;MACH-01;4;OP1003;défaut qualité pièces;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000628;08/12/2025;19:22;Marie Dupont;MACH-13;3;OP1001;frottement mécanique cyclique;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000629;08/12/2025;19:56;Chloé Robert;MACH-13;3;OP1005;frottement mécanique cyclique;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000630;09/12/2025;02:44;Jules Moreau;MACH-10;3;OP1010;alarme capteur;nuit;0;0;0;0;0;0;1;0;0
+INC-000631;09/12/2025;13:11;Emma Dubois;MACH-02;3;OP1003;alarme capteur;matin;0;0;0;0;0;0;1;0;0
+INC-000632;09/12/2025;16:22;Sarah Leroy;MACH-15;3;OP1009;micro-fuite / baisse pression;apres-midi;0;1;0;0;0;0;0;0;0
+INC-000633;09/12/2025;19:56;Camille Martin;MACH-13;4;OP1001;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000634;10/12/2025;11:27;Sarah Leroy;MACH-08;3;OP1009;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-000635;10/12/2025;11:34;Jules Moreau;MACH-13;3;OP1010;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-000636;10/12/2025;20:31;Enzo Durand;MACH-01;3;OP1008;surconsommation électrique;apres-midi;0;0;0;0;1;0;0;0;0
+INC-000637;11/12/2025;20:45;Nathan Richard;MACH-05;3;OP1006;surconsommation électrique;apres-midi;0;0;0;0;1;0;0;0;0
+INC-000638;12/12/2025;01:15;Julie Petit;MACH-13;2;OP1008;chute taux de production anormale;nuit;0;0;0;0;0;0;0;0;1
+INC-000639;12/12/2025;01:15;Sophie Leclerc;MACH-13;3;OP1006;non-conformité dimensionnelle;nuit;0;0;0;0;0;0;0;0;1
+INC-000640;12/12/2025;18:37;Lucas Bernard;MACH-15;3;OP1002;défaut qualité pièces;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000641;12/12/2025;18:50;Chloé Robert;MACH-02;3;OP1005;micro-fuite / baisse pression;apres-midi;0;1;0;0;0;0;0;0;0
+INC-000642;13/12/2025;01:15;Antoine Moreau;MACH-13;3;OP1007;chute taux de production anormale;nuit;0;0;0;0;0;0;0;0;1
+INC-000643;13/12/2025;01:33;Chloé Robert;MACH-13;3;OP1005;chute taux de production anormale;nuit;0;0;0;0;0;0;0;0;1
+INC-000644;13/12/2025;16:26;Enzo Durand;MACH-10;2;OP1008;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000645;13/12/2025;23:09;Lina Petit;MACH-13;3;OP1007;surconsommation électrique;nuit;0;0;0;0;1;0;0;0;0
+INC-000646;14/12/2025;01:15;Hugo Thomas;MACH-13;4;OP1004;défaut qualité pièces;nuit;0;0;0;0;0;0;0;0;1
+INC-000647;14/12/2025;18:33;Marie Dupont;MACH-01;2;OP1001;défaut qualité pièces constaté;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000648;14/12/2025;18:54;Hugo Thomas;MACH-01;2;OP1004;chute taux de production anormale;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000649;15/12/2025;03:31;Lucas Bernard;MACH-04;2;OP1002;chute taux de production anormale;nuit;0;0;0;0;0;0;0;0;1
+INC-000650;15/12/2025;09:40;Antoine Moreau;MACH-05;2;OP1007;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-000651;15/12/2025;18:31;Lucas Bernard;MACH-01;3;OP1002;chute taux de production anormale;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000652;15/12/2025;18:33;Antoine Moreau;MACH-01;3;OP1007;pièces hors tolérance — contrôle qualité;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000653;16/12/2025;03:31;Lucas Bernard;MACH-04;3;OP1002;chute taux de production anormale;nuit;0;0;0;0;0;0;0;0;1
+INC-000654;16/12/2025;08:18;Enzo Durand;MACH-15;3;OP1008;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-000655;16/12/2025;09:40;Marie Dupont;MACH-05;3;OP1001;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-000656;16/12/2025;12:10;Pierre Martin;MACH-02;2;OP1003;circuit hydraulique en défaut;matin;0;1;0;0;0;0;0;0;0
+INC-000657;16/12/2025;18:33;Chloé Robert;MACH-01;4;OP1005;défaut qualité pièces;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000658;17/12/2025;03:31;Chloé Robert;MACH-04;4;OP1005;défaut qualité pièces;nuit;0;0;0;0;0;0;0;0;1
+INC-000659;17/12/2025;09:40;Sarah Leroy;MACH-05;5;OP1009;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-000660;17/12/2025;12:10;Lucas Bernard;MACH-02;3;OP1002;pression en dessous seuil critique;matin;0;1;0;0;0;0;0;0;0
+INC-000661;17/12/2025;12:15;Antoine Moreau;MACH-02;3;OP1007;pression en dessous seuil critique;matin;0;1;0;0;0;0;0;0;0
+INC-000662;17/12/2025;17:38;Hugo Thomas;MACH-02;3;OP1004;chauffe anormale;apres-midi;1;0;0;0;0;0;0;0;0
+INC-000663;17/12/2025;19:26;Hugo Thomas;MACH-03;3;OP1004;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000664;17/12/2025;22:54;Hugo Thomas;MACH-11;2;OP1004;surconsommation électrique;nuit;0;0;0;0;1;0;0;0;0
+INC-000665;18/12/2025;07:24;Julie Petit;MACH-05;2;OP1008;surchauffe capteur thermique;matin;1;0;0;0;0;0;0;0;0
+INC-000666;18/12/2025;11:28;Pierre Martin;MACH-06;2;OP1003;frottement mécanique cyclique;matin;0;0;0;1;0;0;0;0;0
+INC-000667;18/12/2025;12:10;Hugo Thomas;MACH-02;4;OP1004;micro-fuite / baisse pression + arrêt ligne;matin;0;1;0;0;0;0;0;1;0
+INC-000668;19/12/2025;06:09;Sarah Leroy;MACH-05;3;OP1009;chauffe anormale;matin;1;0;0;0;0;0;0;0;0
+INC-000669;19/12/2025;07:24;Hugo Thomas;MACH-05;3;OP1004;surchauffe capteur thermique;matin;1;0;0;0;0;0;0;0;0
+INC-000670;19/12/2025;07:27;Lina Petit;MACH-02;3;OP1007;alarme capteur;matin;0;0;0;0;0;0;1;0;0
+INC-000671;19/12/2025;11:28;Chloé Robert;MACH-06;3;OP1005;choc sur transmission;matin;0;0;0;1;0;0;0;0;0
+INC-000672;19/12/2025;18:29;Sarah Leroy;MACH-02;3;OP1009;défaut qualité pièces;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000673;20/12/2025;00:40;Chloé Robert;MACH-07;3;OP1005;alarme capteur;nuit;0;0;0;0;0;0;1;0;0
+INC-000674;20/12/2025;07:24;Hugo Thomas;MACH-05;5;OP1004;surchauffe capteur thermique;matin;1;0;0;0;0;0;0;0;0
+INC-000675;20/12/2025;08:53;Camille Martin;MACH-14;2;OP1001;alarme capteur;matin;0;0;0;0;0;0;1;0;0
+INC-000676;20/12/2025;11:28;Chloé Robert;MACH-06;4;OP1005;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-000677;21/12/2025;18:08;Hugo Thomas;MACH-15;3;OP1004;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000678;22/12/2025;12:07;Chloé Robert;MACH-15;3;OP1005;micro-fuite / baisse pression;matin;0;1;0;0;0;0;0;0;0
+INC-000679;23/12/2025;20:06;Pierre Martin;MACH-03;2;OP1003;non-conformité dimensionnelle;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000680;23/12/2025;20:56;Antoine Moreau;MACH-03;3;OP1007;défaut qualité pièces constaté;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000681;24/12/2025;16:08;Hugo Thomas;MACH-03;3;OP1004;cliquetis roulement axe;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000682;24/12/2025;16:25;Marie Dupont;MACH-03;2;OP1001;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000683;24/12/2025;20:06;Julie Petit;MACH-03;3;OP1008;pièces hors tolérance — contrôle qualité;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000684;24/12/2025;20:55;Hugo Thomas;MACH-03;3;OP1004;non-conformité dimensionnelle;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000685;25/12/2025;16:16;Sophie Leclerc;MACH-03;3;OP1006;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000686;25/12/2025;16:25;Pierre Martin;MACH-03;3;OP1003;frottement mécanique cyclique;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000687;25/12/2025;20:06;Lucas Bernard;MACH-03;4;OP1002;défaut qualité pièces;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000688;25/12/2025;20:18;Enzo Durand;MACH-15;2;OP1008;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000689;26/12/2025;00:36;Chloé Robert;MACH-11;3;OP1005;chauffe anormale;nuit;1;0;0;0;0;0;0;0;0
+INC-000690;26/12/2025;16:25;Lina Petit;MACH-03;4;OP1007;bruit mécanique anormal + arrêt ligne;apres-midi;0;0;0;1;0;0;0;1;0
+INC-000691;27/12/2025;09:45;Enzo Durand;MACH-08;2;OP1008;défaut qualité pièces;matin;0;0;0;0;0;0;0;0;1
+INC-000692;27/12/2025;10:24;Hugo Thomas;MACH-13;2;OP1004;balourd rotor confirmé;matin;0;0;1;0;0;0;0;0;0
+INC-000693;27/12/2025;10:35;Sophie Leclerc;MACH-13;3;OP1006;vibrations excessives détectées;matin;0;0;1;0;0;0;0;0;0
+INC-000694;27/12/2025;11:23;Antoine Moreau;MACH-13;3;OP1007;baisse pression hydraulique;matin;0;1;0;0;0;0;0;0;0
+INC-000695;27/12/2025;11:48;Sophie Leclerc;MACH-13;2;OP1006;baisse pression hydraulique;matin;0;1;0;0;0;0;0;0;0
+INC-000696;27/12/2025;18:13;Lucas Bernard;MACH-04;2;OP1002;alerte température haute;apres-midi;1;0;0;0;0;0;0;0;0
+INC-000697;28/12/2025;10:24;Antoine Moreau;MACH-13;3;OP1007;vibrations excessives détectées;matin;0;0;1;0;0;0;0;0;0
+INC-000698;28/12/2025;10:37;Hugo Thomas;MACH-13;3;OP1004;balourd rotor confirmé;matin;0;0;1;0;0;0;0;0;0
+INC-000699;28/12/2025;11:48;Sophie Leclerc;MACH-13;3;OP1006;pression en dessous seuil critique;matin;0;1;0;0;0;0;0;0;0
+INC-000700;28/12/2025;11:56;Chloé Robert;MACH-13;3;OP1005;circuit hydraulique en défaut;matin;0;1;0;0;0;0;0;0;0
+INC-000701;28/12/2025;18:13;Hugo Thomas;MACH-04;3;OP1004;montée thermique progressive;apres-midi;1;0;0;0;0;0;0;0;0
+INC-000702;29/12/2025;02:24;Enzo Durand;MACH-08;2;OP1008;défaut qualité pièces;nuit;0;0;0;0;0;0;0;0;1
+INC-000703;29/12/2025;10:24;Lucas Bernard;MACH-13;4;OP1002;vibration excessive;matin;0;0;1;0;0;0;0;0;0
+INC-000704;29/12/2025;11:48;Camille Martin;MACH-13;4;OP1001;micro-fuite / baisse pression;matin;0;1;0;0;0;0;0;0;0
+INC-000705;29/12/2025;18:13;Enzo Durand;MACH-04;4;OP1008;chauffe anormale;apres-midi;1;0;0;0;0;0;0;0;0
+INC-000706;29/12/2025;23:55;Sarah Leroy;MACH-14;3;OP1009;chauffe anormale;nuit;1;0;0;0;0;0;0;0;0
+INC-000707;30/12/2025;02:34;Emma Dubois;MACH-07;3;OP1003;bruit mécanique anormal;nuit;0;0;0;1;0;0;0;0;0
+INC-000708;31/12/2025;13:09;Hugo Thomas;MACH-13;2;OP1004;circuit hydraulique en défaut;matin;0;1;0;0;0;0;0;0;0
+INC-000709;31/12/2025;13:35;Julie Petit;MACH-13;3;OP1008;micro-fuite détectée — chute pression;matin;0;1;0;0;0;0;0;0;0
+INC-000710;01/01/2026;11:33;Marie Dupont;MACH-01;2;OP1001;cliquetis roulement axe;matin;0;0;0;1;0;0;0;0;0
+INC-000711;01/01/2026;11:53;Emma Dubois;MACH-02;3;OP1003;surconsommation électrique;matin;0;0;0;0;1;0;0;0;0
+INC-000712;01/01/2026;13:03;Marie Dupont;MACH-13;3;OP1001;pression en dessous seuil critique;matin;0;1;0;0;0;0;0;0;0
+INC-000713;01/01/2026;13:09;Sophie Leclerc;MACH-13;3;OP1006;circuit hydraulique en défaut;matin;0;1;0;0;0;0;0;0;0
+INC-000714;02/01/2026;02:18;Camille Martin;MACH-03;3;OP1001;vibration excessive;nuit;0;0;1;0;0;0;0;0;0
+INC-000715;02/01/2026;11:24;Chloé Robert;MACH-01;3;OP1005;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-000716;02/01/2026;11:28;Chloé Robert;MACH-11;3;OP1005;chauffe anormale;matin;1;0;0;0;0;0;0;0;0
+INC-000717;02/01/2026;11:33;Sophie Leclerc;MACH-01;3;OP1006;choc sur transmission;matin;0;0;0;1;0;0;0;0;0
+INC-000718;02/01/2026;13:09;Emma Dubois;MACH-13;4;OP1003;micro-fuite / baisse pression;matin;0;1;0;0;0;0;0;0;0
+INC-000719;02/01/2026;13:28;Sarah Leroy;MACH-12;2;OP1009;pic courant anormal moteur;matin;0;0;0;0;1;0;0;0;0
+INC-000720;03/01/2026;08:13;Lina Petit;MACH-03;3;OP1007;chauffe anormale;matin;1;0;0;0;0;0;0;0;0
+INC-000721;03/01/2026;11:33;Emma Dubois;MACH-01;4;OP1003;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-000722;03/01/2026;19:20;Lucas Bernard;MACH-02;3;OP1002;défaut qualité pièces;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000723;03/01/2026;22:33;Hugo Thomas;MACH-03;3;OP1004;échauffement bobinage moteur;nuit;0;0;0;0;1;0;0;0;0
+INC-000724;03/01/2026;22:34;Antoine Moreau;MACH-03;2;OP1007;surconsommation électrique constatée;nuit;0;0;0;0;1;0;0;0;0
+INC-000725;04/01/2026;00:34;Nathan Richard;MACH-11;2;OP1006;micro-fuite / baisse pression;nuit;0;1;0;0;0;0;0;0;0
+INC-000726;04/01/2026;02:41;Enzo Durand;MACH-14;3;OP1008;vibration excessive;nuit;0;0;1;0;0;0;0;0;0
+INC-000727;04/01/2026;18:32;Enzo Durand;MACH-10;2;OP1008;vibration excessive;apres-midi;0;0;1;0;0;0;0;0;0
+INC-000728;04/01/2026;22:34;Sophie Leclerc;MACH-03;3;OP1006;surconsommation électrique constatée;nuit;0;0;0;0;1;0;0;0;0
+INC-000729;04/01/2026;22:37;Marie Dupont;MACH-03;3;OP1001;pic courant anormal moteur;nuit;0;0;0;0;1;0;0;0;0
+INC-000730;05/01/2026;22:34;Enzo Durand;MACH-03;4;OP1008;surconsommation électrique;nuit;0;0;0;0;1;0;0;0;0
+INC-000731;08/01/2026;08:15;Chloé Robert;MACH-10;2;OP1005;circuit hydraulique en défaut;matin;0;1;0;0;0;0;0;0;0
+INC-000732;08/01/2026;09:38;Sarah Leroy;MACH-15;2;OP1009;surconsommation électrique;matin;0;0;0;0;1;0;0;0;0
+INC-000733;08/01/2026;16:20;Marie Dupont;MACH-10;2;OP1001;alarme capteur active;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000734;08/01/2026;18:36;Emma Dubois;MACH-01;3;OP1003;pièces hors tolérance — contrôle qualité;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000735;09/01/2026;08:15;Chloé Robert;MACH-10;3;OP1005;circuit hydraulique en défaut;matin;0;1;0;0;0;0;0;0;0
+INC-000736;09/01/2026;15:19;Lucas Bernard;MACH-08;3;OP1002;pression en dessous seuil critique;apres-midi;0;1;0;0;0;0;0;0;0
+INC-000737;09/01/2026;16:20;Chloé Robert;MACH-10;3;OP1005;perte intermittente signal mesure;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000738;10/01/2026;08:15;Sarah Leroy;MACH-10;4;OP1009;micro-fuite / baisse pression;matin;0;1;0;0;0;0;0;0;0
+INC-000739;10/01/2026;12:25;Antoine Moreau;MACH-03;2;OP1007;balourd rotor confirmé;matin;0;0;1;0;0;0;0;0;0
+INC-000740;10/01/2026;12:45;Marie Dupont;MACH-03;3;OP1001;vibration anormale roulement;matin;0;0;1;0;0;0;0;0;0
+INC-000741;10/01/2026;16:20;Jules Moreau;MACH-10;4;OP1010;alarme capteur;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000742;11/01/2026;12:12;Lucas Bernard;MACH-03;3;OP1002;vibrations excessives détectées;matin;0;0;1;0;0;0;0;0;0
+INC-000743;11/01/2026;12:25;Julie Petit;MACH-03;3;OP1008;vibration anormale roulement;matin;0;0;1;0;0;0;0;0;0
+INC-000744;11/01/2026;12:32;Emma Dubois;MACH-14;3;OP1003;alarme capteur;matin;0;0;0;0;0;0;1;0;0
+INC-000745;12/01/2026;12:25;Lina Petit;MACH-03;5;OP1007;vibration excessive;matin;0;0;1;0;0;0;0;0;0
+INC-000746;12/01/2026;12:31;Chloé Robert;MACH-11;2;OP1005;surchauffe capteur thermique;matin;1;0;0;0;0;0;0;0;0
+INC-000747;12/01/2026;12:47;Antoine Moreau;MACH-11;2;OP1007;montée thermique progressive;matin;1;0;0;0;0;0;0;0;0
+INC-000748;12/01/2026;21:36;Nathan Richard;MACH-01;3;OP1006;alarme capteur;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000749;13/01/2026;01:42;Lucas Bernard;MACH-09;2;OP1002;oscillations hors tolérance;nuit;0;0;1;0;0;0;0;0;0
+INC-000750;13/01/2026;09:31;Emma Dubois;MACH-09;3;OP1003;chauffe anormale;matin;1;0;0;0;0;0;0;0;0
+INC-000751;13/01/2026;12:21;Sophie Leclerc;MACH-11;3;OP1006;surchauffe capteur thermique;matin;1;0;0;0;0;0;0;0;0
+INC-000752;13/01/2026;12:47;Chloé Robert;MACH-11;3;OP1005;surchauffe capteur thermique;matin;1;0;0;0;0;0;0;0;0
+INC-000753;13/01/2026;19:30;Nathan Richard;MACH-14;3;OP1006;chauffe anormale;apres-midi;1;0;0;0;0;0;0;0;0
+INC-000754;14/01/2026;01:42;Julie Petit;MACH-09;3;OP1008;oscillations hors tolérance;nuit;0;0;1;0;0;0;0;0;0
+INC-000755;14/01/2026;12:47;Emma Dubois;MACH-11;4;OP1003;chauffe anormale;matin;1;0;0;0;0;0;0;0;0
+INC-000756;15/01/2026;01:42;Camille Martin;MACH-09;5;OP1001;vibration excessive;nuit;0;0;1;0;0;0;0;0;0
+INC-000757;15/01/2026;11:32;Lucas Bernard;MACH-06;3;OP1002;défaut qualité pièces;matin;0;0;0;0;0;0;0;0;1
+INC-000758;16/01/2026;14:51;Lucas Bernard;MACH-07;3;OP1002;vibration excessive;apres-midi;0;0;1;0;0;0;0;0;0
+INC-000759;17/01/2026;14:08;Chloé Robert;MACH-05;3;OP1005;défaut qualité pièces;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000760;17/01/2026;16:53;Jules Moreau;MACH-01;3;OP1010;micro-fuite / baisse pression;apres-midi;0;1;0;0;0;0;0;0;0
+INC-000761;17/01/2026;17:49;Nathan Richard;MACH-14;2;OP1006;surconsommation électrique;apres-midi;0;0;0;0;1;0;0;0;0
+INC-000762;18/01/2026;02:29;Nathan Richard;MACH-05;3;OP1006;micro-fuite / baisse pression;nuit;0;1;0;0;0;0;0;0;0
+INC-000763;18/01/2026;15:42;Chloé Robert;MACH-11;3;OP1005;vibration excessive;apres-midi;0;0;1;0;0;0;0;0;0
+INC-000764;19/01/2026;23:46;Lucas Bernard;MACH-14;2;OP1002;frottement mécanique cyclique;nuit;0;0;0;1;0;0;0;0;0
+INC-000765;20/01/2026;23:46;Julie Petit;MACH-14;3;OP1008;choc sur transmission;nuit;0;0;0;1;0;0;0;0;0
+INC-000766;21/01/2026;15:29;Chloé Robert;MACH-01;2;OP1005;cliquetis roulement axe;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000767;21/01/2026;15:30;Marie Dupont;MACH-01;2;OP1001;choc sur transmission;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000768;21/01/2026;21:16;Lina Petit;MACH-03;3;OP1007;alarme capteur;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000769;21/01/2026;23:46;Enzo Durand;MACH-14;4;OP1008;bruit mécanique anormal;nuit;0;0;0;1;0;0;0;0;0
+INC-000770;22/01/2026;10:15;Camille Martin;MACH-14;3;OP1001;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-000771;22/01/2026;15:18;Hugo Thomas;MACH-01;3;OP1004;frottement mécanique cyclique;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000772;22/01/2026;15:29;Pierre Martin;MACH-01;3;OP1003;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000773;23/01/2026;11:04;Chloé Robert;MACH-03;2;OP1005;défaut qualité pièces constaté;matin;0;0;0;0;0;0;0;0;1
+INC-000774;23/01/2026;11:30;Pierre Martin;MACH-03;3;OP1003;non-conformité dimensionnelle;matin;0;0;0;0;0;0;0;0;1
+INC-000775;23/01/2026;13:05;Antoine Moreau;MACH-01;2;OP1007;circuit hydraulique en défaut;matin;0;1;0;0;0;0;0;0;0
+INC-000776;23/01/2026;14:22;Jules Moreau;MACH-12;2;OP1010;vibration excessive;apres-midi;0;0;1;0;0;0;0;0;0
+INC-000777;23/01/2026;15:29;Emma Dubois;MACH-01;4;OP1003;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000778;24/01/2026;08:20;Julie Petit;MACH-13;2;OP1008;vibrations excessives détectées;matin;0;0;1;0;0;0;0;0;0
+INC-000779;24/01/2026;11:04;Julie Petit;MACH-03;3;OP1008;chute taux de production anormale;matin;0;0;0;0;0;0;0;0;1
+INC-000780;24/01/2026;11:07;Antoine Moreau;MACH-03;3;OP1007;non-conformité dimensionnelle;matin;0;0;0;0;0;0;0;0;1
+INC-000781;24/01/2026;13:04;Pierre Martin;MACH-01;3;OP1003;micro-fuite détectée — chute pression;matin;0;1;0;0;0;0;0;0;0
+INC-000782;24/01/2026;13:05;Julie Petit;MACH-01;3;OP1008;baisse pression hydraulique;matin;0;1;0;0;0;0;0;0;0
+INC-000783;24/01/2026;15:05;Sarah Leroy;MACH-15;3;OP1009;alarme capteur;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000784;24/01/2026;15:50;Nathan Richard;MACH-09;2;OP1006;défaut qualité pièces constaté;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000785;25/01/2026;08:20;Marie Dupont;MACH-13;3;OP1001;balourd rotor confirmé;matin;0;0;1;0;0;0;0;0;0
+INC-000786;25/01/2026;08:47;Chloé Robert;MACH-13;3;OP1005;vibrations excessives détectées;matin;0;0;1;0;0;0;0;0;0
+INC-000787;25/01/2026;08:48;Chloé Robert;MACH-08;2;OP1005;alarme capteur;matin;0;0;0;0;0;0;1;0;0
+INC-000788;25/01/2026;11:04;Hugo Thomas;MACH-03;5;OP1004;défaut qualité pièces;matin;0;0;0;0;0;0;0;0;1
+INC-000789;25/01/2026;13:05;Lucas Bernard;MACH-01;4;OP1002;micro-fuite / baisse pression;matin;0;1;0;0;0;0;0;0;0
+INC-000790;25/01/2026;13:16;Nathan Richard;MACH-01;3;OP1006;micro-fuite / baisse pression;matin;0;1;0;0;0;0;0;0;0
+INC-000791;26/01/2026;05:33;Sarah Leroy;MACH-07;3;OP1009;surconsommation électrique;nuit;0;0;0;0;1;0;0;0;0
+INC-000792;26/01/2026;08:20;Sarah Leroy;MACH-13;4;OP1009;vibration excessive;matin;0;0;1;0;0;0;0;0;0
+INC-000793;26/01/2026;11:42;Chloé Robert;MACH-10;2;OP1005;vibrations excessives détectées;matin;0;0;1;0;0;0;0;0;0
+INC-000794;27/01/2026;01:28;Enzo Durand;MACH-15;3;OP1008;alarme capteur;nuit;0;0;0;0;0;0;1;0;0
+INC-000795;27/01/2026;11:42;Hugo Thomas;MACH-10;3;OP1004;vibration anormale roulement;matin;0;0;1;0;0;0;0;0;0
+INC-000796;27/01/2026;18:10;Emma Dubois;MACH-02;3;OP1003;défaut qualité pièces;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000797;28/01/2026;11:42;Chloé Robert;MACH-10;4;OP1005;vibration excessive;matin;0;0;1;0;0;0;0;0;0
+INC-000798;28/01/2026;19:18;Chloé Robert;MACH-03;3;OP1005;vibration anormale roulement;apres-midi;0;0;1;0;0;0;0;0;0
+INC-000799;28/01/2026;19:25;Chloé Robert;MACH-03;2;OP1005;oscillations hors tolérance;apres-midi;0;0;1;0;0;0;0;0;0
+INC-000800;29/01/2026;10:04;Emma Dubois;MACH-08;3;OP1003;surconsommation électrique;matin;0;0;0;0;1;0;0;0;0
+INC-000801;29/01/2026;15:41;Julie Petit;MACH-03;2;OP1008;choc sur transmission;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000802;29/01/2026;15:43;Pierre Martin;MACH-03;3;OP1003;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000803;29/01/2026;19:25;Julie Petit;MACH-03;3;OP1008;vibrations excessives détectées;apres-midi;0;0;1;0;0;0;0;0;0
+INC-000804;29/01/2026;19:52;Lucas Bernard;MACH-03;3;OP1002;vibration anormale roulement;apres-midi;0;0;1;0;0;0;0;0;0
+INC-000805;30/01/2026;15:01;Chloé Robert;MACH-03;3;OP1005;frottement mécanique cyclique;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000806;30/01/2026;15:41;Pierre Martin;MACH-03;3;OP1003;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000807;30/01/2026;19:25;Sarah Leroy;MACH-03;4;OP1009;vibration excessive;apres-midi;0;0;1;0;0;0;0;0;0
+INC-000808;31/01/2026;00:48;Enzo Durand;MACH-07;3;OP1008;chauffe anormale;nuit;1;0;0;0;0;0;0;0;0
+INC-000809;31/01/2026;02:41;Hugo Thomas;MACH-04;3;OP1004;bruit mécanique anormal;nuit;0;0;0;1;0;0;0;0;0
+INC-000810;31/01/2026;02:49;Lina Petit;MACH-02;3;OP1007;alarme capteur;nuit;0;0;0;0;0;0;1;0;0
+INC-000811;31/01/2026;08:24;Sarah Leroy;MACH-08;3;OP1009;vibration excessive;matin;0;0;1;0;0;0;0;0;0
+INC-000812;31/01/2026;12:22;Hugo Thomas;MACH-13;3;OP1004;chauffe anormale;matin;1;0;0;0;0;0;0;0;0
+INC-000813;31/01/2026;14:35;Hugo Thomas;MACH-04;2;OP1004;signal capteur hors plage;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000814;31/01/2026;15:41;Hugo Thomas;MACH-03;4;OP1004;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000815;01/02/2026;11:07;Marie Dupont;MACH-13;2;OP1001;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-000816;01/02/2026;14:35;Pierre Martin;MACH-04;3;OP1003;alarme capteur active;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000817;02/02/2026;11:07;Pierre Martin;MACH-13;3;OP1003;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-000818;02/02/2026;11:14;Sophie Leclerc;MACH-13;3;OP1006;frottement mécanique cyclique;matin;0;0;0;1;0;0;0;0;0
+INC-000819;02/02/2026;11:21;Sophie Leclerc;MACH-14;2;OP1006;surconsommation électrique constatée;matin;0;0;0;0;1;0;0;0;0
+INC-000820;02/02/2026;14:35;Lina Petit;MACH-04;4;OP1007;alarme capteur;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000821;02/02/2026;17:39;Chloé Robert;MACH-10;3;OP1005;défaut qualité pièces;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000822;03/02/2026;11:07;Hugo Thomas;MACH-13;4;OP1004;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-000823;03/02/2026;11:21;Hugo Thomas;MACH-14;3;OP1004;surconsommation électrique constatée;matin;0;0;0;0;1;0;0;0;0
+INC-000824;03/02/2026;12:29;Sarah Leroy;MACH-03;3;OP1009;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-000825;03/02/2026;15:05;Antoine Moreau;MACH-14;2;OP1007;baisse pression hydraulique;apres-midi;0;1;0;0;0;0;0;0;0
+INC-000826;04/02/2026;11:21;Sarah Leroy;MACH-14;4;OP1009;surconsommation électrique;matin;0;0;0;0;1;0;0;0;0
+INC-000827;04/02/2026;15:05;Marie Dupont;MACH-14;3;OP1001;micro-fuite détectée — chute pression;apres-midi;0;1;0;0;0;0;0;0;0
+INC-000828;04/02/2026;20:29;Lucas Bernard;MACH-03;3;OP1002;cliquetis roulement axe;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000829;04/02/2026;20:45;Pierre Martin;MACH-03;2;OP1003;frottement mécanique cyclique;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000830;05/02/2026;06:55;Sarah Leroy;MACH-05;3;OP1009;chauffe anormale;matin;1;0;0;0;0;0;0;0;0
+INC-000831;05/02/2026;15:05;Enzo Durand;MACH-14;4;OP1008;micro-fuite / baisse pression;apres-midi;0;1;0;0;0;0;0;0;0
+INC-000832;05/02/2026;20:45;Antoine Moreau;MACH-03;3;OP1007;cliquetis roulement axe;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000833;05/02/2026;20:57;Hugo Thomas;MACH-03;3;OP1004;frottement mécanique cyclique;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000834;06/02/2026;11:26;Chloé Robert;MACH-08;3;OP1005;défaut qualité pièces;matin;0;0;0;0;0;0;0;0;1
+INC-000835;06/02/2026;20:45;Lucas Bernard;MACH-03;4;OP1002;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000836;06/02/2026;22:25;Enzo Durand;MACH-08;2;OP1008;surconsommation électrique;nuit;0;0;0;0;1;0;0;0;0
+INC-000837;07/02/2026;11:18;Jules Moreau;MACH-08;3;OP1010;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-000838;10/02/2026;15:44;Sophie Leclerc;MACH-03;3;OP1006;frottement mécanique cyclique;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000839;10/02/2026;15:53;Antoine Moreau;MACH-03;2;OP1007;cliquetis roulement axe;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000840;10/02/2026;22:20;Sophie Leclerc;MACH-03;2;OP1006;vibration anormale roulement;nuit;0;0;1;0;0;0;0;0;0
+INC-000841;10/02/2026;22:40;Chloé Robert;MACH-03;3;OP1005;vibrations excessives détectées;nuit;0;0;1;0;0;0;0;0;0
+INC-000842;11/02/2026;11:09;Hugo Thomas;MACH-03;3;OP1004;alarme capteur;matin;0;0;0;0;0;0;1;0;0
+INC-000843;11/02/2026;15:41;Julie Petit;MACH-03;3;OP1008;choc sur transmission;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000844;11/02/2026;15:53;Julie Petit;MACH-03;3;OP1008;frottement mécanique cyclique;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000845;11/02/2026;17:12;Pierre Martin;MACH-13;2;OP1003;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000846;11/02/2026;17:43;Julie Petit;MACH-13;3;OP1008;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000847;11/02/2026;22:20;Antoine Moreau;MACH-03;3;OP1007;vibration anormale roulement;nuit;0;0;1;0;0;0;0;0;0
+INC-000848;11/02/2026;22:23;Pierre Martin;MACH-03;3;OP1003;vibration anormale roulement;nuit;0;0;1;0;0;0;0;0;0
+INC-000849;12/02/2026;04:30;Julie Petit;MACH-12;2;OP1008;surconsommation électrique constatée;nuit;0;0;0;0;1;0;0;0;0
+INC-000850;12/02/2026;15:53;Jules Moreau;MACH-03;4;OP1010;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000851;12/02/2026;16:48;Sophie Leclerc;MACH-10;2;OP1006;frottement mécanique cyclique;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000852;12/02/2026;17:12;Marie Dupont;MACH-13;3;OP1001;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000853;12/02/2026;17:37;Hugo Thomas;MACH-13;3;OP1004;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000854;12/02/2026;22:20;Lucas Bernard;MACH-03;5;OP1002;vibration excessive;nuit;0;0;1;0;0;0;0;0;0
+INC-000855;13/02/2026;04:30;Hugo Thomas;MACH-12;3;OP1004;surconsommation électrique constatée;nuit;0;0;0;0;1;0;0;0;0
+INC-000856;13/02/2026;07:01;Enzo Durand;MACH-01;3;OP1008;vibration excessive;matin;0;0;1;0;0;0;0;0;0
+INC-000857;13/02/2026;09:39;Hugo Thomas;MACH-13;3;OP1004;frottement mécanique cyclique;matin;0;0;0;1;0;0;0;0;0
+INC-000858;13/02/2026;09:53;Chloé Robert;MACH-13;2;OP1005;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-000859;13/02/2026;16:48;Julie Petit;MACH-10;3;OP1008;cliquetis roulement axe;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000860;13/02/2026;17:12;Camille Martin;MACH-13;4;OP1001;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000861;13/02/2026;20:44;Hugo Thomas;MACH-05;3;OP1004;surconsommation électrique;apres-midi;0;0;0;0;1;0;0;0;0
+INC-000862;14/02/2026;04:10;Chloé Robert;MACH-03;3;OP1005;surconsommation électrique;nuit;0;0;0;0;1;0;0;0;0
+INC-000863;14/02/2026;04:27;Camille Martin;MACH-01;3;OP1001;défaut qualité pièces;nuit;0;0;0;0;0;0;0;0;1
+INC-000864;14/02/2026;04:30;Chloé Robert;MACH-12;4;OP1005;surconsommation électrique;nuit;0;0;0;0;1;0;0;0;0
+INC-000865;14/02/2026;09:41;Pierre Martin;MACH-13;3;OP1003;cliquetis roulement axe;matin;0;0;0;1;0;0;0;0;0
+INC-000866;14/02/2026;09:53;Lucas Bernard;MACH-13;3;OP1002;cliquetis roulement axe;matin;0;0;0;1;0;0;0;0;0
+INC-000867;14/02/2026;11:10;Nathan Richard;MACH-13;3;OP1006;surconsommation électrique;matin;0;0;0;0;1;0;0;0;0
+INC-000868;14/02/2026;16:32;Julie Petit;MACH-09;2;OP1008;chute taux de production anormale;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000869;14/02/2026;16:48;Lina Petit;MACH-10;4;OP1007;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000870;15/02/2026;09:53;Camille Martin;MACH-13;4;OP1001;frottement mécanique cyclique;matin;0;0;0;1;0;0;0;0;0
+INC-000871;15/02/2026;11:57;Hugo Thomas;MACH-08;3;OP1004;micro-fuite / baisse pression;matin;0;1;0;0;0;0;0;0;0
+INC-000872;15/02/2026;16:32;Julie Petit;MACH-09;3;OP1008;défaut qualité pièces constaté;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000873;16/02/2026;11:55;Lina Petit;MACH-08;3;OP1007;alarme capteur;matin;0;0;0;0;0;0;1;0;0
+INC-000874;16/02/2026;16:32;Enzo Durand;MACH-09;5;OP1008;défaut qualité pièces;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000875;17/02/2026;06:12;Lucas Bernard;MACH-11;2;OP1002;défaut qualité pièces;matin;0;0;0;0;0;0;0;0;1
+INC-000876;17/02/2026;12:46;Lucas Bernard;MACH-09;2;OP1002;vibration anormale roulement;matin;0;0;1;0;0;0;0;0;0
+INC-000877;18/02/2026;02:48;Lina Petit;MACH-08;3;OP1007;micro-fuite / baisse pression;nuit;0;1;0;0;0;0;0;0;0
+INC-000878;18/02/2026;12:46;Lucas Bernard;MACH-09;3;OP1002;vibrations excessives détectées;matin;0;0;1;0;0;0;0;0;0
+INC-000879;19/02/2026;12:46;Hugo Thomas;MACH-09;5;OP1004;oscillations hors tolérance;matin;0;0;1;0;0;0;0;0;0
+INC-000880;19/02/2026;15:57;Emma Dubois;MACH-01;3;OP1003;vibration excessive;apres-midi;0;0;1;0;0;0;0;0;0
+INC-000881;20/02/2026;09:38;Nathan Richard;MACH-15;2;OP1006;micro-fuite / baisse pression;matin;0;1;0;0;0;0;0;0;0
+INC-000882;21/02/2026;15:09;Chloé Robert;MACH-03;3;OP1005;défaut capteur confirmé;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000883;21/02/2026;15:26;Marie Dupont;MACH-03;2;OP1001;défaut capteur confirmé;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000884;22/02/2026;15:26;Sophie Leclerc;MACH-03;3;OP1006;alarme capteur active;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000885;22/02/2026;15:29;Marie Dupont;MACH-03;3;OP1001;défaut capteur confirmé;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000886;23/02/2026;06:48;Antoine Moreau;MACH-14;2;OP1007;alerte température haute;matin;1;0;0;0;0;0;0;0;0
+INC-000887;23/02/2026;15:26;Hugo Thomas;MACH-03;5;OP1004;alarme capteur;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000888;23/02/2026;17:49;Chloé Robert;MACH-04;3;OP1005;alarme capteur;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000889;24/02/2026;02:44;Hugo Thomas;MACH-13;2;OP1004;échauffement bobinage moteur;nuit;0;0;0;0;1;0;0;0;0
+INC-000890;24/02/2026;06:48;Antoine Moreau;MACH-14;3;OP1007;alerte température haute;matin;1;0;0;0;0;0;0;0;0
+INC-000891;24/02/2026;23:19;Lucas Bernard;MACH-14;3;OP1002;chauffe anormale;nuit;1;0;0;0;0;0;0;0;0
+INC-000892;25/02/2026;02:05;Hugo Thomas;MACH-13;3;OP1004;échauffement bobinage moteur;nuit;0;0;0;0;1;0;0;0;0
+INC-000893;25/02/2026;02:44;Chloé Robert;MACH-13;3;OP1005;échauffement bobinage moteur;nuit;0;0;0;0;1;0;0;0;0
+INC-000894;25/02/2026;06:48;Camille Martin;MACH-14;4;OP1001;chauffe anormale;matin;1;0;0;0;0;0;0;0;0
+INC-000895;25/02/2026;09:03;Pierre Martin;MACH-10;2;OP1003;pièces hors tolérance — contrôle qualité;matin;0;0;0;0;0;0;0;0;1
+INC-000896;26/02/2026;02:44;Lina Petit;MACH-13;4;OP1007;surconsommation électrique;nuit;0;0;0;0;1;0;0;0;0
+INC-000897;26/02/2026;09:03;Sophie Leclerc;MACH-10;3;OP1006;chute taux de production anormale;matin;0;0;0;0;0;0;0;0;1
+INC-000898;27/02/2026;09:03;Sarah Leroy;MACH-10;4;OP1009;défaut qualité pièces;matin;0;0;0;0;0;0;0;0;1
+INC-000899;27/02/2026;18:53;Pierre Martin;MACH-13;2;OP1003;vibration anormale roulement;apres-midi;0;0;1;0;0;0;0;0;0
+INC-000900;28/02/2026;18:28;Pierre Martin;MACH-13;3;OP1003;balourd rotor confirmé;apres-midi;0;0;1;0;0;0;0;0;0
+INC-000901;28/02/2026;18:53;Sophie Leclerc;MACH-13;3;OP1006;vibrations excessives détectées;apres-midi;0;0;1;0;0;0;0;0;0
+INC-000902;01/03/2026;04:27;Emma Dubois;MACH-08;2;OP1003;micro-fuite / baisse pression;nuit;0;1;0;0;0;0;0;0;0
+INC-000903;01/03/2026;18:53;Lucas Bernard;MACH-13;4;OP1002;vibration excessive;apres-midi;0;0;1;0;0;0;0;0;0
+INC-000904;02/03/2026;03:09;Emma Dubois;MACH-01;3;OP1003;micro-fuite / baisse pression;nuit;0;1;0;0;0;0;0;0;0
+INC-000905;02/03/2026;06:18;Hugo Thomas;MACH-11;3;OP1004;défaut capteur confirmé;matin;0;0;0;0;0;0;1;0;0
+INC-000906;03/03/2026;11:11;Emma Dubois;MACH-08;2;OP1003;vibration excessive;matin;0;0;1;0;0;0;0;0;0
+INC-000907;03/03/2026;12:14;Camille Martin;MACH-12;3;OP1001;vibration excessive;matin;0;0;1;0;0;0;0;0;0
+INC-000908;03/03/2026;16:14;Antoine Moreau;MACH-13;2;OP1007;balourd rotor confirmé;apres-midi;0;0;1;0;0;0;0;0;0
+INC-000909;04/03/2026;15:54;Sarah Leroy;MACH-11;3;OP1009;vibration excessive;apres-midi;0;0;1;0;0;0;0;0;0
+INC-000910;04/03/2026;16:03;Julie Petit;MACH-13;3;OP1008;vibration anormale roulement;apres-midi;0;0;1;0;0;0;0;0;0
+INC-000911;04/03/2026;16:14;Chloé Robert;MACH-13;3;OP1005;balourd rotor confirmé;apres-midi;0;0;1;0;0;0;0;0;0
+INC-000912;05/03/2026;16:14;Chloé Robert;MACH-13;4;OP1005;vibration excessive;apres-midi;0;0;1;0;0;0;0;0;0
+INC-000913;06/03/2026;01:11;Chloé Robert;MACH-01;3;OP1005;vibration excessive;nuit;0;0;1;0;0;0;0;0;0
+INC-000914;06/03/2026;13:12;Sarah Leroy;MACH-15;3;OP1009;surconsommation électrique;matin;0;0;0;0;1;0;0;0;0
+INC-000915;06/03/2026;13:17;Chloé Robert;MACH-07;3;OP1005;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-000916;06/03/2026;16:28;Nathan Richard;MACH-08;2;OP1006;chauffe anormale;apres-midi;1;0;0;0;0;0;0;0;0
+INC-000917;07/03/2026;12:34;Sarah Leroy;MACH-13;3;OP1009;micro-fuite / baisse pression;matin;0;1;0;0;0;0;0;0;0
+INC-000918;07/03/2026;12:57;Lucas Bernard;MACH-09;3;OP1002;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-000919;07/03/2026;14:42;Hugo Thomas;MACH-03;3;OP1004;baisse pression hydraulique;apres-midi;0;1;0;0;0;0;0;0;0
+INC-000920;07/03/2026;14:49;Julie Petit;MACH-03;2;OP1008;circuit hydraulique en défaut;apres-midi;0;1;0;0;0;0;0;0;0
+INC-000921;07/03/2026;15:29;Hugo Thomas;MACH-11;3;OP1004;vibration excessive;apres-midi;0;0;1;0;0;0;0;0;0
+INC-000922;08/03/2026;01:01;Jules Moreau;MACH-14;2;OP1010;alarme capteur;nuit;0;0;0;0;0;0;1;0;0
+INC-000923;08/03/2026;12:05;Jules Moreau;MACH-03;3;OP1010;vibration excessive;matin;0;0;1;0;0;0;0;0;0
+INC-000924;08/03/2026;14:16;Pierre Martin;MACH-03;3;OP1003;baisse pression hydraulique;apres-midi;0;1;0;0;0;0;0;0;0
+INC-000925;08/03/2026;14:49;Antoine Moreau;MACH-03;3;OP1007;pression en dessous seuil critique;apres-midi;0;1;0;0;0;0;0;0;0
+INC-000926;09/03/2026;07:04;Antoine Moreau;MACH-14;2;OP1007;cliquetis roulement axe;matin;0;0;0;1;0;0;0;0;0
+INC-000927;09/03/2026;07:42;Hugo Thomas;MACH-13;2;OP1004;oscillations hors tolérance;matin;0;0;1;0;0;0;0;0;0
+INC-000928;09/03/2026;09:21;Marie Dupont;MACH-01;2;OP1001;oscillations hors tolérance;matin;0;0;1;0;0;0;0;0;0
+INC-000929;09/03/2026;14:49;Sarah Leroy;MACH-03;5;OP1009;micro-fuite / baisse pression;apres-midi;0;1;0;0;0;0;0;0;0
+INC-000930;09/03/2026;19:49;Emma Dubois;MACH-15;3;OP1003;alarme capteur;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000931;09/03/2026;21:37;Lucas Bernard;MACH-03;3;OP1002;alarme capteur;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000932;10/03/2026;01:32;Antoine Moreau;MACH-03;3;OP1007;circuit hydraulique en défaut;nuit;0;1;0;0;0;0;0;0;0
+INC-000933;10/03/2026;01:38;Lina Petit;MACH-04;3;OP1007;vibration excessive;nuit;0;0;1;0;0;0;0;0;0
+INC-000934;10/03/2026;01:51;Pierre Martin;MACH-03;2;OP1003;baisse pression hydraulique;nuit;0;1;0;0;0;0;0;0;0
+INC-000935;10/03/2026;07:04;Sophie Leclerc;MACH-14;3;OP1006;frottement mécanique cyclique;matin;0;0;0;1;0;0;0;0;0
+INC-000936;10/03/2026;07:24;Julie Petit;MACH-13;3;OP1008;vibration anormale roulement;matin;0;0;1;0;0;0;0;0;0
+INC-000937;10/03/2026;07:42;Lucas Bernard;MACH-13;3;OP1002;vibrations excessives détectées;matin;0;0;1;0;0;0;0;0;0
+INC-000938;10/03/2026;09:21;Hugo Thomas;MACH-01;3;OP1004;oscillations hors tolérance;matin;0;0;1;0;0;0;0;0;0
+INC-000939;10/03/2026;09:39;Lucas Bernard;MACH-01;3;OP1002;balourd rotor confirmé;matin;0;0;1;0;0;0;0;0;0
+INC-000940;11/03/2026;00:46;Lucas Bernard;MACH-15;3;OP1002;vibration excessive;nuit;0;0;1;0;0;0;0;0;0
+INC-000941;11/03/2026;01:35;Lina Petit;MACH-02;3;OP1007;surconsommation électrique;nuit;0;0;0;0;1;0;0;0;0
+INC-000942;11/03/2026;01:44;Hugo Thomas;MACH-03;3;OP1004;circuit hydraulique en défaut;nuit;0;1;0;0;0;0;0;0;0
+INC-000943;11/03/2026;01:51;Chloé Robert;MACH-03;3;OP1005;pression en dessous seuil critique;nuit;0;1;0;0;0;0;0;0;0
+INC-000944;11/03/2026;07:04;Nathan Richard;MACH-14;4;OP1006;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-000945;11/03/2026;07:42;Lucas Bernard;MACH-13;4;OP1002;vibration excessive;matin;0;0;1;0;0;0;0;0;0
+INC-000946;11/03/2026;09:21;Hugo Thomas;MACH-01;4;OP1004;vibration excessive;matin;0;0;1;0;0;0;0;0;0
+INC-000947;11/03/2026;12:43;Nathan Richard;MACH-14;2;OP1006;chauffe anormale;matin;1;0;0;0;0;0;0;0;0
+INC-000948;11/03/2026;15:31;Jules Moreau;MACH-15;2;OP1010;micro-fuite / baisse pression;apres-midi;0;1;0;0;0;0;0;0;0
+INC-000949;12/03/2026;01:51;Nathan Richard;MACH-03;4;OP1006;micro-fuite / baisse pression;nuit;0;1;0;0;0;0;0;0;0
+INC-000950;12/03/2026;07:20;Lina Petit;MACH-03;3;OP1007;pièce bloquée convoyeur;matin;0;0;0;0;0;1;0;0;0
+INC-000951;13/03/2026;02:54;Nathan Richard;MACH-02;3;OP1006;surconsommation électrique;nuit;0;0;0;0;1;0;0;0;0
+INC-000952;13/03/2026;20:49;Chloé Robert;MACH-10;3;OP1005;chauffe anormale;apres-midi;1;0;0;0;0;0;0;0;0
+INC-000953;14/03/2026;11:19;Sarah Leroy;MACH-11;3;OP1009;alarme capteur;matin;0;0;0;0;0;0;1;0;0
+INC-000954;14/03/2026;14:28;Sarah Leroy;MACH-10;3;OP1009;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-000955;14/03/2026;21:31;Sarah Leroy;MACH-01;3;OP1009;chauffe anormale;apres-midi;1;0;0;0;0;0;0;0;0
+INC-000956;15/03/2026;14:44;Enzo Durand;MACH-08;2;OP1008;alarme capteur;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000957;17/03/2026;10:49;Enzo Durand;MACH-01;3;OP1008;alarme capteur;matin;0;0;0;0;0;0;1;0;0
+INC-000958;18/03/2026;05:22;Hugo Thomas;MACH-05;3;OP1004;chauffe anormale;nuit;1;0;0;0;0;0;0;0;0
+INC-000959;18/03/2026;05:29;Sarah Leroy;MACH-10;3;OP1009;chauffe anormale;nuit;1;0;0;0;0;0;0;0;0
+INC-000960;18/03/2026;07:22;Pierre Martin;MACH-13;2;OP1003;oscillations hors tolérance;matin;0;0;1;0;0;0;0;0;0
+INC-000961;18/03/2026;12:20;Marie Dupont;MACH-03;2;OP1001;cliquetis roulement axe;matin;0;0;0;1;0;0;0;0;0
+INC-000962;18/03/2026;12:52;Lucas Bernard;MACH-03;3;OP1002;choc sur transmission;matin;0;0;0;1;0;0;0;0;0
+INC-000963;18/03/2026;15:18;Lina Petit;MACH-11;2;OP1007;alarme capteur;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000964;18/03/2026;21:34;Emma Dubois;MACH-04;3;OP1003;chauffe anormale;apres-midi;1;0;0;0;0;0;0;0;0
+INC-000965;19/03/2026;07:07;Marie Dupont;MACH-13;3;OP1001;oscillations hors tolérance;matin;0;0;1;0;0;0;0;0;0
+INC-000966;19/03/2026;07:22;Sophie Leclerc;MACH-13;3;OP1006;oscillations hors tolérance;matin;0;0;1;0;0;0;0;0;0
+INC-000967;19/03/2026;12:20;Hugo Thomas;MACH-03;3;OP1004;frottement mécanique cyclique;matin;0;0;0;1;0;0;0;0;0
+INC-000968;19/03/2026;12:49;Chloé Robert;MACH-03;3;OP1005;frottement mécanique cyclique;matin;0;0;0;1;0;0;0;0;0
+INC-000969;20/03/2026;07:22;Nathan Richard;MACH-13;4;OP1006;vibration excessive;matin;0;0;1;0;0;0;0;0;0
+INC-000970;20/03/2026;12:20;Chloé Robert;MACH-03;4;OP1005;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-000971;20/03/2026;23:34;Emma Dubois;MACH-01;3;OP1003;vibration excessive;nuit;0;0;1;0;0;0;0;0;0
+INC-000972;21/03/2026;03:29;Hugo Thomas;MACH-11;2;OP1004;vibration excessive;nuit;0;0;1;0;0;0;0;0;0
+INC-000973;22/03/2026;09:49;Hugo Thomas;MACH-04;2;OP1004;alarme capteur;matin;0;0;0;0;0;0;1;0;0
+INC-000974;22/03/2026;12:31;Hugo Thomas;MACH-09;3;OP1004;alarme capteur;matin;0;0;0;0;0;0;1;0;0
+INC-000975;23/03/2026;04:30;Marie Dupont;MACH-13;3;OP1001;cliquetis roulement axe;nuit;0;0;0;1;0;0;0;0;0
+INC-000976;23/03/2026;04:57;Hugo Thomas;MACH-13;2;OP1004;cliquetis roulement axe;nuit;0;0;0;1;0;0;0;0;0
+INC-000977;24/03/2026;04:06;Julie Petit;MACH-13;3;OP1008;bruit mécanique anormal;nuit;0;0;0;1;0;0;0;0;0
+INC-000978;24/03/2026;04:57;Antoine Moreau;MACH-13;3;OP1007;choc sur transmission;nuit;0;0;0;1;0;0;0;0;0
+INC-000979;24/03/2026;17:02;Jules Moreau;MACH-08;3;OP1010;échauffement bobinage moteur;apres-midi;0;0;0;0;1;0;0;0;0
+INC-000980;24/03/2026;18:23;Chloé Robert;MACH-02;3;OP1005;vibration excessive;apres-midi;0;0;1;0;0;0;0;0;0
+INC-000981;25/03/2026;04:57;Jules Moreau;MACH-13;4;OP1010;bruit mécanique anormal;nuit;0;0;0;1;0;0;0;0;0
+INC-000982;25/03/2026;15:11;Sophie Leclerc;MACH-13;2;OP1006;pièces hors tolérance — contrôle qualité;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000983;25/03/2026;15:53;Sophie Leclerc;MACH-13;3;OP1006;chute taux de production anormale;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000984;25/03/2026;21:36;Nathan Richard;MACH-10;2;OP1006;micro-fuite / baisse pression;apres-midi;0;1;0;0;0;0;0;0;0
+INC-000985;26/03/2026;08:23;Nathan Richard;MACH-01;3;OP1006;alarme capteur;matin;0;0;0;0;0;0;1;0;0
+INC-000986;26/03/2026;15:11;Marie Dupont;MACH-13;3;OP1001;non-conformité dimensionnelle;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000987;26/03/2026;15:11;Antoine Moreau;MACH-13;3;OP1007;non-conformité dimensionnelle;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000988;26/03/2026;19:01;Enzo Durand;MACH-15;3;OP1008;alarme capteur;apres-midi;0;0;0;0;0;0;1;0;0
+INC-000989;27/03/2026;09:20;Camille Martin;MACH-01;3;OP1001;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-000990;27/03/2026;11:19;Chloé Robert;MACH-15;3;OP1005;défaut qualité pièces;matin;0;0;0;0;0;0;0;0;1
+INC-000991;27/03/2026;15:11;Nathan Richard;MACH-13;4;OP1006;non-conformité dimensionnelle;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000992;27/03/2026;19:15;Lucas Bernard;MACH-13;3;OP1002;pièces hors tolérance — contrôle qualité;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000993;27/03/2026;19:40;Antoine Moreau;MACH-13;2;OP1007;non-conformité dimensionnelle;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000994;28/03/2026;19:35;Julie Petit;MACH-13;3;OP1008;défaut qualité pièces constaté;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000995;28/03/2026;19:40;Marie Dupont;MACH-13;3;OP1001;chute taux de production anormale;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000996;29/03/2026;11:53;Enzo Durand;MACH-14;3;OP1008;alarme capteur;matin;0;0;0;0;0;0;1;0;0
+INC-000997;29/03/2026;19:40;Emma Dubois;MACH-13;4;OP1003;défaut qualité pièces;apres-midi;0;0;0;0;0;0;0;0;1
+INC-000998;30/03/2026;00:33;Julie Petit;MACH-13;2;OP1008;vibration anormale roulement;nuit;0;0;1;0;0;0;0;0;0
+INC-000999;30/03/2026;05:24;Camille Martin;MACH-02;2;OP1001;pièce bloquée convoyeur;nuit;0;0;0;0;0;1;0;0;0
+INC-001000;30/03/2026;09:24;Hugo Thomas;MACH-01;2;OP1004;circuit hydraulique en défaut;matin;0;1;0;0;0;0;0;0;0
+INC-001001;31/03/2026;00:09;Lucas Bernard;MACH-13;3;OP1002;vibration anormale roulement;nuit;0;0;1;0;0;0;0;0;0
+INC-001002;31/03/2026;00:33;Marie Dupont;MACH-13;3;OP1001;balourd rotor confirmé;nuit;0;0;1;0;0;0;0;0;0
+INC-001003;31/03/2026;09:24;Pierre Martin;MACH-01;3;OP1003;micro-fuite détectée — chute pression;matin;0;1;0;0;0;0;0;0;0
+INC-001004;31/03/2026;09:35;Sophie Leclerc;MACH-01;3;OP1006;baisse pression hydraulique;matin;0;1;0;0;0;0;0;0;0
+INC-001005;01/04/2026;00:33;Lina Petit;MACH-13;4;OP1007;vibration excessive;nuit;0;0;1;0;0;0;0;0;0
+INC-001006;01/04/2026;08:01;Lina Petit;MACH-15;3;OP1007;vibration excessive;matin;0;0;1;0;0;0;0;0;0
+INC-001007;01/04/2026;09:24;Lina Petit;MACH-01;4;OP1007;micro-fuite / baisse pression;matin;0;1;0;0;0;0;0;0;0
+INC-001008;01/04/2026;20:16;Camille Martin;MACH-01;3;OP1001;défaut qualité pièces;apres-midi;0;0;0;0;0;0;0;0;1
+INC-001009;02/04/2026;05:36;Antoine Moreau;MACH-06;2;OP1007;chute taux de production anormale;nuit;0;0;0;0;0;0;0;0;1
+INC-001010;03/04/2026;01:10;Chloé Robert;MACH-13;3;OP1005;chute taux de production anormale;nuit;0;0;0;0;0;0;0;0;1
+INC-001011;03/04/2026;01:28;Hugo Thomas;MACH-13;2;OP1004;chute taux de production anormale;nuit;0;0;0;0;0;0;0;0;1
+INC-001012;03/04/2026;05:36;Lucas Bernard;MACH-06;3;OP1002;non-conformité dimensionnelle;nuit;0;0;0;0;0;0;0;0;1
+INC-001013;03/04/2026;09:30;Lucas Bernard;MACH-08;3;OP1002;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-001014;03/04/2026;09:41;Sarah Leroy;MACH-09;3;OP1009;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-001015;03/04/2026;13:37;Hugo Thomas;MACH-05;3;OP1004;vibration excessive;matin;0;0;1;0;0;0;0;0;0
+INC-001016;03/04/2026;17:41;Jules Moreau;MACH-03;3;OP1010;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-001017;04/04/2026;01:28;Lucas Bernard;MACH-13;3;OP1002;défaut qualité pièces constaté;nuit;0;0;0;0;0;0;0;0;1
+INC-001018;04/04/2026;01:56;Sophie Leclerc;MACH-13;3;OP1006;pièces hors tolérance — contrôle qualité;nuit;0;0;0;0;0;0;0;0;1
+INC-001019;04/04/2026;04:46;Emma Dubois;MACH-15;3;OP1003;micro-fuite / baisse pression;nuit;0;1;0;0;0;0;0;0;0
+INC-001020;04/04/2026;05:36;Nathan Richard;MACH-06;4;OP1006;défaut qualité pièces;nuit;0;0;0;0;0;0;0;0;1
+INC-001021;04/04/2026;15:38;Pierre Martin;MACH-14;2;OP1003;balourd rotor confirmé;apres-midi;0;0;1;0;0;0;0;0;0
+INC-001022;04/04/2026;22:51;Sarah Leroy;MACH-05;2;OP1009;chauffe anormale;nuit;1;0;0;0;0;0;0;0;0
+INC-001023;05/04/2026;01:28;Jules Moreau;MACH-13;4;OP1010;défaut qualité pièces;nuit;0;0;0;0;0;0;0;0;1
+INC-001024;05/04/2026;03:57;Emma Dubois;MACH-13;3;OP1003;bruit mécanique anormal;nuit;0;0;0;1;0;0;0;0;0
+INC-001025;05/04/2026;15:38;Pierre Martin;MACH-14;3;OP1003;vibration anormale roulement;apres-midi;0;0;1;0;0;0;0;0;0
+INC-001026;06/04/2026;07:44;Hugo Thomas;MACH-09;2;OP1004;défaut qualité pièces;matin;0;0;0;0;0;0;0;0;1
+INC-001027;06/04/2026;15:38;Enzo Durand;MACH-14;4;OP1008;vibration excessive;apres-midi;0;0;1;0;0;0;0;0;0
+INC-001028;06/04/2026;15:45;Julie Petit;MACH-03;2;OP1008;défaut qualité pièces constaté;apres-midi;0;0;0;0;0;0;0;0;1
+INC-001029;06/04/2026;15:52;Lucas Bernard;MACH-03;3;OP1002;défaut qualité pièces constaté;apres-midi;0;0;0;0;0;0;0;0;1
+INC-001030;07/04/2026;15:30;Chloé Robert;MACH-03;3;OP1005;non-conformité dimensionnelle;apres-midi;0;0;0;0;0;0;0;0;1
+INC-001031;07/04/2026;15:45;Julie Petit;MACH-03;3;OP1008;chute taux de production anormale;apres-midi;0;0;0;0;0;0;0;0;1
+INC-001032;08/04/2026;06:17;Lina Petit;MACH-03;3;OP1007;surconsommation électrique;matin;0;0;0;0;1;0;0;0;0
+INC-001033;08/04/2026;06:42;Hugo Thomas;MACH-14;3;OP1004;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-001034;08/04/2026;08:55;Emma Dubois;MACH-02;3;OP1003;surconsommation électrique;matin;0;0;0;0;1;0;0;0;0
+INC-001035;08/04/2026;11:36;Lina Petit;MACH-15;2;OP1007;surconsommation électrique;matin;0;0;0;0;1;0;0;0;0
+INC-001036;08/04/2026;15:45;Lucas Bernard;MACH-03;5;OP1002;chute taux de production anormale;apres-midi;0;0;0;0;0;0;0;0;1
+INC-001037;09/04/2026;07:27;Camille Martin;MACH-10;2;OP1001;micro-fuite / baisse pression;matin;0;1;0;0;0;0;0;0;0
+INC-001038;09/04/2026;13:50;Jules Moreau;MACH-11;2;OP1010;défaut qualité pièces;matin;0;0;0;0;0;0;0;0;1
+INC-001039;09/04/2026;23:05;Julie Petit;MACH-04;2;OP1008;alerte température haute;nuit;1;0;0;0;0;0;0;0;0
+INC-001040;09/04/2026;23:32;Sophie Leclerc;MACH-04;2;OP1006;température anormalement élevée;nuit;1;0;0;0;0;0;0;0;0
+INC-001041;10/04/2026;04:07;Lucas Bernard;MACH-11;3;OP1002;micro-fuite / baisse pression;nuit;0;1;0;0;0;0;0;0;0
+INC-001042;10/04/2026;11:29;Nathan Richard;MACH-08;3;OP1006;surconsommation électrique;matin;0;0;0;0;1;0;0;0;0
+INC-001043;10/04/2026;22:42;Chloé Robert;MACH-05;3;OP1005;vibration excessive;nuit;0;0;1;0;0;0;0;0;0
+INC-001044;10/04/2026;23:26;Chloé Robert;MACH-04;3;OP1005;alerte température haute;nuit;1;0;0;0;0;0;0;0;0
+INC-001045;10/04/2026;23:32;Pierre Martin;MACH-04;3;OP1003;montée thermique progressive;nuit;1;0;0;0;0;0;0;0;0
+INC-001046;10/04/2026;23:38;Pierre Martin;MACH-05;2;OP1003;arrêt d'urgence déclenché par opérateur;nuit;0;0;0;0;0;0;0;1;0
+INC-001047;10/04/2026;23:47;Marie Dupont;MACH-05;2;OP1001;coupure urgence — surchauffe critique;nuit;0;0;0;0;0;0;0;1;0
+INC-001048;11/04/2026;06:07;Sophie Leclerc;MACH-12;2;OP1006;surconsommation électrique constatée;matin;0;0;0;0;1;0;0;0;0
+INC-001049;11/04/2026;06:57;Hugo Thomas;MACH-04;2;OP1004;choc sur transmission;matin;0;0;0;1;0;0;0;0;0
+INC-001050;11/04/2026;15:09;Marie Dupont;MACH-07;2;OP1001;échauffement bobinage moteur;apres-midi;0;0;0;0;1;0;0;0;0
+INC-001051;11/04/2026;23:32;Enzo Durand;MACH-04;5;OP1008;chauffe anormale + arrêt ligne;nuit;1;0;0;0;0;0;0;1;0
+INC-001052;11/04/2026;23:38;Marie Dupont;MACH-05;3;OP1001;arrêt d'urgence déclenché par opérateur;nuit;0;0;0;0;0;0;0;1;0
+INC-001053;11/04/2026;23:38;Pierre Martin;MACH-05;3;OP1003;arrêt d'urgence — vibration critique;nuit;0;0;0;0;0;0;0;1;0
+INC-001054;12/04/2026;03:55;Emma Dubois;MACH-02;3;OP1003;vibration excessive;nuit;0;0;1;0;0;0;0;0;0
+INC-001055;12/04/2026;06:07;Julie Petit;MACH-12;3;OP1008;échauffement bobinage moteur;matin;0;0;0;0;1;0;0;0;0
+INC-001056;12/04/2026;06:57;Marie Dupont;MACH-04;3;OP1001;frottement mécanique cyclique;matin;0;0;0;1;0;0;0;0;0
+INC-001057;12/04/2026;15:09;Julie Petit;MACH-07;3;OP1008;échauffement bobinage moteur;apres-midi;0;0;0;0;1;0;0;0;0
+INC-001058;12/04/2026;23:38;Lina Petit;MACH-05;4;OP1007;défaut qualité pièces + arrêt ligne;nuit;0;0;0;0;0;0;0;1;1
+INC-001059;13/04/2026;00:24;Chloé Robert;MACH-11;3;OP1005;bruit mécanique anormal;nuit;0;0;0;1;0;0;0;0;0
+INC-001060;13/04/2026;00:56;Enzo Durand;MACH-11;2;OP1008;surconsommation électrique;nuit;0;0;0;0;1;0;0;0;0
+INC-001061;13/04/2026;06:07;Hugo Thomas;MACH-12;4;OP1004;surconsommation électrique;matin;0;0;0;0;1;0;0;0;0
+INC-001062;13/04/2026;06:57;Nathan Richard;MACH-04;4;OP1006;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-001063;13/04/2026;15:09;Camille Martin;MACH-07;4;OP1001;surconsommation électrique;apres-midi;0;0;0;0;1;0;0;0;0
+INC-001064;13/04/2026;22:17;Chloé Robert;MACH-11;3;OP1005;défaut qualité pièces;nuit;0;0;0;0;0;0;0;0;1
+INC-001065;14/04/2026;11:47;Chloé Robert;MACH-03;3;OP1005;alarme capteur;matin;0;0;0;0;0;0;1;0;0
+INC-001066;14/04/2026;18:42;Enzo Durand;MACH-05;2;OP1008;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-001067;15/04/2026;09:56;Camille Martin;MACH-01;3;OP1001;micro-fuite / baisse pression;matin;0;1;0;0;0;0;0;0;0
+INC-001068;15/04/2026;13:20;Julie Petit;MACH-06;2;OP1008;défaut capteur confirmé;matin;0;0;0;0;0;0;1;0;0
+INC-001069;16/04/2026;03:43;Lina Petit;MACH-12;3;OP1007;vibration excessive;nuit;0;0;1;0;0;0;0;0;0
+INC-001070;16/04/2026;05:01;Sophie Leclerc;MACH-06;2;OP1006;perte intermittente signal mesure;nuit;0;0;0;0;0;0;1;0;0
+INC-001071;16/04/2026;13:20;Lucas Bernard;MACH-06;3;OP1002;signal capteur hors plage;matin;0;0;0;0;0;0;1;0;0
+INC-001072;16/04/2026;16:08;Pierre Martin;MACH-14;2;OP1003;frottement mécanique cyclique;apres-midi;0;0;0;1;0;0;0;0;0
+INC-001073;17/04/2026;04:37;Emma Dubois;MACH-11;3;OP1003;micro-fuite / baisse pression;nuit;0;1;0;0;0;0;0;0;0
+INC-001074;17/04/2026;05:01;Lucas Bernard;MACH-06;3;OP1002;alarme capteur active;nuit;0;0;0;0;0;0;1;0;0
+INC-001075;17/04/2026;06:17;Hugo Thomas;MACH-09;2;OP1004;chute taux de production anormale;matin;0;0;0;0;0;0;0;0;1
+INC-001076;17/04/2026;13:20;Chloé Robert;MACH-06;4;OP1005;alarme capteur;matin;0;0;0;0;0;0;1;0;0
+INC-001077;17/04/2026;16:08;Hugo Thomas;MACH-14;3;OP1004;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-001078;18/04/2026;05:01;Enzo Durand;MACH-06;4;OP1008;alarme capteur;nuit;0;0;0;0;0;0;1;0;0
+INC-001079;18/04/2026;06:17;Lucas Bernard;MACH-09;3;OP1002;chute taux de production anormale;matin;0;0;0;0;0;0;0;0;1
+INC-001080;18/04/2026;16:08;Jules Moreau;MACH-14;4;OP1010;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-001081;19/04/2026;06:17;Camille Martin;MACH-09;5;OP1001;défaut qualité pièces;matin;0;0;0;0;0;0;0;0;1
+INC-001082;20/04/2026;08:45;Marie Dupont;MACH-14;2;OP1001;pic courant anormal moteur;matin;0;0;0;0;1;0;0;0;0
+INC-001083;21/04/2026;04:03;Hugo Thomas;MACH-08;3;OP1004;chauffe anormale;nuit;1;0;0;0;0;0;0;0;0
+INC-001084;21/04/2026;08:45;Sophie Leclerc;MACH-14;3;OP1006;consommation hors plage nominale;matin;0;0;0;0;1;0;0;0;0
+INC-001085;22/04/2026;08:27;Sophie Leclerc;MACH-09;2;OP1006;circuit hydraulique en défaut;matin;0;1;0;0;0;0;0;0;0
+INC-001086;22/04/2026;08:45;Camille Martin;MACH-14;4;OP1001;surconsommation électrique;matin;0;0;0;0;1;0;0;0;0
+INC-001087;22/04/2026;13:19;Pierre Martin;MACH-03;2;OP1003;non-conformité dimensionnelle;matin;0;0;0;0;0;0;0;0;1
+INC-001088;22/04/2026;13:55;Chloé Robert;MACH-03;3;OP1005;défaut qualité pièces constaté;matin;0;0;0;0;0;0;0;0;1
+INC-001089;22/04/2026;14:28;Lina Petit;MACH-08;3;OP1007;chauffe anormale;apres-midi;1;0;0;0;0;0;0;0;0
+INC-001090;22/04/2026;15:56;Hugo Thomas;MACH-10;2;OP1004;échauffement bobinage moteur;apres-midi;0;0;0;0;1;0;0;0;0
+INC-001091;22/04/2026;18:50;Hugo Thomas;MACH-08;2;OP1004;surconsommation électrique;apres-midi;0;0;0;0;1;0;0;0;0
+INC-001092;23/04/2026;08:27;Julie Petit;MACH-09;3;OP1008;circuit hydraulique en défaut;matin;0;1;0;0;0;0;0;0;0
+INC-001093;23/04/2026;08:57;Hugo Thomas;MACH-09;3;OP1004;baisse pression hydraulique;matin;0;1;0;0;0;0;0;0;0
+INC-001094;23/04/2026;10:05;Antoine Moreau;MACH-09;2;OP1007;alarme capteur active;matin;0;0;0;0;0;0;1;0;0
+INC-001095;23/04/2026;13:19;Hugo Thomas;MACH-03;3;OP1004;chute taux de production anormale;matin;0;0;0;0;0;0;0;0;1
+INC-001096;23/04/2026;13:50;Lucas Bernard;MACH-03;3;OP1002;chute taux de production anormale;matin;0;0;0;0;0;0;0;0;1
+INC-001097;23/04/2026;15:56;Antoine Moreau;MACH-10;3;OP1007;surconsommation électrique constatée;apres-midi;0;0;0;0;1;0;0;0;0
+INC-001098;24/04/2026;08:27;Lucas Bernard;MACH-09;4;OP1002;micro-fuite / baisse pression;matin;0;1;0;0;0;0;0;0;0
+INC-001099;24/04/2026;10:05;Sophie Leclerc;MACH-09;3;OP1006;alarme capteur active;matin;0;0;0;0;0;0;1;0;0
+INC-001100;24/04/2026;13:19;Camille Martin;MACH-03;5;OP1001;défaut qualité pièces;matin;0;0;0;0;0;0;0;0;1
+INC-001101;24/04/2026;15:56;Chloé Robert;MACH-10;4;OP1005;échauffement bobinage moteur;apres-midi;0;0;0;0;1;0;0;0;0
+INC-001102;25/04/2026;01:13;Marie Dupont;MACH-03;2;OP1001;micro-fuite détectée — chute pression;nuit;0;1;0;0;0;0;0;0;0
+INC-001103;25/04/2026;01:14;Julie Petit;MACH-03;3;OP1008;baisse pression hydraulique;nuit;0;1;0;0;0;0;0;0;0
+INC-001104;25/04/2026;01:24;Jules Moreau;MACH-03;3;OP1010;micro-fuite / baisse pression;nuit;0;1;0;0;0;0;0;0;0
+INC-001105;25/04/2026;07:31;Julie Petit;MACH-05;2;OP1008;vibration anormale roulement;matin;0;0;1;0;0;0;0;0;0
+INC-001106;25/04/2026;10:05;Emma Dubois;MACH-09;5;OP1003;alarme capteur;matin;0;0;0;0;0;0;1;0;0
+INC-001107;25/04/2026;12:46;Jules Moreau;MACH-08;3;OP1010;micro-fuite / baisse pression;matin;0;1;0;0;0;0;0;0;0
+INC-001108;25/04/2026;17:46;Sophie Leclerc;MACH-10;2;OP1006;signal capteur hors plage;apres-midi;0;0;0;0;0;0;1;0;0
+INC-001109;26/04/2026;01:13;Sophie Leclerc;MACH-03;3;OP1006;pression en dessous seuil critique;nuit;0;1;0;0;0;0;0;0;0
+INC-001110;26/04/2026;01:38;Chloé Robert;MACH-03;3;OP1005;micro-fuite détectée — chute pression;nuit;0;1;0;0;0;0;0;0;0
+INC-001111;26/04/2026;07:31;Hugo Thomas;MACH-05;3;OP1004;balourd rotor confirmé;matin;0;0;1;0;0;0;0;0;0
+INC-001112;26/04/2026;12:05;Lucas Bernard;MACH-14;3;OP1002;alarme capteur;matin;0;0;0;0;0;0;1;0;0
+INC-001113;26/04/2026;17:46;Sophie Leclerc;MACH-10;3;OP1006;défaut capteur confirmé;apres-midi;0;0;0;0;0;0;1;0;0
+INC-001114;27/04/2026;01:13;Camille Martin;MACH-03;4;OP1001;micro-fuite / baisse pression;nuit;0;1;0;0;0;0;0;0;0
+INC-001115;27/04/2026;07:31;Enzo Durand;MACH-05;5;OP1008;vibration excessive;matin;0;0;1;0;0;0;0;0;0
+INC-001116;27/04/2026;10:53;Antoine Moreau;MACH-12;2;OP1007;circuit hydraulique en défaut;matin;0;1;0;0;0;0;0;0;0
+INC-001117;27/04/2026;17:46;Lucas Bernard;MACH-10;4;OP1002;alarme capteur;apres-midi;0;0;0;0;0;0;1;0;0
+INC-001118;28/04/2026;10:53;Sophie Leclerc;MACH-12;3;OP1006;pression en dessous seuil critique;matin;0;1;0;0;0;0;0;0;0
+INC-001119;29/04/2026;05:03;Antoine Moreau;MACH-01;2;OP1007;pic courant anormal moteur;nuit;0;0;0;0;1;0;0;0;0
+INC-001120;29/04/2026;09:04;Chloé Robert;MACH-10;2;OP1005;alarme capteur active;matin;0;0;0;0;0;0;1;0;0
+INC-001121;29/04/2026;10:53;Lina Petit;MACH-12;4;OP1007;micro-fuite / baisse pression;matin;0;1;0;0;0;0;0;0;0
+INC-001122;29/04/2026;18:26;Enzo Durand;MACH-06;3;OP1008;alarme capteur;apres-midi;0;0;0;0;0;0;1;0;0
+INC-001123;30/04/2026;05:03;Pierre Martin;MACH-01;3;OP1003;pic courant anormal moteur;nuit;0;0;0;0;1;0;0;0;0
+INC-001124;30/04/2026;05:47;Antoine Moreau;MACH-01;3;OP1007;consommation hors plage nominale;nuit;0;0;0;0;1;0;0;0;0
+INC-001125;30/04/2026;09:04;Julie Petit;MACH-10;3;OP1008;alarme capteur active;matin;0;0;0;0;0;0;1;0;0
+INC-001126;01/05/2026;05:03;Nathan Richard;MACH-01;4;OP1006;surconsommation électrique;nuit;0;0;0;0;1;0;0;0;0
+INC-001127;01/05/2026;05:14;Chloé Robert;MACH-15;2;OP1005;surconsommation électrique;nuit;0;0;0;0;1;0;0;0;0
+INC-001128;01/05/2026;09:04;Enzo Durand;MACH-10;4;OP1008;alarme capteur;matin;0;0;0;0;0;0;1;0;0
+INC-001129;02/05/2026;09:22;Lina Petit;MACH-08;2;OP1007;alarme capteur;matin;0;0;0;0;0;0;1;0;0
+INC-001130;03/05/2026;00:55;Chloé Robert;MACH-13;3;OP1005;vibration excessive;nuit;0;0;1;0;0;0;0;0;0
+INC-001131;03/05/2026;20:03;Jules Moreau;MACH-15;3;OP1010;micro-fuite / baisse pression;apres-midi;0;1;0;0;0;0;0;0;0
+INC-001132;04/05/2026;02:22;Enzo Durand;MACH-15;3;OP1008;vibration excessive;nuit;0;0;1;0;0;0;0;0;0
+INC-001133;08/05/2026;10:07;Lucas Bernard;MACH-09;2;OP1002;surconsommation électrique;matin;0;0;0;0;1;0;0;0;0
+INC-001134;08/05/2026;14:54;Chloé Robert;MACH-08;2;OP1005;défaut qualité pièces;apres-midi;0;0;0;0;0;0;0;0;1
+INC-001135;08/05/2026;18:43;Lucas Bernard;MACH-01;2;OP1002;vibration anormale roulement;apres-midi;0;0;1;0;0;0;0;0;0
+INC-001136;08/05/2026;21:44;Sarah Leroy;MACH-06;2;OP1009;chauffe anormale;apres-midi;1;0;0;0;0;0;0;0;0
+INC-001137;09/05/2026;03:41;Jules Moreau;MACH-01;3;OP1010;bruit mécanique anormal;nuit;0;0;0;1;0;0;0;0;0
+INC-001138;09/05/2026;07:38;Lina Petit;MACH-08;3;OP1007;alarme capteur;matin;0;0;0;0;0;0;1;0;0
+INC-001139;09/05/2026;18:43;Pierre Martin;MACH-01;3;OP1003;oscillations hors tolérance;apres-midi;0;0;1;0;0;0;0;0;0
+INC-001140;09/05/2026;18:45;Antoine Moreau;MACH-01;3;OP1007;vibration anormale roulement;apres-midi;0;0;1;0;0;0;0;0;0
+INC-001141;09/05/2026;19:01;Sarah Leroy;MACH-06;3;OP1009;vibration excessive;apres-midi;0;0;1;0;0;0;0;0;0
+INC-001142;10/05/2026;04:50;Enzo Durand;MACH-03;3;OP1008;défaut qualité pièces;nuit;0;0;0;0;0;0;0;0;1
+INC-001143;10/05/2026;12:43;Nathan Richard;MACH-08;3;OP1006;vibration excessive;matin;0;0;1;0;0;0;0;0;0
+INC-001144;10/05/2026;16:03;Sophie Leclerc;MACH-09;2;OP1006;cliquetis roulement axe;apres-midi;0;0;0;1;0;0;0;0;0
+INC-001145;10/05/2026;18:43;Lina Petit;MACH-01;4;OP1007;vibration excessive;apres-midi;0;0;1;0;0;0;0;0;0
+INC-001146;11/05/2026;13:23;Chloé Robert;MACH-09;2;OP1005;surconsommation électrique;matin;0;0;0;0;1;0;0;0;0
+INC-001147;11/05/2026;16:03;Hugo Thomas;MACH-09;3;OP1004;frottement mécanique cyclique;apres-midi;0;0;0;1;0;0;0;0;0
+INC-001148;11/05/2026;16:46;Camille Martin;MACH-03;3;OP1001;chauffe anormale;apres-midi;1;0;0;0;0;0;0;0;0
+INC-001149;12/05/2026;15:22;Emma Dubois;MACH-12;3;OP1003;alarme capteur;apres-midi;0;0;0;0;0;0;1;0;0
+INC-001150;12/05/2026;16:03;Lucas Bernard;MACH-09;5;OP1002;bruit mécanique anormal;apres-midi;0;0;0;1;0;0;0;0;0
+INC-001151;12/05/2026;16:49;Hugo Thomas;MACH-10;2;OP1004;chute taux de production anormale;apres-midi;0;0;0;0;0;0;0;0;1
+INC-001152;12/05/2026;18:52;Emma Dubois;MACH-05;3;OP1003;alarme capteur;apres-midi;0;0;0;0;0;0;1;0;0
+INC-001153;13/05/2026;00:14;Lucas Bernard;MACH-03;3;OP1002;micro-fuite détectée — chute pression;nuit;0;1;0;0;0;0;0;0;0
+INC-001154;13/05/2026;00:26;Chloé Robert;MACH-03;2;OP1005;circuit hydraulique en défaut;nuit;0;1;0;0;0;0;0;0;0
+INC-001155;13/05/2026;16:49;Julie Petit;MACH-10;3;OP1008;pièces hors tolérance — contrôle qualité;apres-midi;0;0;0;0;0;0;0;0;1
+INC-001156;14/05/2026;00:06;Lucas Bernard;MACH-03;3;OP1002;micro-fuite détectée — chute pression;nuit;0;1;0;0;0;0;0;0;0
+INC-001157;14/05/2026;00:26;Pierre Martin;MACH-03;3;OP1003;pression en dessous seuil critique;nuit;0;1;0;0;0;0;0;0;0
+INC-001158;14/05/2026;08:36;Lina Petit;MACH-08;3;OP1007;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-001159;14/05/2026;13:14;Chloé Robert;MACH-09;3;OP1005;alarme capteur;matin;0;0;0;0;0;0;1;0;0
+INC-001160;14/05/2026;16:49;Lina Petit;MACH-10;4;OP1007;défaut qualité pièces;apres-midi;0;0;0;0;0;0;0;0;1
+INC-001161;15/05/2026;00:26;Enzo Durand;MACH-03;5;OP1008;micro-fuite / baisse pression;nuit;0;1;0;0;0;0;0;0;0
+INC-001162;15/05/2026;07:01;Nathan Richard;MACH-14;2;OP1006;montée thermique progressive;matin;1;0;0;0;0;0;0;0;0
+INC-001163;15/05/2026;08:31;Hugo Thomas;MACH-06;2;OP1004;cliquetis roulement axe;matin;0;0;0;1;0;0;0;0;0
+INC-001164;16/05/2026;00:55;Lina Petit;MACH-09;3;OP1007;surconsommation électrique;nuit;0;0;0;0;1;0;0;0;0
+INC-001165;16/05/2026;02:30;Lina Petit;MACH-11;2;OP1007;alarme capteur;nuit;0;0;0;0;0;0;1;0;0
+INC-001166;16/05/2026;06:15;Chloé Robert;MACH-02;3;OP1005;alarme capteur;matin;0;0;0;0;0;0;1;0;0
+INC-001167;16/05/2026;08:31;Sophie Leclerc;MACH-06;3;OP1006;choc sur transmission;matin;0;0;0;1;0;0;0;0;0
+INC-001168;16/05/2026;19:39;Emma Dubois;MACH-12;2;OP1003;chauffe anormale;apres-midi;1;0;0;0;0;0;0;0;0
+INC-001169;17/05/2026;08:31;Camille Martin;MACH-06;4;OP1001;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-001170;17/05/2026;16:02;Nathan Richard;MACH-11;2;OP1006;perte intermittente signal mesure;apres-midi;0;0;0;0;0;0;1;0;0
+INC-001171;19/05/2026;08:44;Jules Moreau;MACH-10;2;OP1010;micro-fuite / baisse pression;matin;0;1;0;0;0;0;0;0;0
+INC-001172;20/05/2026;11:23;Lucas Bernard;MACH-14;2;OP1002;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-001173;20/05/2026;15:40;Jules Moreau;MACH-15;2;OP1010;alarme capteur;apres-midi;0;0;0;0;0;0;1;0;0
+INC-001174;20/05/2026;18:52;Emma Dubois;MACH-08;3;OP1003;chauffe anormale;apres-midi;1;0;0;0;0;0;0;0;0
+INC-001175;21/05/2026;23:35;Nathan Richard;MACH-10;3;OP1006;consommation hors plage nominale;nuit;0;0;0;0;1;0;0;0;0
+INC-001176;22/05/2026;00:39;Antoine Moreau;MACH-13;3;OP1007;baisse pression hydraulique;nuit;0;1;0;0;0;0;0;0;0
+INC-001177;22/05/2026;00:52;Lucas Bernard;MACH-13;2;OP1002;micro-fuite détectée — chute pression;nuit;0;1;0;0;0;0;0;0;0
+INC-001178;22/05/2026;03:15;Pierre Martin;MACH-03;3;OP1003;choc sur transmission;nuit;0;0;0;1;0;0;0;0;0
+INC-001179;22/05/2026;03:18;Marie Dupont;MACH-03;2;OP1001;bruit mécanique anormal;nuit;0;0;0;1;0;0;0;0;0
+INC-001180;22/05/2026;19:14;Hugo Thomas;MACH-14;3;OP1004;chauffe anormale;apres-midi;1;0;0;0;0;0;0;0;0
+INC-001181;23/05/2026;00:24;Marie Dupont;MACH-13;3;OP1001;baisse pression hydraulique;nuit;0;1;0;0;0;0;0;0;0
+INC-001182;23/05/2026;00:52;Antoine Moreau;MACH-13;3;OP1007;circuit hydraulique en défaut;nuit;0;1;0;0;0;0;0;0;0
+INC-001183;23/05/2026;03:18;Chloé Robert;MACH-03;3;OP1005;choc sur transmission;nuit;0;0;0;1;0;0;0;0;0
+INC-001184;23/05/2026;03:49;Lucas Bernard;MACH-03;3;OP1002;cliquetis roulement axe;nuit;0;0;0;1;0;0;0;0;0
+INC-001185;23/05/2026;08:30;Camille Martin;MACH-08;3;OP1001;alarme capteur;matin;0;0;0;0;0;0;1;0;0
+INC-001186;23/05/2026;10:20;Emma Dubois;MACH-03;3;OP1003;défaut qualité pièces;matin;0;0;0;0;0;0;0;0;1
+INC-001187;23/05/2026;13:45;Jules Moreau;MACH-14;3;OP1010;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-001188;23/05/2026;13:49;Lina Petit;MACH-08;3;OP1007;défaut qualité pièces;matin;0;0;0;0;0;0;0;0;1
+INC-001189;24/05/2026;00:52;Enzo Durand;MACH-13;4;OP1008;micro-fuite / baisse pression;nuit;0;1;0;0;0;0;0;0;0
+INC-001190;24/05/2026;03:18;Camille Martin;MACH-03;4;OP1001;bruit mécanique anormal;nuit;0;0;0;1;0;0;0;0;0
+INC-001191;24/05/2026;16:41;Sarah Leroy;MACH-13;3;OP1009;défaut qualité pièces;apres-midi;0;0;0;0;0;0;0;0;1
+INC-001192;25/05/2026;01:51;Julie Petit;MACH-12;2;OP1008;frottement mécanique cyclique;nuit;0;0;0;1;0;0;0;0;0
+INC-001193;25/05/2026;06:34;Emma Dubois;MACH-08;3;OP1003;vibration excessive;matin;0;0;1;0;0;0;0;0;0
+INC-001194;25/05/2026;14:39;Marie Dupont;MACH-07;2;OP1001;coincement pièce mobile;apres-midi;0;0;0;0;0;1;0;0;0
+INC-001195;25/05/2026;22:23;Hugo Thomas;MACH-04;3;OP1004;défaut qualité pièces;nuit;0;0;0;0;0;0;0;0;1
+INC-001196;26/05/2026;01:07;Pierre Martin;MACH-12;2;OP1003;micro-fuite détectée — chute pression;nuit;0;1;0;0;0;0;0;0;0
+INC-001197;26/05/2026;01:20;Pierre Martin;MACH-12;2;OP1003;baisse pression hydraulique;nuit;0;1;0;0;0;0;0;0;0
+INC-001198;26/05/2026;01:51;Lucas Bernard;MACH-12;3;OP1002;bruit mécanique anormal;nuit;0;0;0;1;0;0;0;0;0
+INC-001199;26/05/2026;14:16;Hugo Thomas;MACH-07;3;OP1004;résistance mécanique anormale;apres-midi;0;0;0;0;0;1;0;0;0
+INC-001200;26/05/2026;14:39;Lucas Bernard;MACH-07;3;OP1002;coincement pièce mobile;apres-midi;0;0;0;0;0;1;0;0;0
+INC-001201;27/05/2026;01:20;Lucas Bernard;MACH-12;3;OP1002;pression en dessous seuil critique;nuit;0;1;0;0;0;0;0;0;0
+INC-001202;27/05/2026;01:32;Chloé Robert;MACH-12;3;OP1005;circuit hydraulique en défaut;nuit;0;1;0;0;0;0;0;0;0
+INC-001203;27/05/2026;01:51;Emma Dubois;MACH-12;4;OP1003;bruit mécanique anormal;nuit;0;0;0;1;0;0;0;0;0
+INC-001204;27/05/2026;04:50;Chloé Robert;MACH-13;3;OP1005;micro-fuite / baisse pression;nuit;0;1;0;0;0;0;0;0;0
+INC-001205;27/05/2026;11:11;Chloé Robert;MACH-11;3;OP1005;surconsommation électrique;matin;0;0;0;0;1;0;0;0;0
+INC-001206;27/05/2026;14:39;Lucas Bernard;MACH-07;4;OP1002;pièce bloquée convoyeur;apres-midi;0;0;0;0;0;1;0;0;0
+INC-001207;27/05/2026;18:05;Chloé Robert;MACH-09;3;OP1005;alarme capteur;apres-midi;0;0;0;0;0;0;1;0;0
+INC-001208;28/05/2026;00:39;Jules Moreau;MACH-03;3;OP1010;micro-fuite / baisse pression;nuit;0;1;0;0;0;0;0;0;0
+INC-001209;28/05/2026;01:20;Emma Dubois;MACH-12;4;OP1003;micro-fuite / baisse pression + arrêt ligne;nuit;0;1;0;0;0;0;0;1;0
+INC-001210;28/05/2026;08:26;Jules Moreau;MACH-14;2;OP1010;montée thermique progressive;matin;1;0;0;0;0;0;0;0;0
+INC-001211;28/05/2026;19:57;Sophie Leclerc;MACH-05;2;OP1006;circuit hydraulique en défaut;apres-midi;0;1;0;0;0;0;0;0;0
+INC-001212;28/05/2026;20:25;Lucas Bernard;MACH-12;2;OP1002;chauffe anormale;apres-midi;1;0;0;0;0;0;0;0;0
+INC-001213;29/05/2026;19:47;Julie Petit;MACH-05;3;OP1008;circuit hydraulique en défaut;apres-midi;0;1;0;0;0;0;0;0;0
+INC-001214;29/05/2026;19:57;Marie Dupont;MACH-05;3;OP1001;pression en dessous seuil critique;apres-midi;0;1;0;0;0;0;0;0;0
+INC-001215;29/05/2026;23:31;Jules Moreau;MACH-13;3;OP1010;bruit mécanique anormal;nuit;0;0;0;1;0;0;0;0;0
+INC-001216;30/05/2026;19:57;Lina Petit;MACH-05;5;OP1007;micro-fuite / baisse pression;apres-midi;0;1;0;0;0;0;0;0;0
+INC-001217;31/05/2026;04:08;Julie Petit;MACH-07;2;OP1008;pression en dessous seuil critique;nuit;0;1;0;0;0;0;0;0;0
+INC-001218;31/05/2026;09:17;Lucas Bernard;MACH-09;2;OP1002;alarme capteur;matin;0;0;0;0;0;0;1;0;0
+INC-001219;31/05/2026;09:33;Lucas Bernard;MACH-03;2;OP1002;pression en dessous seuil critique;matin;0;1;0;0;0;0;0;0;0
+INC-001220;31/05/2026;09:37;Marie Dupont;MACH-03;3;OP1001;baisse pression hydraulique;matin;0;1;0;0;0;0;0;0;0
+INC-001221;31/05/2026;19:45;Chloé Robert;MACH-05;3;OP1005;chauffe anormale;apres-midi;1;0;0;0;0;0;0;0;0
+INC-001222;01/06/2026;04:08;Chloé Robert;MACH-07;3;OP1005;pression en dessous seuil critique;nuit;0;1;0;0;0;0;0;0;0
+INC-001223;01/06/2026;09:24;Pierre Martin;MACH-03;3;OP1003;micro-fuite détectée — chute pression;matin;0;1;0;0;0;0;0;0;0
+INC-001224;01/06/2026;09:33;Pierre Martin;MACH-03;3;OP1003;circuit hydraulique en défaut;matin;0;1;0;0;0;0;0;0;0
+INC-001225;02/06/2026;00:31;Enzo Durand;MACH-09;2;OP1008;vibration excessive;nuit;0;0;1;0;0;0;0;0;0
+INC-001226;02/06/2026;04:08;Chloé Robert;MACH-07;4;OP1005;micro-fuite / baisse pression;nuit;0;1;0;0;0;0;0;0;0
+INC-001227;02/06/2026;05:07;Sarah Leroy;MACH-05;3;OP1009;surconsommation électrique;nuit;0;0;0;0;1;0;0;0;0
+INC-001228;02/06/2026;06:04;Sophie Leclerc;MACH-06;2;OP1006;choc sur transmission;matin;0;0;0;1;0;0;0;0;0
+INC-001229;02/06/2026;09:33;Lina Petit;MACH-03;4;OP1007;micro-fuite / baisse pression;matin;0;1;0;0;0;0;0;0;0
+INC-001230;02/06/2026;12:57;Camille Martin;MACH-02;3;OP1001;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-001231;03/06/2026;06:04;Pierre Martin;MACH-06;3;OP1003;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-001232;03/06/2026;18:49;Hugo Thomas;MACH-11;3;OP1004;micro-fuite / baisse pression;apres-midi;0;1;0;0;0;0;0;0;0
+INC-001233;03/06/2026;20:40;Chloé Robert;MACH-13;3;OP1005;alarme capteur;apres-midi;0;0;0;0;0;0;1;0;0
+INC-001234;04/06/2026;00:42;Lina Petit;MACH-07;2;OP1007;vibration excessive;nuit;0;0;1;0;0;0;0;0;0
+INC-001235;04/06/2026;05:34;Hugo Thomas;MACH-03;3;OP1004;chute taux de production anormale;nuit;0;0;0;0;0;0;0;0;1
+INC-001236;04/06/2026;05:53;Marie Dupont;MACH-03;2;OP1001;pièces hors tolérance — contrôle qualité;nuit;0;0;0;0;0;0;0;0;1
+INC-001237;04/06/2026;06:04;Lucas Bernard;MACH-06;4;OP1002;bruit mécanique anormal;matin;0;0;0;1;0;0;0;0;0
+INC-001238;04/06/2026;10:23;Enzo Durand;MACH-09;3;OP1008;surconsommation électrique;matin;0;0;0;0;1;0;0;0;0
+INC-001239;05/06/2026;00:13;Sophie Leclerc;MACH-10;2;OP1006;non-conformité dimensionnelle;nuit;0;0;0;0;0;0;0;0;1
+INC-001240;05/06/2026;05:29;Antoine Moreau;MACH-03;3;OP1007;défaut qualité pièces constaté;nuit;0;0;0;0;0;0;0;0;1
+INC-001241;05/06/2026;05:53;Lucas Bernard;MACH-03;3;OP1002;pièces hors tolérance — contrôle qualité;nuit;0;0;0;0;0;0;0;0;1
+INC-001242;06/06/2026;00:13;Antoine Moreau;MACH-10;3;OP1007;pièces hors tolérance — contrôle qualité;nuit;0;0;0;0;0;0;0;0;1
+INC-001243;06/06/2026;05:53;Nathan Richard;MACH-03;4;OP1006;défaut qualité pièces;nuit;0;0;0;0;0;0;0;0;1
+INC-001244;07/06/2026;00:13;Chloé Robert;MACH-10;4;OP1005;défaut qualité pièces;nuit;0;0;0;0;0;0;0;0;1
+INC-001245;08/06/2026;00:29;Sarah Leroy;MACH-13;3;OP1009;baisse pression hydraulique;nuit;0;1;0;0;0;0;0;0;0
