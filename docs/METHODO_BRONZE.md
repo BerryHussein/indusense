@@ -88,8 +88,26 @@ Les colonnes SQL déclarées mais jamais alimentées (`is_active`, `created_at`,
 | 7 | Contrôles post-chargement | volumétrie, unicité des `hash` (doublons signalés, pas supprimés), absence de noms en clair |
 | 8 | Rapport `artifacts/bronze/<AAAA-MM-JJ>/rapport_HHMMSS.md` | — |
 
-## 8. Prérequis
+## 8. Prérequis et environnement
 
-1. Docker Desktop lancé, puis dans `../tools` : `docker compose --env-file dock.env up -d db admin`.
+1. Docker Desktop lancé, puis dans `../tools` : `docker compose --env-file dock.env up -d db admin`
+   (ne jamais utiliser *Images → Run* dans Docker Desktop : le conteneur démarre sans les variables du compose).
 2. Schémas créés : `uv run python -m indusense.db`.
 3. Fiches d'identité à jour : exécuter `IA_Ident_files.ipynb`.
+
+| Service | Depuis le PC (Python, notebook) | Depuis pgAdmin (réseau Docker) |
+|---------|---------------------------------|--------------------------------|
+| PostgreSQL 15.1 | `127.0.0.1:5434` | hôte `db`, port `5432` |
+| pgAdmin 6.15 | http://localhost:8081 (`GUI_EMAIL` / `GUI_PASSWORD`) | — |
+
+Enregistrement du serveur dans pgAdmin (une seule fois) : **Servers → Register → Server…** ; Name `indusense` ;
+Connection : Host `db`, Port `5432`, Maintenance database `indusense_db`, Username `indusense_user`,
+Password = `DB_PASSWORD` de `dock.env`. Tables : `indusense_db → Schemas → bronze → Tables`.
+
+## 9. Vérifier le résultat
+
+```sql
+SELECT batch_id, table_name, rows_read, rows_loaded FROM bronze._ingestion_log ORDER BY started_at DESC;
+SELECT incident_id, incident_id_type, operator_name, operator_name_type, hash FROM bronze.releves_incidents LIMIT 5;
+SELECT count(*), count(DISTINCT hash) FROM bronze.telemetry;
+```

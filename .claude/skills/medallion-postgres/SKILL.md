@@ -40,7 +40,7 @@ Ne jamais écrire le mot de passe en dur dans le code ou les notebooks, ni l'aff
 
 ## Étape 2 — Bronze
 
-**Déjà réalisé** : suivre `docs/METHODO_BRONZE.md` (référence, prioritaire sur les consignes ci-dessous),
+**Déjà réalisé** — pour le refaire de bout en bout, utiliser le skill `ingestion-bronze`. Suivre `docs/METHODO_BRONZE.md` (référence, prioritaire sur les consignes ci-dessous),
 notebook `IA_Bronze.ipynb`, module `src/indusense/bronze.py`, tests `tests/test_bronze.py`.
 Format imposé par l'énoncé : colonnes sources à l'identique, chacune suivie de `<col>_type` (type de la fiche
 d'identité, `SHA256` si pseudonymisée), une colonne `hash` (sha256 du JSON des valeurs sources après anonymisation),
