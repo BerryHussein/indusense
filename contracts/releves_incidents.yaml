@@ -1,0 +1,105 @@
+# Data contract — Relevés d'incidents
+# Standard : Data Contract Specification 1.1.0 (https://datacontract.com)
+# Règles de champ : sévérité "error" par défaut (surcharge possible via config.severity).
+# Règles de qualité : type "custom", moteur "indusense" (voir src/indusense/contracts.py).
+
+dataContractSpecification: 1.1.0
+id: indusense-releves-incidents
+info:
+  title: Relevés d'incidents machines
+  version: 1.0.0
+  status: active
+  owner: Équipe maintenance InduSense
+  description: >
+    Incidents déclarés par les opérateurs sur les machines de production :
+    date, heure, machine, sévérité, opérateur, équipe et type(s) d'incident (indicateurs 0/1).
+
+servers:
+  local:
+    type: local
+    path: datas/releves_incidents.csv
+    format: csv
+    delimiter: ";"
+    encoding: UTF-8
+
+models:
+  releves_incidents:
+    type: table
+    description: Un enregistrement par incident déclaré.
+    fields:
+      incident_id:
+        type: string
+        primaryKey: true
+        required: true
+        unique: true
+        pattern: "^INC-\\d{6}$"
+        description: Identifiant de l'incident.
+      date:
+        type: date
+        required: true
+        config: { inputFormat: "%d/%m/%Y" }
+        description: Date de l'incident (JJ/MM/AAAA).
+      time:
+        type: time
+        required: true
+        config: { inputFormat: "%H:%M" }
+        description: Heure de l'incident (HH:MM).
+      operator_name:
+        type: string
+        required: true
+        description: Nom de l'opérateur déclarant.
+      machine_id:
+        type: string
+        required: true
+        pattern: "^MACH-\\d{2}$"
+        references: machine.machine_code
+        description: Machine concernée (référentiel machine).
+      severity:
+        type: integer
+        required: true
+        minimum: 1
+        maximum: 5
+        description: Sévérité de 1 (faible) à 5 (critique).
+      operator_badge:
+        type: string
+        required: true
+        pattern: "^OP\\d{4}$"
+        description: Badge de l'opérateur.
+      comment:
+        type: string
+        required: true
+        description: Commentaire libre de l'opérateur.
+      shift:
+        type: string
+        required: true
+        enum: [matin, apres-midi, nuit]
+        description: Équipe de travail.
+      type_surchauffe:        { type: boolean, required: true, config: { trueValues: ["1"], falseValues: ["0"] } }
+      type_baisse_pression:   { type: boolean, required: true, config: { trueValues: ["1"], falseValues: ["0"] } }
+      type_vibration:         { type: boolean, required: true, config: { trueValues: ["1"], falseValues: ["0"] } }
+      type_bruit_mecanique:   { type: boolean, required: true, config: { trueValues: ["1"], falseValues: ["0"] } }
+      type_surconsommation:   { type: boolean, required: true, config: { trueValues: ["1"], falseValues: ["0"] } }
+      type_blocage_mecanique: { type: boolean, required: true, config: { trueValues: ["1"], falseValues: ["0"] } }
+      type_alarme_capteur:    { type: boolean, required: true, config: { trueValues: ["1"], falseValues: ["0"] } }
+      type_arret_urgence:     { type: boolean, required: true, config: { trueValues: ["1"], falseValues: ["0"] } }
+      type_defaut_qualite:    { type: boolean, required: true, config: { trueValues: ["1"], falseValues: ["0"] } }
+
+    quality:
+      - type: custom
+        engine: indusense
+        description: Le fichier contient au moins 1 000 incidents.
+        implementation: { rule: rowCount, min: 1000, severity: error }
+      - type: custom
+        engine: indusense
+        description: Chaque incident a au moins un type renseigné.
+        implementation:
+          rule: atLeastOneTrue
+          trueValue: "1"
+          columns: [type_surchauffe, type_baisse_pression, type_vibration, type_bruit_mecanique,
+                    type_surconsommation, type_blocage_mecanique, type_alarme_capteur,
+                    type_arret_urgence, type_defaut_qualite]
+          severity: error
+      - type: custom
+        engine: indusense
+        description: Un badge correspond à un seul opérateur.
+        implementation: { rule: functionalDependency, determinant: operator_badge, dependent: operator_name, severity: warning }

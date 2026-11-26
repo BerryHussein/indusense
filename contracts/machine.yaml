@@ -1,0 +1,147 @@
+# Data contract — Référentiel machines et maintenance
+# Standard : Data Contract Specification 1.1.0 (https://datacontract.com)
+# Règles de champ : sévérité "error" par défaut (surcharge possible via config.severity).
+# Règles de qualité : type "custom", moteur "indusense" (voir src/indusense/contracts.py).
+
+dataContractSpecification: 1.1.0
+id: indusense-machine
+info:
+  title: Référentiel machines et interventions de maintenance
+  version: 1.0.0
+  status: active
+  owner: Équipe maintenance InduSense
+  description: >
+    Script PostgreSQL contenant deux tables : le référentiel des machines (capacités, ligne, atelier,
+    criticité) et l'historique des interventions de maintenance.
+
+servers:
+  local:
+    type: local
+    path: datas/machine.sql.txt
+    format: sql
+    dialect: postgres
+    encoding: UTF-8
+
+models:
+  machine:
+    type: table
+    description: Une ligne par machine de production.
+    fields:
+      machine_code:
+        type: string
+        primaryKey: true
+        required: true
+        unique: true
+        maxLength: 16
+        pattern: "^MACH-\\d{2}$"
+      commissioning_date:
+        type: date
+        required: true
+        config: { inputFormat: "%Y-%m-%d" }
+      max_daily_capacity:
+        type: integer
+        required: true
+        minimum: 1
+      max_hourly_capacity_pieces:
+        type: integer
+        required: true
+        minimum: 1
+      model:
+        type: string
+        required: true
+        maxLength: 32
+      production_line:
+        type: string
+        required: true
+        maxLength: 16
+        pattern: "^Ligne-[A-Z]$"
+      location:
+        type: string
+        required: true
+        maxLength: 16
+        pattern: "^Atelier-\\d+$"
+      criticality:
+        type: string
+        required: true
+        enum: [LOW, MEDIUM, HIGH]
+      is_active:
+        type: boolean
+        required: false
+        description: Non alimenté par le script (valeur par défaut TRUE en base).
+        config: { trueValues: ["true"], falseValues: ["false"] }
+    quality:
+      - type: custom
+        engine: indusense
+        description: Le référentiel contient 15 machines.
+        implementation: { rule: rowCount, min: 15, max: 15, severity: error }
+      - type: custom
+        engine: indusense
+        description: La capacité journalière ne dépasse pas 24 h de capacité horaire.
+        implementation:
+          rule: lessOrEqualColumn
+          column: max_daily_capacity
+          otherColumn: max_hourly_capacity_pieces
+          factor: 24
+          severity: error
+
+  maintenance:
+    type: table
+    description: Une ligne par intervention de maintenance.
+    fields:
+      maintenance_id:
+        type: integer
+        primaryKey: true
+        required: true
+        unique: true
+      machine_code:
+        type: string
+        required: true
+        references: machine.machine_code
+      maintenance_at:
+        type: timestamp
+        required: true
+        config: { inputFormat: ISO8601 }
+      maintenance_type:
+        type: string
+        required: true
+        enum: [proactive, reactive]
+      action_type:
+        type: string
+        required: true
+        enum: [changement_programme, changement_suite_panne]
+      component:
+        type: string
+        required: true
+        maxLength: 64
+      description:
+        type: string
+        required: true
+      related_incident_id:
+        type: string
+        required: false
+        pattern: "^INC-\\d{6}$"
+        references: releves_incidents.incident_id
+      duration_hours:
+        type: number
+        required: true
+        exclusiveMinimum: 0
+        maximum: 24
+    quality:
+      - type: custom
+        engine: indusense
+        description: Une maintenance réactive est liée à un incident.
+        implementation:
+          rule: requiredIf
+          column: related_incident_id
+          ifColumn: maintenance_type
+          ifValue: reactive
+          severity: error
+      - type: custom
+        engine: indusense
+        description: Une maintenance proactive n'est liée à aucun incident.
+        implementation:
+          rule: nullIf
+          column: related_incident_id
+          ifColumn: maintenance_type
+          ifValue: proactive
+          severity: warning

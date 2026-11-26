@@ -1,0 +1,101 @@
+# Data contract — Télémétrie machines
+# Standard : Data Contract Specification 1.1.0 (https://datacontract.com)
+# Règles de champ : sévérité "error" par défaut (surcharge possible via config.severity).
+# Règles de qualité : type "custom", moteur "indusense" (voir src/indusense/contracts.py).
+
+dataContractSpecification: 1.1.0
+id: indusense-telemetry
+info:
+  title: Télémétrie horaire des machines
+  version: 1.0.0
+  status: active
+  owner: Équipe production InduSense
+  description: >
+    Mesures agrégées par heure et par machine : température, pression, tension, vitesse de rotation
+    et nombre de pièces produites.
+
+servers:
+  local:
+    type: local
+    path: datas/telemetry.csv
+    format: csv
+    delimiter: ";"
+    encoding: UTF-8
+
+models:
+  telemetry:
+    type: table
+    description: Une mesure par machine et par heure (clé attendue machine_id + timestamp).
+    fields:
+      machine_id:
+        type: string
+        required: true
+        pattern: "^MACH-\\d{2}$"
+        references: machine.machine_code
+        description: Machine mesurée (référentiel machine).
+      timestamp:
+        type: timestamp
+        required: true
+        config: { inputFormat: "%d/%m/%Y %H:%M" }
+        description: Début de l'heure de mesure (JJ/MM/AAAA HH:MM).
+      temperature_c:
+        type: number
+        required: false
+        minimum: 0
+        maximum: 100
+        description: Température moyenne (°C). Peut manquer (capteur absent).
+      pressure_bar:
+        type: number
+        required: false
+        minimum: 100
+        maximum: 250
+        description: Pression moyenne (bar). Peut manquer.
+      voltage_mean_v:
+        type: number
+        required: true
+        minimum: 200
+        maximum: 260
+        description: Tension moyenne (V).
+      rotation_mean_rpm:
+        type: number
+        required: false
+        minimum: 0
+        maximum: 2500
+        description: Vitesse de rotation moyenne (tr/min). Peut manquer.
+      pieces_produced:
+        type: integer
+        required: true
+        minimum: 0
+        description: Pièces produites pendant l'heure.
+
+    quality:
+      - type: custom
+        engine: indusense
+        description: Le fichier contient au moins 100 000 mesures.
+        implementation: { rule: rowCount, min: 100000, severity: error }
+      - type: custom
+        engine: indusense
+        description: Une seule mesure par machine et par heure.
+        implementation: { rule: noDuplicates, columns: [machine_id, timestamp], severity: warning }
+      - type: custom
+        engine: indusense
+        description: Au plus 1 % de températures manquantes.
+        implementation: { rule: maxNullRatio, column: temperature_c, max: 0.01, severity: warning }
+      - type: custom
+        engine: indusense
+        description: Au plus 1 % de pressions manquantes.
+        implementation: { rule: maxNullRatio, column: pressure_bar, max: 0.01, severity: warning }
+      - type: custom
+        engine: indusense
+        description: Au plus 1 % de vitesses de rotation manquantes.
+        implementation: { rule: maxNullRatio, column: rotation_mean_rpm, max: 0.01, severity: warning }
+      - type: custom
+        engine: indusense
+        description: Les pièces produites ne dépassent pas la capacité horaire de la machine.
+        implementation:
+          rule: lessOrEqualReference
+          column: pieces_produced
+          key: machine_id
+          reference: machine.max_hourly_capacity_pieces
+          referenceKey: machine_code
+          severity: warning

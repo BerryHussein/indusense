@@ -8,3 +8,10 @@ wheels/
 
 # Virtual environments
 .venv
+IA_Ident_files - Copie.ipynb
+
+# Tests
+.pytest_cache/
+
+# Identifiants locaux
+.env

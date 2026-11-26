@@ -12,14 +12,23 @@ indusense/
 │   ├── releves_incidents.csv
 │   ├── telemetry.csv
 │   └── machine.sql.txt            # script PostgreSQL (tables machine et maintenance)
+├── contracts/                     # data contracts (Data Contract Specification 1.1.0)
+│   ├── releves_incidents.yaml
+│   ├── telemetry.yaml
+│   └── machine.yaml               # modèles machine + maintenance
 ├── artifacts/
-│   └── ingestion/identities/
-│       └── <AAAA-MM-JJ>/          # fiches générées, une série par exécution
-│           ├── releves_incidents_HHMMSS.md
-│           ├── telemetry_HHMMSS.md
-│           └── machine_HHMMSS.md
+│   ├── ingestion/identities/
+│   │   └── <AAAA-MM-JJ>/          # fiches générées, une série par exécution
+│   │       ├── releves_incidents_HHMMSS.md
+│   │       ├── telemetry_HHMMSS.md
+│   │       └── machine_HHMMSS.md
+│   └── contracts/<AAAA-MM-JJ>/    # rapports de contrôle des contrats
 ├── src/indusense/                 # package Python du projet
-├── IA_Ident_files.ipynb           # notebook principal
+│   └── contracts.py               # validateur des data contracts
+├── tests/test_contracts.py        # tests du validateur (pytest)
+├── docs/PLAN_MEDALLION.md         # plan de l'exercice Bronze / Silver / Gold
+├── IA_Ident_files.ipynb           # notebook d'identification des fichiers
+├── IA_Contracts.ipynb             # notebook de contrôle des data contracts
 ├── pyproject.toml / uv.lock       # dépendances (gérées avec uv)
 └── README.md
 ```
@@ -38,7 +47,7 @@ Depuis la racine du projet (le dossier `indusense`, pas `.venv`) :
 uv sync
 ```
 
-Cela crée `.venv/` avec Python 3.15 et les dépendances : `pandas`, `sqlglot` et `ipykernel`.
+Cela crée `.venv/` avec Python 3.15 et les dépendances : `pandas`, `sqlglot`, `pyyaml` (+ `ipykernel` et `pytest` en développement).
 
 ## Étape 3 — Choisir le kernel dans VS Code
 
@@ -75,6 +84,37 @@ Chaque fiche suit le même plan :
 
 Types inférés possibles : `IDENTITY`, `BOOLEAN`, `DATETIME`, `DATE`, `TIME`, `INTEGER`, `FLOAT`,
 `CATEGORY`, `TEXT`, ainsi que `NO DATA` pour une colonne SQL déclarée mais jamais alimentée.
+
+## Étape 5 bis — Data contracts
+
+Les fiches d'identité **constatent** ce que contient chaque fichier ; les **data contracts** (`contracts/*.yaml`,
+standard [Data Contract Specification 1.1.0](https://datacontract.com)) **définissent** ce qu'il doit contenir :
+types, champs obligatoires, clés, valeurs autorisées, plages, clés étrangères entre fichiers et règles de qualité.
+
+Exécuter le contrôle :
+
+- dans VS Code : ouvrir `IA_Contracts.ipynb` puis **Run All** ;
+- ou en ligne de commande : `uv run python -m indusense.contracts` (code retour 1 si un contrat est non conforme).
+
+Un rapport est écrit par contrat dans `artifacts/contracts/<AAAA-MM-JJ>/<nom>_HHMMSS.md` avec le statut
+`CONFORME`, `CONFORME AVEC AVERTISSEMENTS` (règle `warning` en défaut) ou `NON CONFORME` (règle `error` en défaut),
+la liste des règles en défaut avec des exemples de lignes, puis le détail de toutes les règles.
+
+Tests du validateur : `uv run pytest`.
+
+## Étape 5 ter — Ingestion Bronze (PostgreSQL)
+
+Méthodologie : [docs/METHODO_BRONZE.md](docs/METHODO_BRONZE.md).
+
+1. Démarrer la base (dossier `../tools`) : `docker compose --env-file dock.env up -d db admin`
+2. Créer les schémas : `uv run python -m indusense.db`
+3. Avoir des fiches d'identité à jour (`IA_Ident_files.ipynb`)
+4. Ouvrir `IA_Bronze.ipynb` puis **Run All**
+
+Résultat : une table par table source dans le schéma `bronze` (`releves_incidents`, `telemetry`, `machine`,
+`maintenance`), avec pour chaque colonne source une colonne `<col>_type`, une colonne `hash` (SHA-256 de la ligne),
+des colonnes de traçabilité `_*`, les données opérateur pseudonymisées (sha256 + sel), le journal
+`bronze._ingestion_log` et un rapport dans `artifacts/bronze/<AAAA-MM-JJ>/rapport_HHMMSS.md`.
 
 ## Étape 6 — Versionner avec Git
 
