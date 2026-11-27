@@ -87,6 +87,11 @@ Ordre conseillé par le guide : règle métier → graphique → statistique. Co
 
 Résultat : une **liste de candidats** (drapeaux + scores), jamais une suppression automatique.
 
+> **Résultat phase 3 (27/11)** — statut **OK**, rapport `artifacts/silver/2026-11-27/silver_170332.md` :
+> 132 940 lignes de télémétrie retenues, 2 686 en conflit (Q03), 0 copie, 0 quarantaine, 0 échec de conversion ;
+> 7 260 lignes signalées comme atypiques (aucune supprimée), suivies d'un incident dans 64 à 100 % des cas
+> (16,8 % en moyenne) ; tables `silver.*` et registres créés (la phase 5 est en grande partie réalisée).
+
 ## Phase 4 — Graphiques (`artifacts/silver/<date>/figures/`)
 
 - [ ] Manquants par colonne, machine et période ; distribution de l'indice de complétude
@@ -100,13 +105,14 @@ Résultat : une **liste de candidats** (drapeaux + scores), jamais une suppressi
 
 | Table | Contenu |
 |-------|---------|
-| `telemetry`, `releves_incidents`, `machine`, `maintenance` | Données typées + lien Bronze + drapeaux qualité |
-| `_quarantine` | Lignes non retenues (règle bloquante), avec motif |
-| `_copies` | Copies exactes : ligne conservée ↔ lignes écartées |
-| `_conflicts` | Même clé, contenu différent : en attente de décision |
-| `_anomalies` | Valeurs signalées (règle / méthode, score, motif) |
-| `_transformations` | Journal des transformations (règle, colonne, version, nb lignes) |
-| `_run_log` | Exécutions (lot, version du contrat et du traitement, volumes) |
+| `telemetry`, `releves_incidents`, `machine`, `maintenance` | Données typées + lien Bronze + drapeaux qualité ✅ |
+| `_quarantine` | Lignes non retenues (règle bloquante), avec motif ✅ |
+| `_copies` | Copies exactes : ligne conservée ↔ lignes écartées ✅ |
+| `_conflicts` | Même clé, contenu différent : en attente de décision ✅ |
+| `_anomalies` | Valeurs signalées (règle / méthode, score, motif) ✅ |
+| `_transformations` | Journal des transformations (règle, colonne, version, nb lignes) ✅ |
+| `_run_log` | Exécutions (lot, version du contrat et du traitement, volumes) ✅ |
+| `_conversion_failures` | Échecs de conversion (valeur d'origine, motif) ✅ — ajoutée |
 
 ## Phase 6 — Documentation et sauvegarde
 

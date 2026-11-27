@@ -30,7 +30,8 @@ indusense/
 │   ├── db.py                      # connexion PostgreSQL, schémas
 │   ├── bronze.py                  # ingestion Bronze
 │   ├── reception.py               # Silver phase 1 : réception du Bronze
-│   └── dictionary.py              # Silver phase 2 : dictionnaire
+│   ├── dictionary.py              # Silver phase 2 : dictionnaire
+│   └── silver.py                  # Silver phase 3 : les 6 gestes, chargement
 ├── tests/                         # tests pytest (contrats, bronze, réception)
 ├── dictionary/silver.yaml         # dictionnaire Silver (règles de transformation)
 ├── docs/                          # plans, méthodologies, registres de choix, questions au métier
@@ -138,6 +139,12 @@ production vs capacité), le registre des questions et le bilan de réception da
 Phase 2 (dictionnaire Silver) : règles de transformation dans `dictionary/silver.yaml` (nom, source, conversion,
 type, unité, clé, questions) ; contrôles de cohérence et documentation générée
 [docs/DICTIONNAIRE_SILVER.md](docs/DICTIONNAIRE_SILVER.md) — même notebook, section phase 2.
+
+Phase 3 (les 6 gestes) : conversion, harmonisation, copies / conflits, qualification (règles des contrats + valeurs
+atypiques par machine : saturation, MAD, IQR, LOF), manquants, rapprochement. Crée les tables `silver.telemetry`,
+`silver.releves_incidents`, `silver.machine`, `silver.maintenance` (lignes retenues, avec drapeaux) et les registres
+`silver._conflicts`, `_copies`, `_quarantine`, `_anomalies`, `_conversion_failures`, `_transformations`, `_run_log` ;
+rapport `artifacts/silver/<AAAA-MM-JJ>/silver_HHMMSS.md`.
 
 ## Étape 6 — Versionner avec Git
 

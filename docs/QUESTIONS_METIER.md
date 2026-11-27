@@ -20,6 +20,8 @@ Mettre à jour **Statut** (ouverte / répondue / décidée), **Réponse** et **D
 | Q07 | Fuseau horaire des dates | Équipe SI | ouverte |
 | Q08 | Unités, agrégation et cadence de la télémétrie | Équipe capteurs | ouverte |
 | Q09 | Règle de `hash` du Bronze (NaN au lieu de null) | Formateur / équipe data | décidée |
+| Q10 | Heures à production très faible (0 à 9 pièces) | Production | ouverte |
+| Q11 | Seuils de détection des valeurs atypiques | Formateur / maintenance | ouverte |
 
 ## Détail
 
@@ -49,9 +51,12 @@ Mettre à jour **Statut** (ouverte / répondue / décidée), **Réponse** et **D
 - **Constat** : 2 686 lignes partagent la même clé (1 340 groupes : 1 334 paires, 6 triplets). **Aucune copie
   stricte** : tous les groupes ont un contenu différent, avec des écarts faibles (ex. `46.348` / `46.332` °C).
   Chaque machine a exactement 8 952 heures distinctes (aucune heure manquante) et 79 à 102 lignes en trop.
+- **Constat phase 3** : dans les 1 340 groupes, `pieces_produced` est **toujours identique** ; seules les
+  4 mesures diffèrent légèrement (tension 1 312 groupes, température 1 303, pression 1 301, rotation 1 299).
 - **Question** : relevés répétés du même instant (lequel est correct ?) ou sous-mesures à agréger (moyenne) ?
   La clé (machine, heure) est-elle la bonne granularité ?
-- **Sans réponse** : groupes en conflit placés en quarantaine (pas de « dernière ligne » arbitraire).
+- **Sans réponse** : groupes entiers placés dans `silver._conflicts` (pas de « dernière ligne » arbitraire) —
+  appliqué le 27/11 : 2 686 lignes.
 - **Réponse** : —
 - **Décision** : —
 
@@ -60,6 +65,8 @@ Mettre à jour **Statut** (ouverte / répondue / décidée), **Réponse** et **D
 - **Constat** : `temperature_c = 80` ×24 (7 machines), `voltage_mean_v = 242` ×12, `rotation_mean_rpm = 1100` ×27
   et `= 1900` ×93. Exemple MACH-01 le 16/06/2025 : montée progressive jusqu'à 80 °C, plateau de 3 h, puis un incident
   « surchauffe » déclaré — voir `figures_*/05_exemple_plafond.png`.
+- **Constat phase 3** : une saturation basse de plus, `pressure_bar = 160` ×31 (masquée en phase 1 par une
+  ligne en conflit à 159,982). 100 % des lignes saturées sont suivies d'un incident dans les 24 h.
 - **Question** : limites de mesure du capteur (saturation) ? Quelle plage physique réelle ?
 - **Sans réponse** : drapeau « valeur saturée » (la mesure réelle peut être au-delà) ; valeur conservée.
 - **Réponse** : —
@@ -110,3 +117,23 @@ Mettre à jour **Statut** (ouverte / répondue / décidée), **Réponse** et **D
 - **Sans réponse** : hash utilisé tel quel ; écart documenté.
 - **Réponse** : —
 - **Décision** : 27/11 — **Bronze laissé en l'état** (choix de l'utilisateur). Hash utilisé tel quel ; la règle réelle (NaN pour une absence) est documentée.
+
+### Q10 — Heures à production très faible
+
+- **Constat** (phase 3) : 1 407 heures signalées par la méthode MAD sur `pieces_produced` sont des valeurs très basses
+  (0 à 9 pièces, dont 238 à 0) au regard de la médiane de la machine.
+- **Question** : s'agit-il d'arrêts (planifiés, pannes, changements de série) ? Existe-t-il un état machine
+  (marche / arrêt) à joindre ?
+- **Sans réponse** : drapeau `atypique_mad:pieces_produced`, ligne conservée.
+- **Réponse** : —
+- **Décision** : —
+
+### Q11 — Seuils de détection des valeurs atypiques
+
+- **Constat** (phase 3) : seuils standards (MAD 3,5 ; IQR 1,5 ; LOF 20 voisins / 1,5 ; saturation ≥ 10) → 7 260 lignes
+  signalées (5,5 % des lignes retenues). Les lignes signalées sont suivies d'un incident dans 64 à 100 % des cas
+  (16,8 % en moyenne).
+- **Question** : ces seuils conviennent-ils ? Faut-il des bornes physiques par modèle de machine ?
+- **Sans réponse** : seuils standards, enregistrés dans `silver._run_log.parameters`.
+- **Réponse** : —
+- **Décision** : —

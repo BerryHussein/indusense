@@ -36,6 +36,20 @@ Colonne **Avis** à remplir : ✅ d'accord, ❌ à changer, ❓ à discuter.
 | 24 | Dictionnaire | Colonnes communes : lien Bronze, lot, exécution Silver, drapeaux qualité, colonnes absentes | Interprété | |
 | 25 | Dictionnaire | 12 contrôles de cohérence automatiques par table (48 au total) | Ajouté | |
 | 26 | Dictionnaire | Clé `telemetry (machine_code, measured_at)` conservée mais marquée « à confirmer » (Q03) | Guide | |
+| 27 | Gestes | 4 statuts exclusifs par ligne Bronze : retenue, copie, conflit, quarantaine | Guide | |
+| 28 | Gestes | Conflit : tout le groupe (même clé, contenu différent) est écarté en attente de Q03 | Guide | |
+| 29 | Gestes | Copie stricte : la 1re ligne source est gardée, les autres tracées | Interprété | |
+| 30 | Gestes | Règles des contrats réévaluées sur les valeurs **typées** Silver | Interprété | |
+| 31 | Gestes | `error` → quarantaine, `warning` → drapeau ; règles de table (`rowCount`, `maxNullRatio`) au rapport | Interprété | |
+| 32 | Valeurs atypiques | Calculées par machine, sur les lignes retenues uniquement | Interprété | |
+| 33 | Valeurs atypiques | 4 méthodes : saturation (≥ 10), MAD (\|z\| > 3,5), IQR (× 1,5), LOF (k = 20, > 1,5) | Guide | |
+| 34 | Valeurs atypiques | LOF sur mesures mises à l'échelle médiane / IQR de la machine, lignes complètes seulement | Interprété | |
+| 35 | Valeurs atypiques | Drapeaux seulement (`atypique_<méthode>:<colonne>`), aucune suppression | Guide | |
+| 36 | Valeurs atypiques | Mise en regard avec les incidents des 24 h suivantes | Ajouté | |
+| 37 | Manquants | Aucune imputation ; colonnes absentes listées dans `_missing` | Guide | |
+| 38 | Chargement | `DROP` + `CREATE` à chaque exécution (rejouable), registres de la dernière exécution seulement | Technique | |
+| 39 | Chargement | Clé primaire PostgreSQL sur chaque table Silver | Technique | |
+| 40 | Sécurité | Pseudonymes exclus du `row_data` des registres | Ajouté | |
 
 ## 1. Bibliothèques (phase 0)
 
@@ -193,3 +207,91 @@ Fichiers : `dictionary/silver.yaml` (source, version 1.0.0), `docs/DICTIONNAIRE_
 - **Décision** : `(machine_code, measured_at)` déclarée, statut « à confirmer ».
 - **Justification** : le guide demande de ne pas dédupliquer sans validation de la clé ; les 1 340 conflits seront
   mis en quarantaine en phase 3 tant que Q03 est ouverte.
+
+## 4. Les 6 gestes (phase 3)
+
+Fichiers : `src/indusense/silver.py`, `IA_Silver.ipynb` (phase 3), `tests/test_silver.py`,
+rapport `artifacts/silver/2026-11-27/silver_170332.md`.
+
+### #27 — Statuts exclusifs
+- **Décision** : chaque ligne Bronze reçoit **un seul** statut. Ordre de priorité : conflit > quarantaine > copie >
+  retenue. Une ligne retenue peut porter des drapeaux sans changer de statut.
+- **Justification** : le guide demande un rapprochement « par lot et par statut, selon des catégories mutuellement
+  exclusives » ; la somme des statuts = lignes Bronze (contrôle `Check`).
+
+### #28 — Conflits
+- **Décision** : quand une même clé a des contenus différents, **toutes** les lignes du groupe vont dans
+  `silver._conflicts` (avec les colonnes qui diffèrent et la ligne complète en JSON), décision « en attente (Q03) ».
+- **Justification** : guide — « ne pas conserver arbitrairement la dernière ligne ».
+- **Résultat** : 2 686 lignes (1 340 groupes, 2,0 % de la télémétrie) ; `pieces_produced` ne diffère **jamais**,
+  les 4 mesures diffèrent légèrement → piste « relevés répétés » ou « sous-mesures » (Q03).
+- **Alternative écartée** : moyenne des lignes du groupe — c'est une règle métier, pas à inventer.
+
+### #29 — Copies strictes
+- **Décision** : même clé et même hash → la ligne de plus petit `_source_line` est gardée, les autres tracées
+  dans `silver._copies`. **Résultat** : 0 copie.
+
+### #30 — Règles des contrats sur les valeurs typées
+- **Décision** : les règles (obligatoire, motif, liste, bornes, références, dépendances) sont évaluées sur les
+  colonnes Silver converties, via la correspondance source → Silver du dictionnaire.
+- **Justification** : une valeur non convertible devient `NULL` et fait échouer la règle `required` : la conversion
+  et la qualification se complètent sans double logique.
+- **Limite** : les contraintes de format source (ex. motif du badge) ne s'appliquent pas aux pseudonymes.
+
+### #31 — Sévérités
+- **Décision** : `error` → `silver._quarantine` (règle, colonne, motif, ligne en JSON) ; `warning` → drapeau
+  `contrat:<règle>`. `noDuplicates` est traité au geste 3 ; `rowCount` et `maxNullRatio` portent sur la table entière
+  (rapport), pas sur une ligne.
+- **Résultat** : 0 quarantaine ; drapeaux : 698 incidents (badge / plusieurs noms), 37 136 heures de télémétrie
+  (production > capacité).
+
+### #32 — Périmètre des valeurs atypiques
+- **Décision** : télémétrie, lignes retenues uniquement (les conflits sont exclus), par machine.
+- **Justification** : une machine est le groupe comparable le plus fin ; le guide prévient qu'un mélange de machines
+  peut rendre « anormale » une mesure normale. La comparaison par modèle est prévue en phase 4 (graphiques).
+
+### #33 — Méthodes et seuils
+| Méthode | Paramètre | Raison |
+|---------|-----------|--------|
+| Saturation | min / max du fichier atteint ≥ 10 fois | borne de capteur probable (choix #12) |
+| MAD | \|0,6745 × (x − médiane) / MAD\| > 3,5 | seuil usuel d'Iglewicz et Hoaglin, robuste aux pics |
+| IQR | hors `[Q1 − 1,5 IQR ; Q3 + 1,5 IQR]` | moustaches de Tukey (boîte à moustaches) |
+| LOF | 20 voisins, facteur > 1,5 | valeurs par défaut de scikit-learn ; combinaisons rares |
+
+- **Limite** : seuils standards, non calibrés sur le métier ; ils sont enregistrés dans `silver._run_log.parameters`.
+
+### #34 — Préparation du LOF
+- **Décision** : par machine, chaque mesure est centrée sur sa médiane et divisée par son IQR ; seules les lignes
+  sans mesure absente sont évaluées (2,1 % des lignes non évaluées par le LOF).
+- **Justification** : sans mise à l'échelle, la rotation (≈ 1 600) écraserait la température (≈ 48) dans les
+  distances ; le LOF ne sait pas traiter une valeur absente, et l'imputation est exclue (#37).
+
+### #35 — Drapeaux, pas de suppression
+- **Décision** : `_quality_flags` (`TEXT[]`) reçoit `atypique_<méthode>:<colonne>` ; le détail (valeur, score, seuil,
+  médiane ou bornes de la machine) est dans `silver._anomalies`.
+- **Résultat** : 11 978 signalements sur 7 260 lignes distinctes ; 42 728 lignes retenues portent au moins un drapeau
+  (contrat ou atypique).
+
+### #36 — Contexte incidents
+- **Décision** : pour chaque méthode, part des lignes signalées suivies d'un incident sur la même machine dans les 24 h,
+  comparée à l'ensemble des lignes.
+- **Résultat** : 63,8 % (MAD) à 100 % (saturation) contre 16,8 % pour toutes les lignes : les valeurs atypiques sont
+  surtout des **précurseurs d'incidents**, ce qui confirme qu'il ne faut pas les supprimer (guide : « un événement rare
+  peut être précisément celui que le projet cherche à détecter »).
+- **Limite** : corrélation, pas causalité ; fuseau des incidents non confirmé (Q07).
+
+### #37 — Aucune imputation
+- **Décision** : absence conservée (`NULL`), colonnes listées dans `_missing` ; registre d'imputation vide.
+- **Résultat** : 2 828 lignes de télémétrie avec au moins une mesure absente ; 90 maintenances sans incident lié
+  (normal : maintenances proactives).
+
+### #38 — Rechargement complet
+- **Décision** : chaque exécution supprime et recrée les tables et registres `silver.*`.
+- **Limite** : pas d'historique des exécutions précédentes en base (les rapports Markdown datés le conservent).
+
+### #39 — Clés primaires
+- **Décision** : `PRIMARY KEY` sur la clé métier de chaque table Silver : PostgreSQL refuse tout doublon résiduel.
+
+### #40 — Pseudonymes hors des registres
+- **Décision** : les colonnes `pii` ne sont pas copiées dans le `row_data` JSON de la quarantaine ; le lien
+  `bronze_hash` suffit pour retrouver la ligne.
