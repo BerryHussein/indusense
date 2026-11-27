@@ -30,7 +30,7 @@ Anomalies déjà connues grâce aux contrats (rapports `artifacts/contracts/`) :
 - `telemetry` : 1 346 doublons sur `(machine_id, timestamp)` ; environ 0,7 % de valeurs manquantes
   pour `temperature_c`, `pressure_bar` et `rotation_mean_rpm` ; 37 136 lignes dont `pieces_produced` dépasse
   `machine.max_hourly_capacity_pieces` (à clarifier : capacité horaire mal définie ou surproduction réelle ?)
-- `releves_incidents` : un même badge opérateur est porté par deux noms (ex. `OP1001` → Camille Martin, Marie Dupont)
+- `releves_incidents` : un même badge opérateur est porté par deux noms (698 lignes concernées ; détail dans le rapport de contrat, données personnelles masquées)
 
 ---
 

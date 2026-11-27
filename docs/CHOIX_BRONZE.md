@@ -135,7 +135,7 @@ La colonne **Avis** est laissée vide pour ton analyse (✅ d'accord / ❌ à ch
 
 - **Énoncé** : « anonymiser les données de l'opérateur ».
 - **Choix** : les deux colonnes sont pseudonymisées.
-- **Justification** : le badge (`OP1002`) identifie une personne aussi sûrement que son nom (donnée personnelle
+- **Justification** : le badge (`OP0000`) identifie une personne aussi sûrement que son nom (donnée personnelle
   indirecte au sens du RGPD).
 - **Vérifié** : la colonne `comment` (46 valeurs distinctes) ne contient aucun nom.
 - **Non anonymisé** : `shift` (équipe) et `date`/`time` — ils pourraient, combinés, aider à ré-identifier un

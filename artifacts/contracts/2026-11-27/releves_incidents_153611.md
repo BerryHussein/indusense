@@ -10,8 +10,8 @@
 
 ## Étape 2 — Traitement
 
-- ProcessBeginAt: 11:16:21
-- ProcessEndAt: 11:16:21
+- ProcessBeginAt: 15:36:09
+- ProcessEndAt: 15:36:09
 
 ## Étape 3 — Synthèse
 
@@ -29,7 +29,7 @@
 
 | Model | Colname | Rule | Severity | Status | Failed | Checked | Examples |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| releves_incidents | operator_badge -> operator_name | functionalDependency | warning | WARN | 698 | 1245 | OP1001 -> ['Camille Martin', 'Marie Dupont']<br>OP1003 -> ['Emma Dubois', 'Pierre Martin']<br>OP1006 -> ['Nathan Richard', 'Sophie Leclerc'] |
+| releves_incidents | operator_badge -> operator_name | functionalDependency | warning | WARN | 698 | 1245 | <donnée personnelle masquée> -> 2 valeurs distinctes<br><donnée personnelle masquée> -> 2 valeurs distinctes<br><donnée personnelle masquée> -> 2 valeurs distinctes |
 
 ## Étape 5 — Détail des règles
 

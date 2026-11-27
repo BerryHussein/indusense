@@ -8,7 +8,7 @@ source, taille, encodage, volumétrie, colonnes avec type inféré et statistiqu
 
 ```
 indusense/
-├── datas/                         # données d'origine
+├── datas/                         # données d'origine — NON versionnées (données personnelles) : à copier depuis le support de formation
 │   ├── releves_incidents.csv
 │   ├── telemetry.csv
 │   └── machine.sql.txt            # script PostgreSQL (tables machine et maintenance)

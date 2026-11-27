@@ -25,8 +25,8 @@ def test_sources_lues_et_typees():
 
 
 def test_pseudonymisation():
-    assert bronze.pseudonymize("Lucas Bernard", SALT) == hashlib.sha256((SALT + "Lucas Bernard").encode()).hexdigest()
-    assert bronze.pseudonymize("Lucas Bernard", SALT) != bronze.pseudonymize("Lucas Bernard", SALT + "x")
+    assert bronze.pseudonymize("Jean Exemple", SALT) == hashlib.sha256((SALT + "Jean Exemple").encode()).hexdigest()
+    assert bronze.pseudonymize("Jean Exemple", SALT) != bronze.pseudonymize("Jean Exemple", SALT + "x")
     assert bronze.pseudonymize(None, SALT) is None
 
 

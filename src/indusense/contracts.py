@@ -25,6 +25,7 @@ from sqlglot import exp
 
 SEVERITIES = ("error", "warning")
 MAX_EXAMPLES = 3
+PII_MASK = "<donnée personnelle masquée>"
 
 
 # --------------------------------------------------------------------------------------------
@@ -169,11 +170,19 @@ def parse_values(values: pd.Series, spec: dict) -> pd.Series:
     return values  # string
 
 
-def _examples(df: pd.DataFrame, mask: pd.Series, columns: list[str], offset: int) -> list[str]:
-    """Quelques lignes en défaut : `ligne N: valeur` (N = numéro de ligne dans la source)."""
+def pii_columns(spec: dict) -> set[str]:
+    """Colonnes marquées `pii: true` dans le contrat : jamais affichées en clair dans un rapport."""
+    return {col for col, f in (spec.get("fields") or {}).items() if (f or {}).get("pii")}
+
+
+def _examples(df: pd.DataFrame, mask: pd.Series, columns: list[str], offset: int,
+              pii: set[str] | frozenset[str] = frozenset()) -> list[str]:
+    """Quelques lignes en défaut : `ligne N: valeur` (N = numéro de ligne dans la source).
+
+    Les valeurs des colonnes personnelles (`pii`) sont remplacées par PII_MASK."""
     out = []
     for idx, row in df.loc[mask, columns].head(MAX_EXAMPLES).iterrows():
-        value = " | ".join(str(v) for v in row.tolist())
+        value = " | ".join(PII_MASK if col in pii else str(v) for col, v in zip(columns, row.tolist()))
         out.append(f"ligne {idx + offset}: {value!r}" if value else f"ligne {idx + offset}: <vide>")
     return out
 
@@ -186,13 +195,14 @@ def _examples(df: pd.DataFrame, mask: pd.Series, columns: list[str], offset: int
 def check_fields(model: str, df: pd.DataFrame, spec: dict, data: dict[str, dict[str, pd.DataFrame]],
                  offset: int) -> list[RuleResult]:
     results: list[RuleResult] = []
+    pii = pii_columns(spec)
     for col, fspec in (spec.get("fields") or {}).items():
         fspec = fspec or {}
         severity = (fspec.get("config") or {}).get("severity", "error")
 
         def add(rule: str, mask: pd.Series, checked: int, description: str = "") -> None:
             results.append(RuleResult(model, col, rule, severity, checked, int(mask.sum()),
-                                      _examples(df, mask, [col], offset), description))
+                                      _examples(df, mask, [col], offset, pii), description))
 
         if col not in df.columns:
             results.append(RuleResult(model, col, "present", "error", 1, 1, ["colonne absente"]))
@@ -264,6 +274,7 @@ def check_quality(model: str, df: pd.DataFrame, spec: dict, data: dict[str, dict
                   offset: int) -> list[RuleResult]:
     results: list[RuleResult] = []
     total = len(df)
+    pii = pii_columns(spec)
     for q in spec.get("quality") or []:
         if q.get("type") != "custom" or q.get("engine") != "indusense":
             continue  # autres moteurs (sql, great-expectations...) non exécutés ici
@@ -272,7 +283,7 @@ def check_quality(model: str, df: pd.DataFrame, spec: dict, data: dict[str, dict
 
         def add(column: str, label: str, mask: pd.Series, checked: int, cols: list[str]) -> None:
             results.append(RuleResult(model, column, label, severity, checked, int(mask.sum()),
-                                      _examples(df, mask, cols, offset), desc))
+                                      _examples(df, mask, cols, offset, pii), desc))
 
         if rule == "rowCount":
             lo, hi = impl.get("min", 0), impl.get("max")
@@ -298,7 +309,9 @@ def check_quality(model: str, df: pd.DataFrame, spec: dict, data: dict[str, dict
             counts = df.groupby(det)[dep].transform("nunique")
             mask = counts > 1
             bad = df.loc[mask].groupby(det)[dep].unique()
-            examples = [f"{k} -> {sorted(v)}" for k, v in bad.head(MAX_EXAMPLES).items()]
+            examples = [f"{PII_MASK if det in pii else k} -> "
+                        + (f"{len(v)} valeurs distinctes" if dep in pii else str(sorted(v)))
+                        for k, v in bad.head(MAX_EXAMPLES).items()]
             results.append(RuleResult(model, f"{det} -> {dep}", "functionalDependency", severity,
                                       total, int(mask.sum()), examples, desc))
         elif rule in ("requiredIf", "nullIf"):

@@ -27,6 +27,7 @@ référentiel machines/maintenance).
 
 ## Règles et décisions en vigueur
 
+- `datas/` n'est **pas versionné** (noms et badges opérateurs) ; aucun nom ni badge réel dans les fichiers versionnés. Les colonnes personnelles sont marquées `pii: true` dans les contrats et masquées dans les rapports.
 - Fiches d'identité : voir skill `identification-fichiers-sources` (étapes 1 à 5, types IDENTITY, BOOLEAN, DATETIME,
   DATE, TIME, INTEGER, FLOAT, CATEGORY, TEXT, NO DATA ; ASCII déclaré UTF-8 ; même HHMMSS par exécution).
 - Data contracts : Data Contract Specification 1.1.0 ; règles `error` (bloquant → rejet en Silver) / `warning`

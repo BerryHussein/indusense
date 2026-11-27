@@ -15,3 +15,6 @@ IA_Ident_files - Copie.ipynb
 
 # Identifiants locaux
 .env
+
+# Données sources (fournies par la formation, contiennent des données personnelles)
+datas/

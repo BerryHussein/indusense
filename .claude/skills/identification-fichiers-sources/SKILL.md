@@ -41,7 +41,7 @@ Plan de chaque fiche :
 ```
 
 - Types inférés, première règle qui s'applique : IDENTITY (nom `id`/`*_id`/`id_*` ou valeurs type `MACH-06`,
-  `OP1002`), BOOLEAN (≤ 2 valeurs parmi 0/1, true/false, oui/non, yes/no), DATETIME, DATE, TIME, INTEGER, FLOAT,
+  `OP0000`), BOOLEAN (≤ 2 valeurs parmi 0/1, true/false, oui/non, yes/no), DATETIME, DATE, TIME, INTEGER, FLOAT,
   CATEGORY (≤ 20 valeurs distinctes ou < 5 % des lignes), TEXT. SQL : `NO DATA` pour une colonne déclarée mais
   jamais alimentée par un INSERT.
 - Statistiques : colonnes INTEGER, FLOAT, DATE, DATETIME, TIME. Min/max pour toutes ; moyenne/médiane pour
@@ -205,7 +205,7 @@ Ordre des règles (la première qui s'applique gagne) :
 
 | Type | Règle |
 | --- | --- |
-| IDENTITY | nom en `id`, `*_id`, `id_*`, ou toutes les valeurs ressemblent à un code (`MACH-06`, `OP1002`, `INC-000001`) |
+| IDENTITY | nom en `id`, `*_id`, `id_*`, ou toutes les valeurs ressemblent à un code (`MACH-06`, `OP0000`, `INC-000001`) |
 | BOOLEAN | au plus 2 valeurs distinctes parmi 0/1, true/false, oui/non, yes/no |
 | DATETIME | `JJ/MM/AAAA HH:MM[:SS]` ou `AAAA-MM-JJ HH:MM[:SS][+fuseau]` |
 | DATE | `JJ/MM/AAAA` ou `AAAA-MM-JJ` |

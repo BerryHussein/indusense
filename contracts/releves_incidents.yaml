@@ -47,6 +47,7 @@ models:
       operator_name:
         type: string
         required: true
+        pii: true
         description: Nom de l'opérateur déclarant.
       machine_id:
         type: string
@@ -63,6 +64,7 @@ models:
       operator_badge:
         type: string
         required: true
+        pii: true
         pattern: "^OP\\d{4}$"
         description: Badge de l'opérateur.
       comment:
