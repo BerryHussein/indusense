@@ -55,6 +55,9 @@ Mettre à jour **Statut** (ouverte / répondue / décidée), **Réponse** et **D
   4 mesures diffèrent légèrement (tension 1 312 groupes, température 1 303, pression 1 301, rotation 1 299).
 - **Question** : relevés répétés du même instant (lequel est correct ?) ou sous-mesures à agréger (moyenne) ?
   La clé (machine, heure) est-elle la bonne granularité ?
+- **Constat phase 4** : écart maximal dans un groupe 0,09 unité, médian 0,013 (< 0,04 écart-type de la mesure,
+  100 % des groupes sous 0,1 écart-type) → très probablement des **doubles transmissions** d'un même relevé.
+  **Proposition à valider** : garder une ligne par groupe (ou la moyenne), en traçant la règle.
 - **Sans réponse** : groupes entiers placés dans `silver._conflicts` (pas de « dernière ligne » arbitraire) —
   appliqué le 27/11 : 2 686 lignes.
 - **Réponse** : —
@@ -77,6 +80,8 @@ Mettre à jour **Statut** (ouverte / répondue / décidée), **Réponse** et **D
 - **Constat** : 37 136 lignes (27,4 %) dépassent `max_hourly_capacity_pieces`, de façon **uniforme** sur les
   15 machines (26 à 28 %). La production suit pourtant la capacité de chaque machine (médiane = 0,91–0,92 × capacité)
   et monte jusqu'à 1,34 × capacité — voir `figures_*/04_production_vs_capacite.png`.
+- **Constat phase 4** : le ratio production / capacité a la même distribution sur les 15 machines et son
+  3ᵉ quartile vaut 1,0 : la capacité correspond au ≈ 73ᵉ percentile de la production horaire.
 - **Question** : la capacité est-elle une cadence **nominale** plutôt qu'un maximum ? Est-elle à jour ?
 - **Sans réponse** : drapeau seulement ; aucun rejet.
 - **Réponse** : —

@@ -31,7 +31,8 @@ indusense/
 │   ├── bronze.py                  # ingestion Bronze
 │   ├── reception.py               # Silver phase 1 : réception du Bronze
 │   ├── dictionary.py              # Silver phase 2 : dictionnaire
-│   └── silver.py                  # Silver phase 3 : les 6 gestes, chargement
+│   ├── silver.py                  # Silver phase 3 : les 6 gestes, chargement
+│   └── visuals.py                 # Silver phase 4 : graphiques
 ├── tests/                         # tests pytest (contrats, bronze, réception)
 ├── dictionary/silver.yaml         # dictionnaire Silver (règles de transformation)
 ├── docs/                          # plans, méthodologies, registres de choix, questions au métier
@@ -145,6 +146,10 @@ atypiques par machine : saturation, MAD, IQR, LOF), manquants, rapprochement. Cr
 `silver.releves_incidents`, `silver.machine`, `silver.maintenance` (lignes retenues, avec drapeaux) et les registres
 `silver._conflicts`, `_copies`, `_quarantine`, `_anomalies`, `_conversion_failures`, `_transformations`, `_run_log` ;
 rapport `artifacts/silver/<AAAA-MM-JJ>/silver_HHMMSS.md`.
+
+Phase 4 (graphiques, lecture seule) : courbes par machine avec incidents et maintenances, boîtes et histogrammes par
+modèle, MAD vs LOF, corrélations Pearson / Spearman, avant / après ; rapport
+`artifacts/silver/<AAAA-MM-JJ>/graphiques_HHMMSS.md`.
 
 ## Étape 6 — Versionner avec Git
 

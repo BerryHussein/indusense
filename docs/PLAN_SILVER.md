@@ -94,12 +94,16 @@ Résultat : une **liste de candidats** (drapeaux + scores), jamais une suppressi
 
 ## Phase 4 — Graphiques (`artifacts/silver/<date>/figures/`)
 
-- [ ] Manquants par colonne, machine et période ; distribution de l'indice de complétude
-- [ ] Courbes température / pression / rotation par machine dans le temps, avec incidents et maintenances
-- [ ] Histogrammes et boîtes à moustaches par machine et par modèle
-- [ ] Valeurs atypiques : comparaison MAD / LOF
-- [ ] Matrice de corrélation (Pearson et Spearman) avec nombre de couples présents
-- [ ] Avant / après conversion et dédoublonnage
+- [x] Manquants par colonne, machine et période ; distribution de l'indice de complétude (phase 1, figures 01 à 03)
+- [x] Courbes température / pression / rotation par machine dans le temps, avec incidents et maintenances (09, 10)
+- [x] Histogrammes et boîtes à moustaches par machine et par modèle (11, 12)
+- [x] Valeurs atypiques : comparaison MAD / LOF (13)
+- [x] Matrice de corrélation (Pearson et Spearman) avec nombre de couples présents (14)
+- [x] Avant / après conversion et dédoublonnage (15, 16)
+
+> **Résultat phase 4 (27/11)** : rapport `artifacts/silver/2026-11-27/graphiques_171145.md`. Les valeurs atypiques
+> accompagnent les dérives qui précèdent les incidents ; Silver ≈ Bronze (quantiles à ±0,03) ; conflits = écarts
+> infimes (doubles transmissions probables, Q03) ; capacité ≈ 73ᵉ percentile de la production (Q05).
 
 ## Phase 5 — Tables PostgreSQL (schéma `silver`)
 

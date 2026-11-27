@@ -50,6 +50,14 @@ Colonne **Avis** à remplir : ✅ d'accord, ❌ à changer, ❓ à discuter.
 | 38 | Chargement | `DROP` + `CREATE` à chaque exécution (rejouable), registres de la dernière exécution seulement | Technique | |
 | 39 | Chargement | Clé primaire PostgreSQL sur chaque table Silver | Technique | |
 | 40 | Sécurité | Pseudonymes exclus du `row_data` des registres | Ajouté | |
+| 41 | Graphiques | Module séparé `visuals.py`, lecture seule des tables `silver.*` | Technique | |
+| 42 | Graphiques | Machine et incident de focus **calculés** (le plus signalé), pas choisis à la main | Interprété | |
+| 43 | Graphiques | Courbes journalières (médiane + min–max) sur l'année, zoom horaire 72 h avant / 36 h après | Interprété | |
+| 44 | Graphiques | Boîtes par machine regroupées par modèle + ratio production / capacité | Guide | |
+| 45 | Graphiques | MAD vs LOF : nuage des scores + combinaisons de méthodes par ligne | Guide | |
+| 46 | Graphiques | Pearson **et** Spearman, avec le nombre de couples présents | Guide | |
+| 47 | Graphiques | Avant / après : quantiles Bronze vs Silver + écarts dans les groupes en conflit | Guide | |
+| 48 | Graphiques | Graphiques d'absences / complétude non refaits : ceux de la phase 1 | Technique | |
 
 ## 1. Bibliothèques (phase 0)
 
@@ -295,3 +303,46 @@ rapport `artifacts/silver/2026-11-27/silver_170332.md`.
 ### #40 — Pseudonymes hors des registres
 - **Décision** : les colonnes `pii` ne sont pas copiées dans le `row_data` JSON de la quarantaine ; le lien
   `bronze_hash` suffit pour retrouver la ligne.
+
+## 5. Graphiques (phase 4)
+
+Fichiers : `src/indusense/visuals.py`, `IA_Silver.ipynb` (phase 4), `tests/test_visuals.py`,
+rapport `artifacts/silver/2026-11-27/graphiques_171145.md` (figures 09 à 16).
+
+### #41 — Lecture seule
+- **Décision** : les graphiques lisent uniquement les tables `silver.*` (et `bronze.telemetry` pour l'avant / après) ;
+  ils ne recalculent aucune décision du Silver.
+
+### #42 — Focus calculé
+- **Décision** : machine = la plus signalée (MACH-03, 857 heures atypiques) ; incident = l'incident de sévérité ≥ 4 de
+  cette machine précédé du plus de lignes atypiques dans les 24 h (INC-000949, 12/03/2026, 22 heures atypiques).
+- **Justification** : éviter de choisir l'exemple qui « arrange » ; relancer avec d'autres données choisit un autre focus.
+
+### #43 — Courbes
+- **Décision** : vue annuelle en agrégats journaliers (médiane + bande min–max), incidents graves et maintenances
+  superposés, nombre d'heures atypiques par jour ; zoom horaire avec un marqueur par méthode.
+- **Lecture** : les creux de pression et les chutes de rotation coïncident avec des incidents graves ; dans le zoom,
+  pression et rotation dérivent pendant plusieurs heures avant l'incident et sont signalées tout au long de la dérive.
+
+### #44 — Groupes comparables
+- **Décision** : boîtes par machine, ordonnées et colorées par modèle ; histogrammes par modèle (densités normalisées).
+- **Lecture** : la tension et la température diffèrent nettement selon le modèle (InduPress-X1 plus haut) → comparer
+  par machine (choix #32) était nécessaire. Le ratio production / capacité a la **même** distribution sur les
+  15 machines, son 3ᵉ quartile est à 1,0 : la capacité ressemble à un percentile de la production (≈ 73ᵉ), pas à un
+  maximum (Q05).
+
+### #45 — MAD vs LOF
+- **Lecture** : les méthodes se recouvrent peu (`iqr + mad` 23 %, `lof` seul 22 %, `iqr` seul 22 %, `mad` seul 16 %) ;
+  sur MACH-03, 133 lignes sont repérées par le LOF seul : combinaisons de mesures individuellement normales.
+  Le MAD et le LOF sont complémentaires.
+
+### #46 — Corrélations
+- **Décision** : Pearson (linéaire) et Spearman (monotone) sur les lignes retenues ; couples présents 131 031 à 132 940.
+- **Lecture** : rotation / production 0,61 (Spearman 0,65), température / rotation 0,65 (0,69) ; pression / température
+  0,45 en Pearson mais 0,64 en Spearman : relation monotone non linéaire, déformée par les chutes de pression.
+
+### #47 — Avant / après
+- **Lecture** : quantiles Bronze et Silver identiques à ±0,03 près pour toutes les mesures : le Silver ne change pas
+  l'histoire racontée par les données. Dans les groupes en conflit, l'écart maximal est de 0,09 unité (< 0,04
+  écart-type) et la production est identique → les conflits sont très probablement des **doubles transmissions**
+  d'un même relevé (Q03).
