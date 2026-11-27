@@ -1,0 +1,120 @@
+# Plan d'action — Silver
+
+_Projet `indusense` — 27/11/2026 — branche `feature/silver`_
+
+Référence méthodologique : guide du formateur `../14_bronze_vers_silver_guide_stagiaires-didactique.md`
+(exemple de stratégie, adapté ici aux données InduSense).
+
+## Objectif
+
+Répondre pour chaque ligne à la question : **« que pouvons-nous utiliser et avec quelles réserves ? »**,
+en pouvant justifier chaque transformation.
+
+- Rien n'est supprimé silencieusement : toute ligne non retenue a un **motif** dans un registre.
+- Le Bronze n'est jamais modifié ; chaque ligne Silver garde son lien vers le Bronze (`hash`, `_source_line`, `_batch_id`).
+- Une valeur atypique est **signalée**, jamais effacée sur un simple score statistique.
+- Une absence expliquée vaut mieux qu'une valeur inventée : pas d'imputation par défaut.
+
+Le rapport final doit répondre aux 5 questions du guide : *Qu'avons-nous reçu ? Qu'avons-nous compris ?
+Qu'avons-nous changé ? Que faut-il demander au métier ? Peut-on repartir de la source ?*
+
+## Phase 0 — Cadrage
+
+- [x] Branche `feature/silver` (créée depuis `feature/bronze`)
+- [ ] Dépendances : `matplotlib`, `seaborn`, `scipy`, `scikit-learn` (LOF)
+      — ⚠️ vérifier la disponibilité de `scikit-learn` pour Python 3.15, sinon proposer une alternative
+- [ ] Organisation des fichiers, séparée du Bronze :
+
+| Rôle | Fichier |
+|------|---------|
+| Méthodologie | `docs/METHODO_SILVER.md` |
+| Registre des choix (colonne « Avis ») | `docs/CHOIX_SILVER.md` |
+| Module | `src/indusense/silver.py` |
+| Notebook | `IA_Silver.ipynb` |
+| Tests | `tests/test_silver.py` |
+| Rapport + graphiques | `artifacts/silver/<AAAA-MM-JJ>/` |
+
+## Phase 1 — Sortie du Bronze : « qu'avons-nous reçu ? »
+
+Les 4 artefacts demandés par le guide avant de commencer :
+
+- [ ] **Manifeste de lot** : `batch_id`, fichiers, lignes attendues / reçues, colonnes, version et périmètre du `hash`
+      (depuis `bronze._ingestion_log`)
+- [ ] **Portrait du Bronze** : manquants par colonne / machine / période (comptes **et** proportions), `hash` répétés
+      (dans et entre lots), formats rencontrés (virgule / point, dates), identifiants inhabituels ;
+      **indice de complétude par ligne** (absent de notre Bronze : calculé ici, sans modifier le Bronze)
+- [ ] **Registre des questions au métier** : unités, cadence, fuseau horaire, signification des absences,
+      3 avertissements des contrats (badge / plusieurs noms, doublons `telemetry`, production > capacité)
+- [ ] **Bilan de réception** : attendu vs reçu, fichiers / colonnes manquants ou inattendus, décision go / no-go
+
+## Phase 2 — Dictionnaire Silver
+
+- [ ] Construit à partir des data contracts (`contracts/*.yaml`) : sens, type cible, unité (°C, bar, V, tr/min, pièces),
+      textes d'absence, valeurs acceptables
+- [ ] Clé métier de chaque table (ex. `telemetry` : `(machine_id, timestamp)`)
+- [ ] Questions ouvertes datées ; aucune règle inconnue remplacée par une supposition silencieuse
+
+## Phase 3 — Les 6 gestes, une preuve pour chacun
+
+| # | Geste | Travail | Preuve |
+|---|-------|---------|--------|
+| 1 | **Convertir** | Typage selon le contrat (dates `DD/MM/YYYY`, décimales, 0/1 → booléen) ; un échec → valeur vide + texte d'origine + motif (jamais 0) ; lien vers le Bronze conservé | Conversions réussies / échouées par colonne et par lot, avec exemples |
+| 2 | **Harmoniser** | Noms et codes cohérents (`machine_id` ↔ `machine_code`) ; instant de mesure ≠ instant d'ingestion | Dictionnaire Silver (colonne source → colonne Silver, formule, version) |
+| 3 | **Copies / conflits** | Même `hash` → copie exacte écartée et tracée ; même clé + contenu différent → **conflit en quarantaine** (pas de « dernière ligne » arbitraire) | `silver._copies`, `silver._conflicts`, comptes par lot |
+| 4 | **Qualifier** | Règles des contrats (`error` → quarantaine, `warning` → drapeau) ; détection des valeurs atypiques (ci-dessous) | `silver._anomalies` (ligne, règle / méthode, score, motif) |
+| 5 | **Manquants** | Pas d'imputation par défaut ; indicateur `was_missing` ; absence expliquée | Registre d'imputation (vide sauf décision) |
+| 6 | **Contrôler, publier** | Rapprochement Bronze → Silver **par lot et par statut** (retenue / copie / quarantaine / conflit), catégories mutuellement exclusives | Rapport qualité + bilan de rapprochement |
+
+### Détection des valeurs atypiques (geste 4)
+
+Ordre conseillé par le guide : règle métier → graphique → statistique. Comparaisons **par groupe comparable**
+(par machine, puis par modèle de machine).
+
+| Méthode | Principe | Usage |
+|---------|----------|-------|
+| Règles métier | Bornes physiques des contrats, `pieces_produced` ≤ capacité horaire | Erreur certaine ou drapeau |
+| Médiane / MAD | Score robuste `0,6745 × (x − médiane) / MAD` | Écart à la médiane, peu sensible aux pics |
+| Boîte à moustaches (IQR) | Hors de `[Q1 − 1,5 IQR ; Q3 + 1,5 IQR]` | Repérage visuel |
+| Local Outlier Factor | Densité d'un point comparée à ses voisins sur plusieurs mesures (température, pression, tension, rotation, pièces) | Combinaisons rares |
+| Contexte | Rapprochement avec incidents et maintenances | Un pic avant une panne peut être l'information utile |
+
+Résultat : une **liste de candidats** (drapeaux + scores), jamais une suppression automatique.
+
+## Phase 4 — Graphiques (`artifacts/silver/<date>/figures/`)
+
+- [ ] Manquants par colonne, machine et période ; distribution de l'indice de complétude
+- [ ] Courbes température / pression / rotation par machine dans le temps, avec incidents et maintenances
+- [ ] Histogrammes et boîtes à moustaches par machine et par modèle
+- [ ] Valeurs atypiques : comparaison MAD / LOF
+- [ ] Matrice de corrélation (Pearson et Spearman) avec nombre de couples présents
+- [ ] Avant / après conversion et dédoublonnage
+
+## Phase 5 — Tables PostgreSQL (schéma `silver`)
+
+| Table | Contenu |
+|-------|---------|
+| `telemetry`, `releves_incidents`, `machine`, `maintenance` | Données typées + lien Bronze + drapeaux qualité |
+| `_quarantine` | Lignes non retenues (règle bloquante), avec motif |
+| `_copies` | Copies exactes : ligne conservée ↔ lignes écartées |
+| `_conflicts` | Même clé, contenu différent : en attente de décision |
+| `_anomalies` | Valeurs signalées (règle / méthode, score, motif) |
+| `_transformations` | Journal des transformations (règle, colonne, version, nb lignes) |
+| `_run_log` | Exécutions (lot, version du contrat et du traitement, volumes) |
+
+## Phase 6 — Documentation et sauvegarde
+
+- [ ] `docs/METHODO_SILVER.md`, `docs/CHOIX_SILVER.md`, rapport qualité (réponses aux 5 questions)
+- [ ] Tests `tests/test_silver.py`
+- [ ] Journal de bord + commit sur `feature/silver` (push avec accord)
+- [ ] Skill `ingestion-silver` (comme pour le Bronze)
+
+## Décisions — propositions par défaut (à valider)
+
+| Sujet | Proposition par défaut |
+|-------|------------------------|
+| Les 3 avertissements des contrats | Drapeau, ligne conservée ; doublons `telemetry` de contenu différent → conflits |
+| Seuils valeurs atypiques | MAD > 3,5 ; IQR × 1,5 ; LOF `n_neighbors = 20` |
+| Niveau de comparaison | Par machine (+ par modèle) |
+| Manquants | Aucune imputation |
+| Fuseau horaire | Heure locale sans fuseau ; question au métier |
+| Moteur de transformation | Python (pandas) : outliers et graphiques y sont ; résultats chargés dans PostgreSQL |

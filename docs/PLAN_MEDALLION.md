@@ -72,6 +72,11 @@ Méthodologie détaillée : [METHODO_BRONZE.md](METHODO_BRONZE.md) — notebook 
 
 ## Étape 3 — Silver (nettoyé et typé)
 
+> **Plan détaillé : [`PLAN_SILVER.md`](PLAN_SILVER.md)** (27/11, d'après le guide du formateur) — il remplace les
+> points ci-dessous : `silver._rejects` devient `_quarantine` / `_copies` / `_conflicts` / `_anomalies`,
+> les doublons ne sont plus supprimés mais tracés, et la détection des valeurs atypiques (MAD, IQR, LOF) et les
+> graphiques sont ajoutés.
+
 - [ ] Typage et contrôles **dérivés des data contracts** (`type`, `required`, `pattern`, `enum`, bornes,
       `references`, règles de qualité) : une ligne qui viole une règle `error` part dans `silver._rejects`
       avec le nom de la règle comme motif ; une règle `warning` est tracée dans le rapport sans rejet
