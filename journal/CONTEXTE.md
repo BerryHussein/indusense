@@ -74,4 +74,4 @@ référentiel machines/maintenance).
 
 - [2026-11-20](2026-11-20.md) — création du notebook d'identification (CSV + SQL), README, Git, journal de bord, skill d'automatisation.
 - [2026-11-26](2026-11-26.md) — plan médaillon, data contracts, Docker/PostgreSQL, ingestion Bronze (méthodologie, notebook, anonymisation, hash).
-- [2026-11-27](2026-11-27.md) — choix de conception Bronze à analyser (`docs/CHOIX_BRONZE.md`).
+- [2026-11-27](2026-11-27.md) — choix Bronze, retrait des données personnelles, plan Silver, phase 1 (réception du Bronze).

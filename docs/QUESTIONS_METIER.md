@@ -1,0 +1,112 @@
+# Registre des questions au métier
+
+_Projet `indusense` — ouvert le 27/11/2026 (phase 1 Silver). Source des constats :
+`artifacts/silver/2026-11-27/reception_164147.md` (régénérable avec `IA_Silver.ipynb`, partie 1)._
+
+Ce que nous ne pouvons pas décider seuls. Une question sans réponse n'est **pas** remplacée par une supposition
+silencieuse : le Silver applique la règle « Sans réponse » et la signale.
+Mettre à jour **Statut** (ouverte / répondue / décidée), **Réponse** et **Décision** au fil des échanges.
+
+## Vue d'ensemble
+
+| Id | Sujet | Interlocuteur | Statut |
+|----|-------|---------------|--------|
+| Q01 | Vides des sources stockés `'nan'` en Bronze | Formateur / équipe data | ouverte |
+| Q02 | Mesures de télémétrie absentes (≈ 0,7 % par mesure) | Maintenance / production | ouverte |
+| Q03 | 1 340 conflits `(machine_id, timestamp)` en télémétrie | Production / équipe capteurs | ouverte |
+| Q04 | Valeurs extrêmes répétées (saturation de capteur ?) | Équipe capteurs / maintenance | ouverte |
+| Q05 | Production horaire > capacité déclarée (27 %) | Méthodes / production | ouverte |
+| Q06 | Badge opérateur porté par plusieurs noms | RH / chef d'atelier | ouverte |
+| Q07 | Fuseau horaire des dates | Équipe SI | ouverte |
+| Q08 | Unités, agrégation et cadence de la télémétrie | Équipe capteurs | ouverte |
+| Q09 | Règle de `hash` du Bronze (NaN au lieu de null) | Formateur / équipe data | ouverte |
+
+## Détail
+
+### Q01 — Vides des sources stockés `'nan'` en Bronze
+
+- **Tables / colonnes** : `telemetry` (`temperature_c`, `pressure_bar`, `rotation_mean_rpm`), `machine`
+  (`is_active`, `created_at`, `updated_at`), `maintenance` (`related_incident_id`, `created_at`, `updated_at`).
+- **Constat** : 3 212 valeurs vides dans les sources sont stockées en Bronze sous le texte `'nan'` au lieu de `NULL`
+  (effet de pandas 3 lors de l'ingestion) — écart avec `METHODO_BRONZE.md` (« vide → NULL »).
+- **Question** : confirmer qu'un champ vide signifie « valeur non disponible » et non `0` ; corriger le Bronze ?
+- **Sans réponse** : `'nan'` est lu comme une absence (`was_missing = true`), jamais comme `0`.
+- **Réponse** : —
+- **Décision** : —
+
+### Q02 — Mesures de télémétrie absentes
+
+- **Constat** : `temperature_c` 894 (0,66 %), `pressure_bar` 995 (0,73 %), `rotation_mean_rpm` 958 (0,71 %) ;
+  2 828 lignes incomplètes, dont 19 avec deux mesures absentes. Absences diffuses sur toutes les machines et tous
+  les mois (aucune machine ni période entièrement muette) — voir `figures_*/02_absences_machine_mois.png`.
+- **Question** : cause (capteur muet, arrêt machine, perte réseau) ? Une durée de trou est-elle acceptable ?
+- **Sans réponse** : pas d'imputation ; absence conservée et expliquée.
+- **Réponse** : —
+- **Décision** : —
+
+### Q03 — Conflits `(machine_id, timestamp)` en télémétrie
+
+- **Constat** : 2 686 lignes partagent la même clé (1 340 groupes : 1 334 paires, 6 triplets). **Aucune copie
+  stricte** : tous les groupes ont un contenu différent, avec des écarts faibles (ex. `46.348` / `46.332` °C).
+  Chaque machine a exactement 8 952 heures distinctes (aucune heure manquante) et 79 à 102 lignes en trop.
+- **Question** : relevés répétés du même instant (lequel est correct ?) ou sous-mesures à agréger (moyenne) ?
+  La clé (machine, heure) est-elle la bonne granularité ?
+- **Sans réponse** : groupes en conflit placés en quarantaine (pas de « dernière ligne » arbitraire).
+- **Réponse** : —
+- **Décision** : —
+
+### Q04 — Valeurs extrêmes répétées
+
+- **Constat** : `temperature_c = 80` ×24 (7 machines), `voltage_mean_v = 242` ×12, `rotation_mean_rpm = 1100` ×27
+  et `= 1900` ×93. Exemple MACH-01 le 16/06/2025 : montée progressive jusqu'à 80 °C, plateau de 3 h, puis un incident
+  « surchauffe » déclaré — voir `figures_*/05_exemple_plafond.png`.
+- **Question** : limites de mesure du capteur (saturation) ? Quelle plage physique réelle ?
+- **Sans réponse** : drapeau « valeur saturée » (la mesure réelle peut être au-delà) ; valeur conservée.
+- **Réponse** : —
+- **Décision** : —
+
+### Q05 — Production horaire supérieure à la capacité déclarée
+
+- **Constat** : 37 136 lignes (27,4 %) dépassent `max_hourly_capacity_pieces`, de façon **uniforme** sur les
+  15 machines (26 à 28 %). La production suit pourtant la capacité de chaque machine (médiane = 0,91–0,92 × capacité)
+  et monte jusqu'à 1,34 × capacité — voir `figures_*/04_production_vs_capacite.png`.
+- **Question** : la capacité est-elle une cadence **nominale** plutôt qu'un maximum ? Est-elle à jour ?
+- **Sans réponse** : drapeau seulement ; aucun rejet.
+- **Réponse** : —
+- **Décision** : —
+
+### Q06 — Badge opérateur porté par plusieurs noms
+
+- **Constat** : 698 lignes d'incidents (56 %) ont un badge associé à plusieurs noms (comparaison faite sur les
+  valeurs pseudonymisées).
+- **Question** : un badge est-il personnel ou partagé (badge d'équipe, réattribution) ? Lequel identifie l'opérateur ?
+- **Sans réponse** : drapeau ; pas d'analyse « par opérateur ».
+- **Réponse** : —
+- **Décision** : —
+
+### Q07 — Fuseau horaire des dates
+
+- **Constat** : `telemetry.timestamp` et `releves_incidents.date` + `time` sont en heure locale sans fuseau ;
+  `maintenance.maintenance_at` porte un fuseau (`+00`).
+- **Question** : dans quel fuseau sont saisies la télémétrie et les incidents ? Heure d'été / d'hiver gérée ?
+- **Sans réponse** : heure locale naïve conservée ; rapprochement avec la maintenance à ± 1–2 h près.
+- **Réponse** : —
+- **Décision** : —
+
+### Q08 — Unités, agrégation et cadence de la télémétrie
+
+- **Constat** : unités déduites des noms de colonnes (°C, bar, V, tr/min, pièces) ; une ligne par machine et par heure.
+- **Question** : confirmer les unités, le mode d'agrégation (moyenne horaire ?) et la cadence.
+- **Sans réponse** : dictionnaire Silver marqué « à confirmer ».
+- **Réponse** : —
+- **Décision** : —
+
+### Q09 — Règle de `hash` du Bronze
+
+- **Constat** : pour les lignes incomplètes, le `hash` a été calculé avec `NaN` au lieu de `null`
+  (200 / 200 lignes vérifiées) : écart avec la règle documentée (`METHODO_BRONZE.md` §6).
+  Le hash reste déterministe et unique : aucun impact sur la détection des copies.
+- **Question** : corriger le Bronze (vide → `NULL`, hash avec `null`) et recharger, ou documenter la règle réelle ?
+- **Sans réponse** : hash utilisé tel quel ; écart documenté.
+- **Réponse** : —
+- **Décision** : —

@@ -22,7 +22,7 @@ Qu'avons-nous changé ? Que faut-il demander au métier ? Peut-on repartir de la
 
 - [x] Branche `feature/silver` (créée depuis `feature/bronze`)
 - [x] Dépendances : `matplotlib` 3.11, `seaborn` 0.13, `scipy` 1.18, `scikit-learn` 1.9 (LOF) — testées sous Python 3.15
-- [ ] Organisation des fichiers, séparée du Bronze :
+- [x] Organisation des fichiers, séparée du Bronze (+ `src/indusense/reception.py` pour la phase 1) :
 
 | Rôle | Fichier |
 |------|---------|
@@ -37,14 +37,19 @@ Qu'avons-nous changé ? Que faut-il demander au métier ? Peut-on repartir de la
 
 Les 4 artefacts demandés par le guide avant de commencer :
 
-- [ ] **Manifeste de lot** : `batch_id`, fichiers, lignes attendues / reçues, colonnes, version et périmètre du `hash`
+- [x] **Manifeste de lot** : `batch_id`, fichiers, lignes attendues / reçues, colonnes, version et périmètre du `hash`
       (depuis `bronze._ingestion_log`)
-- [ ] **Portrait du Bronze** : manquants par colonne / machine / période (comptes **et** proportions), `hash` répétés
+- [x] **Portrait du Bronze** : manquants par colonne / machine / période (comptes **et** proportions), `hash` répétés
       (dans et entre lots), formats rencontrés (virgule / point, dates), identifiants inhabituels ;
       **indice de complétude par ligne** (absent de notre Bronze : calculé ici, sans modifier le Bronze)
-- [ ] **Registre des questions au métier** : unités, cadence, fuseau horaire, signification des absences,
+- [x] **Registre des questions au métier** (`docs/QUESTIONS_METIER.md`, Q01 à Q09) : unités, cadence, fuseau horaire, signification des absences,
       3 avertissements des contrats (badge / plusieurs noms, doublons `telemetry`, production > capacité)
-- [ ] **Bilan de réception** : attendu vs reçu, fichiers / colonnes manquants ou inattendus, décision go / no-go
+- [x] **Bilan de réception** : attendu vs reçu, fichiers / colonnes manquants ou inattendus, décision go / no-go
+
+> **Résultat phase 1 (27/11)** : **GO SILVER AVEC RÉSERVES** — `IA_Silver.ipynb` (partie 1),
+> rapport `artifacts/silver/2026-11-27/reception_164147.md`. Constats majeurs : vides stockés `'nan'` en Bronze,
+> 1 340 conflits `telemetry` (aucune copie stricte), saturations de capteur probables, production > capacité
+> uniforme (27 %), hash Bronze calculé avec `NaN`.
 
 ## Phase 2 — Dictionnaire Silver
 

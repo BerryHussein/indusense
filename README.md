@@ -22,13 +22,20 @@ indusense/
 │   │       ├── releves_incidents_HHMMSS.md
 │   │       ├── telemetry_HHMMSS.md
 │   │       └── machine_HHMMSS.md
-│   └── contracts/<AAAA-MM-JJ>/    # rapports de contrôle des contrats
+│   ├── contracts/<AAAA-MM-JJ>/    # rapports de contrôle des contrats
+│   ├── bronze/<AAAA-MM-JJ>/       # rapports d'ingestion Bronze
+│   └── silver/<AAAA-MM-JJ>/       # rapports Silver (réception…) + figures_HHMMSS/
 ├── src/indusense/                 # package Python du projet
-│   └── contracts.py               # validateur des data contracts
-├── tests/test_contracts.py        # tests du validateur (pytest)
-├── docs/PLAN_MEDALLION.md         # plan de l'exercice Bronze / Silver / Gold
+│   ├── contracts.py               # validateur des data contracts
+│   ├── db.py                      # connexion PostgreSQL, schémas
+│   ├── bronze.py                  # ingestion Bronze
+│   └── reception.py               # Silver phase 1 : réception du Bronze
+├── tests/                         # tests pytest (contrats, bronze, réception)
+├── docs/                          # plans, méthodologies, registres de choix, questions au métier
 ├── IA_Ident_files.ipynb           # notebook d'identification des fichiers
 ├── IA_Contracts.ipynb             # notebook de contrôle des data contracts
+├── IA_Bronze.ipynb                # notebook d'ingestion Bronze
+├── IA_Silver.ipynb                # notebook Silver (phase 1 : réception)
 ├── pyproject.toml / uv.lock       # dépendances (gérées avec uv)
 └── README.md
 ```
@@ -115,6 +122,16 @@ Résultat : une table par table source dans le schéma `bronze` (`releves_incide
 `maintenance`), avec pour chaque colonne source une colonne `<col>_type`, une colonne `hash` (SHA-256 de la ligne),
 des colonnes de traçabilité `_*`, les données opérateur pseudonymisées (sha256 + sel), le journal
 `bronze._ingestion_log` et un rapport dans `artifacts/bronze/<AAAA-MM-JJ>/rapport_HHMMSS.md`.
+
+## Étape 5 quater — Silver (en cours)
+
+Plan : [docs/PLAN_SILVER.md](docs/PLAN_SILVER.md) — choix : [docs/CHOIX_SILVER.md](docs/CHOIX_SILVER.md) —
+questions au métier : [docs/QUESTIONS_METIER.md](docs/QUESTIONS_METIER.md).
+
+Phase 1 (réception du Bronze, lecture seule) : base démarrée et Bronze chargé, puis `IA_Silver.ipynb` → **Run All**.
+Produit le manifeste de lot, le portrait du Bronze (absences, complétude, formats, copies / conflits, saturations,
+production vs capacité), le registre des questions et le bilan de réception dans
+`artifacts/silver/<AAAA-MM-JJ>/reception_HHMMSS.md` (+ graphiques `figures_HHMMSS/`).
 
 ## Étape 6 — Versionner avec Git
 
