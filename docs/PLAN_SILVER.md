@@ -21,8 +21,7 @@ Qu'avons-nous changé ? Que faut-il demander au métier ? Peut-on repartir de la
 ## Phase 0 — Cadrage
 
 - [x] Branche `feature/silver` (créée depuis `feature/bronze`)
-- [ ] Dépendances : `matplotlib`, `seaborn`, `scipy`, `scikit-learn` (LOF)
-      — ⚠️ vérifier la disponibilité de `scikit-learn` pour Python 3.15, sinon proposer une alternative
+- [x] Dépendances : `matplotlib` 3.11, `seaborn` 0.13, `scipy` 1.18, `scikit-learn` 1.9 (LOF) — testées sous Python 3.15
 - [ ] Organisation des fichiers, séparée du Bronze :
 
 | Rôle | Fichier |
