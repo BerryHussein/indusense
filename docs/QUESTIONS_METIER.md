@@ -11,7 +11,7 @@ Mettre à jour **Statut** (ouverte / répondue / décidée), **Réponse** et **D
 
 | Id | Sujet | Interlocuteur | Statut |
 |----|-------|---------------|--------|
-| Q01 | Vides des sources stockés `'nan'` en Bronze | Formateur / équipe data | ouverte |
+| Q01 | Vides des sources stockés `'nan'` en Bronze | Formateur / équipe data | décidée |
 | Q02 | Mesures de télémétrie absentes (≈ 0,7 % par mesure) | Maintenance / production | ouverte |
 | Q03 | 1 340 conflits `(machine_id, timestamp)` en télémétrie | Production / équipe capteurs | ouverte |
 | Q04 | Valeurs extrêmes répétées (saturation de capteur ?) | Équipe capteurs / maintenance | ouverte |
@@ -19,7 +19,7 @@ Mettre à jour **Statut** (ouverte / répondue / décidée), **Réponse** et **D
 | Q06 | Badge opérateur porté par plusieurs noms | RH / chef d'atelier | ouverte |
 | Q07 | Fuseau horaire des dates | Équipe SI | ouverte |
 | Q08 | Unités, agrégation et cadence de la télémétrie | Équipe capteurs | ouverte |
-| Q09 | Règle de `hash` du Bronze (NaN au lieu de null) | Formateur / équipe data | ouverte |
+| Q09 | Règle de `hash` du Bronze (NaN au lieu de null) | Formateur / équipe data | décidée |
 
 ## Détail
 
@@ -32,7 +32,7 @@ Mettre à jour **Statut** (ouverte / répondue / décidée), **Réponse** et **D
 - **Question** : confirmer qu'un champ vide signifie « valeur non disponible » et non `0` ; corriger le Bronze ?
 - **Sans réponse** : `'nan'` est lu comme une absence (`was_missing = true`), jamais comme `0`.
 - **Réponse** : —
-- **Décision** : —
+- **Décision** : 27/11 — **Bronze laissé en l'état** (choix de l'utilisateur). Le Silver lit `'nan'` comme une absence ; écart documenté.
 
 ### Q02 — Mesures de télémétrie absentes
 
@@ -109,4 +109,4 @@ Mettre à jour **Statut** (ouverte / répondue / décidée), **Réponse** et **D
 - **Question** : corriger le Bronze (vide → `NULL`, hash avec `null`) et recharger, ou documenter la règle réelle ?
 - **Sans réponse** : hash utilisé tel quel ; écart documenté.
 - **Réponse** : —
-- **Décision** : —
+- **Décision** : 27/11 — **Bronze laissé en l'état** (choix de l'utilisateur). Hash utilisé tel quel ; la règle réelle (NaN pour une absence) est documentée.

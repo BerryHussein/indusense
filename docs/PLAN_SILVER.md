@@ -53,10 +53,13 @@ Les 4 artefacts demandés par le guide avant de commencer :
 
 ## Phase 2 — Dictionnaire Silver
 
-- [ ] Construit à partir des data contracts (`contracts/*.yaml`) : sens, type cible, unité (°C, bar, V, tr/min, pièces),
+- [x] Construit à partir des data contracts (`contracts/*.yaml`) : sens, type cible, unité (°C, bar, V, tr/min, pièces),
       textes d'absence, valeurs acceptables
-- [ ] Clé métier de chaque table (ex. `telemetry` : `(machine_id, timestamp)`)
-- [ ] Questions ouvertes datées ; aucune règle inconnue remplacée par une supposition silencieuse
+- [x] Clé métier de chaque table (ex. `telemetry` : `(machine_id, timestamp)`)
+- [x] Questions ouvertes datées ; aucune règle inconnue remplacée par une supposition silencieuse
+
+> **Résultat phase 2 (27/11)** : `dictionary/silver.yaml` v1.0.0 (41 colonnes, 4 tables, 5 colonnes exclues
+> avec motif), documentation générée `docs/DICTIONNAIRE_SILVER.md`, 48 / 48 contrôles de cohérence OK.
 
 ## Phase 3 — Les 6 gestes, une preuve pour chacun
 

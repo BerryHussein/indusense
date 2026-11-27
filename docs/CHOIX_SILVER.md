@@ -25,6 +25,17 @@ Colonne **Avis** à remplir : ✅ d'accord, ❌ à changer, ❓ à discuter.
 | 13 | Réception | Questions au métier générées à partir des constats chiffrés + registre suivi `docs/QUESTIONS_METIER.md` | Ajouté | |
 | 14 | Réception | Décision automatique GO / LOT À ÉTUDIER (volumes, colonnes, source inchangée, règles `error`) | Interprété | |
 | 15 | Réception | Constats sur le Bronze (`'nan'`, hash NaN) consignés en questions, **sans corriger le Bronze** | Interprété | |
+| 16 | Dictionnaire | Dictionnaire en YAML (`dictionary/silver.yaml`), appliqué par le code, doc Markdown générée | Ajouté | |
+| 17 | Dictionnaire | Contraintes de valeurs non recopiées : relues dans les data contracts | Interprété | |
+| 18 | Dictionnaire | Renommages : `machine_id` → `machine_code`, `timestamp` → `measured_at` | Guide | |
+| 19 | Dictionnaire | `date` + `time` des incidents réunies en `occurred_at` (TIMESTAMP) | Interprété | |
+| 20 | Dictionnaire | Colonnes opérateur renommées `operator_pseudo` / `badge_pseudo` | Interprété | |
+| 21 | Dictionnaire | Colonnes jamais alimentées (`is_active`, `created_at`, `updated_at`) non reprises, avec motif | Interprété | |
+| 22 | Dictionnaire | Types : mesures `DOUBLE PRECISION`, durée `NUMERIC(5,2)`, sévérité `SMALLINT` | Technique | |
+| 23 | Dictionnaire | Heures locales sans fuseau (`TIMESTAMP`) sauf maintenance (`TIMESTAMPTZ`, source en +00) | Interprété | |
+| 24 | Dictionnaire | Colonnes communes : lien Bronze, lot, exécution Silver, drapeaux qualité, colonnes absentes | Interprété | |
+| 25 | Dictionnaire | 12 contrôles de cohérence automatiques par table (48 au total) | Ajouté | |
+| 26 | Dictionnaire | Clé `telemetry (machine_code, measured_at)` conservée mais marquée « à confirmer » (Q03) | Guide | |
 
 ## 1. Bibliothèques (phase 0)
 
@@ -116,3 +127,69 @@ très récente — c'était le principal risque.
   consignés (Q01, Q09) mais le Bronze n'est pas corrigé.
 - **Justification** : le Bronze est livré et poussé ; le corriger est une décision de l'utilisateur. Le Silver sait
   lire les deux formes.
+
+## 3. Dictionnaire Silver (phase 2)
+
+Fichiers : `dictionary/silver.yaml` (source, version 1.0.0), `docs/DICTIONNAIRE_SILVER.md` (généré),
+`src/indusense/dictionary.py`, `IA_Silver.ipynb` (phase 2), `tests/test_dictionary.py`.
+
+### #16 — Un dictionnaire exécutable
+- **Décision** : le dictionnaire est un fichier YAML versionné que la phase 3 appliquera (conversions, renommages) ;
+  la documentation Markdown en est générée.
+- **Justification** : le guide demande un « dictionnaire silver avec nom, type, unité, formule de conversion, version
+  de la règle et colonne source ». Un dictionnaire que le code lit ne peut pas diverger de ce que fait le code.
+- **Emplacement** : `dictionary/` et non `contracts/` (le validateur prendrait le fichier pour un contrat).
+
+### #17 — Pas de recopie des contraintes
+- **Décision** : obligatoire, motif, liste de valeurs, bornes, références restent dans `contracts/*.yaml` ;
+  la documentation les relit.
+- **Justification** : une seule source de vérité par règle (même raisonnement que le choix #4, pas de pandera).
+
+### #18 — Renommages
+- **Décision** : `machine_id` → `machine_code` (télémétrie, incidents) pour la jointure avec `machine` ;
+  `timestamp` → `measured_at` (`timestamp` est un mot réservé SQL et ne dit pas de quel instant il s'agit).
+- **Justification** : geste 2 du guide — « donner les mêmes repères à tout le monde », distinguer instant de mesure
+  et instant d'ingestion.
+
+### #19 — Instant de l'incident
+- **Décision** : `date` + `time` → `occurred_at` (TIMESTAMP).
+- **Justification** : un seul instant comparable à `measured_at` et `maintenance_at` ; les valeurs d'origine restent
+  accessibles par le lien Bronze (`_bronze_hash`).
+
+### #20 — Noms des colonnes pseudonymisées
+- **Décision** : `operator_name` → `operator_pseudo`, `operator_badge` → `badge_pseudo` ; conversion `pseudonym`
+  (recopie du pseudonyme Bronze), contrôle automatique que toute colonne `pii` du contrat reste pseudonymisée.
+- **Justification** : le nom d'origine laisse croire à une valeur en clair.
+
+### #21 — Colonnes non reprises
+- **Décision** : `machine.is_active`, `created_at`, `updated_at` (et `maintenance.created_at`, `updated_at`) ne sont
+  pas reprises en Silver ; motif écrit dans le dictionnaire.
+- **Justification** : jamais alimentées par le script (défauts SQL non appliqués car le script n'est pas exécuté) :
+  elles ne portent aucune information. Le contrôle « chaque colonne Bronze est reprise ou exclue avec motif » garantit
+  qu'aucune colonne n'est oubliée.
+
+### #22 — Types PostgreSQL
+- **Décision** : mesures `DOUBLE PRECISION` (3 décimales, calculs statistiques), `duration_hours` `NUMERIC(5,2)`
+  (comme la source), `severity` `SMALLINT`, codes `TEXT`, pseudonymes `CHAR(64)`.
+
+### #23 — Fuseaux horaires
+- **Décision** : `measured_at` et `occurred_at` en `TIMESTAMP` (heure locale, sans fuseau) ; `maintenance_at` en
+  `TIMESTAMPTZ` (la source porte `+00`).
+- **Justification** : ne pas déclarer UTC sans le savoir (guide, geste 2) → Q07.
+- **Limite** : rapprochement maintenance / télémétrie possiblement décalé de 1 à 2 h tant que Q07 est ouverte.
+
+### #24 — Colonnes communes
+- **Décision** : `_bronze_hash`, `_source_line`, `_batch_id` (lien Bronze), `_silver_run_id`, `_quality_flags`
+  (`TEXT[]`), `_missing` (`TEXT[]`, colonnes absentes à la source).
+- **Justification** : le guide demande une référence à la ligne source et un indicateur `was_missing` ; un tableau
+  évite une colonne `was_missing` par mesure.
+
+### #25 — Contrôles de cohérence du dictionnaire
+- **Décision** : 12 contrôles par table (colonnes reprises ou exclues, sources existantes dans le Bronze et le contrat,
+  conversion connue, format des dates, type, nom réservé, clé, données personnelles, questions existantes).
+- **Résultat du 27/11** : 48 / 48 OK.
+
+### #26 — Clé de la télémétrie
+- **Décision** : `(machine_code, measured_at)` déclarée, statut « à confirmer ».
+- **Justification** : le guide demande de ne pas dédupliquer sans validation de la clé ; les 1 340 conflits seront
+  mis en quarantaine en phase 3 tant que Q03 est ouverte.

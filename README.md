@@ -29,8 +29,10 @@ indusense/
 │   ├── contracts.py               # validateur des data contracts
 │   ├── db.py                      # connexion PostgreSQL, schémas
 │   ├── bronze.py                  # ingestion Bronze
-│   └── reception.py               # Silver phase 1 : réception du Bronze
+│   ├── reception.py               # Silver phase 1 : réception du Bronze
+│   └── dictionary.py              # Silver phase 2 : dictionnaire
 ├── tests/                         # tests pytest (contrats, bronze, réception)
+├── dictionary/silver.yaml         # dictionnaire Silver (règles de transformation)
 ├── docs/                          # plans, méthodologies, registres de choix, questions au métier
 ├── IA_Ident_files.ipynb           # notebook d'identification des fichiers
 ├── IA_Contracts.ipynb             # notebook de contrôle des data contracts
@@ -132,6 +134,10 @@ Phase 1 (réception du Bronze, lecture seule) : base démarrée et Bronze charg�
 Produit le manifeste de lot, le portrait du Bronze (absences, complétude, formats, copies / conflits, saturations,
 production vs capacité), le registre des questions et le bilan de réception dans
 `artifacts/silver/<AAAA-MM-JJ>/reception_HHMMSS.md` (+ graphiques `figures_HHMMSS/`).
+
+Phase 2 (dictionnaire Silver) : règles de transformation dans `dictionary/silver.yaml` (nom, source, conversion,
+type, unité, clé, questions) ; contrôles de cohérence et documentation générée
+[docs/DICTIONNAIRE_SILVER.md](docs/DICTIONNAIRE_SILVER.md) — même notebook, section phase 2.
 
 ## Étape 6 — Versionner avec Git
 
