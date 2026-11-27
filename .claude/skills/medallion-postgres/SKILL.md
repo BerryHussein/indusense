@@ -58,22 +58,12 @@ Consignes générales d'origine :
 
 ## Étape 3 — Silver
 
-Écrire les transformations en SQL (`CREATE TABLE silver.x AS SELECT ...` ou `INSERT ... SELECT`) dans
-`sql/silver/*.sql`, exécutées depuis le notebook / module.
-
-- Les règles viennent des contrats : `type` + `config.inputFormat` → cast SQL, `required` → `NOT NULL`,
-  `primaryKey`/`unique` → contrainte, `enum`/`minimum`/`maximum`/`pattern` → `CHECK` ou filtre de rejet,
-  `references` → clé étrangère. Règle `error` en défaut → ligne dans `silver._rejects` (motif = règle) ;
-  règle `warning` → ligne conservée, anomalie comptée dans le rapport. Ne pas dupliquer les règles à la main
-  si on peut les lire depuis le YAML (`indusense.contracts.load_contracts`).
-- Typage (formats Python → PostgreSQL) : `to_date(col,'DD/MM/YYYY')`, `to_timestamp(col,'DD/MM/YYYY HH24:MI')`,
-  `numeric`, `integer`, `0/1 → boolean`.
-- Nettoyage : `trim`, `NULLIF(col,'')`, harmonisation des libellés.
-- Dédoublonnage (`DISTINCT ON` / `ROW_NUMBER()`), notamment `telemetry` sur `(machine_id, timestamp)`.
-- Clés primaires et étrangères vers `silver.machine(machine_code)` ; `maintenance.related_incident_id` → `incident_id`.
-- Règles métier (plages de sévérité, mesures plausibles, `pieces_produced` ≤ `max_hourly_capacity_pieces`).
-- Toute ligne non conforme va dans `silver._rejects(source_table, raw_row JSONB, reason TEXT, batch_id, rejected_at)`
-  au lieu d'être silencieusement supprimée.
+**Déjà réalisé** — pour le refaire de bout en bout, utiliser le skill `ingestion-silver`. Suivre
+`docs/METHODO_SILVER.md` (référence, prioritaire), `docs/PLAN_SILVER.md`, notebook `IA_Silver.ipynb`, modules
+`reception.py`, `dictionary.py`, `silver.py`, `visuals.py`, dictionnaire `dictionary/silver.yaml`.
+Principes : le Bronze n'est jamais modifié ; chaque ligne a un statut exclusif (retenue / copie / conflit /
+quarantaine) ; les valeurs atypiques sont signalées, jamais supprimées ; aucune imputation ; aucune règle métier
+inventée (questions dans `docs/QUESTIONS_METIER.md`).
 
 ## Étape 4 — Gold
 

@@ -39,7 +39,7 @@ indusense/
 ├── IA_Ident_files.ipynb           # notebook d'identification des fichiers
 ├── IA_Contracts.ipynb             # notebook de contrôle des data contracts
 ├── IA_Bronze.ipynb                # notebook d'ingestion Bronze
-├── IA_Silver.ipynb                # notebook Silver (phase 1 : réception)
+├── IA_Silver.ipynb                # notebook Silver (réception, dictionnaire, 6 gestes, graphiques)
 ├── pyproject.toml / uv.lock       # dépendances (gérées avec uv)
 └── README.md
 ```
@@ -127,9 +127,9 @@ Résultat : une table par table source dans le schéma `bronze` (`releves_incide
 des colonnes de traçabilité `_*`, les données opérateur pseudonymisées (sha256 + sel), le journal
 `bronze._ingestion_log` et un rapport dans `artifacts/bronze/<AAAA-MM-JJ>/rapport_HHMMSS.md`.
 
-## Étape 5 quater — Silver (en cours)
+## Étape 5 quater — Silver
 
-Plan : [docs/PLAN_SILVER.md](docs/PLAN_SILVER.md) — choix : [docs/CHOIX_SILVER.md](docs/CHOIX_SILVER.md) —
+Méthodologie : [docs/METHODO_SILVER.md](docs/METHODO_SILVER.md) — plan : [docs/PLAN_SILVER.md](docs/PLAN_SILVER.md) — choix : [docs/CHOIX_SILVER.md](docs/CHOIX_SILVER.md) —
 questions au métier : [docs/QUESTIONS_METIER.md](docs/QUESTIONS_METIER.md).
 
 Phase 1 (réception du Bronze, lecture seule) : base démarrée et Bronze chargé, puis `IA_Silver.ipynb` → **Run All**.

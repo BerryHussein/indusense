@@ -61,7 +61,8 @@ Mettre à jour **Statut** (ouverte / répondue / décidée), **Réponse** et **D
 - **Sans réponse** : groupes entiers placés dans `silver._conflicts` (pas de « dernière ligne » arbitraire) —
   appliqué le 27/11 : 2 686 lignes.
 - **Réponse** : —
-- **Décision** : —
+- **Décision** : 27/11 — **statu quo** (choix de l'utilisateur) : les groupes restent dans `silver._conflicts`,
+  la proposition (une ligne par groupe ou moyenne) n'est pas appliquée ; question toujours ouverte côté métier.
 
 ### Q04 — Valeurs extrêmes répétées
 

@@ -70,26 +70,18 @@ Méthodologie détaillée : [METHODO_BRONZE.md](METHODO_BRONZE.md) — notebook 
 - [x] Contrôles : volumétrie = fiches d'identité, `hash` renseigné / unique, aucune valeur opérateur en clair
 - [x] Rapport `artifacts/bronze/<AAAA-MM-JJ>/rapport_HHMMSS.md`
 
-## Étape 3 — Silver (nettoyé et typé)
+## Étape 3 — Silver (nettoyé et typé) — ✅ réalisée le 27/11
 
-> **Plan détaillé : [`PLAN_SILVER.md`](PLAN_SILVER.md)** (27/11, d'après le guide du formateur) — il remplace les
-> points ci-dessous : `silver._rejects` devient `_quarantine` / `_copies` / `_conflicts` / `_anomalies`,
-> les doublons ne sont plus supprimés mais tracés, et la détection des valeurs atypiques (MAD, IQR, LOF) et les
-> graphiques sont ajoutés.
+Plan détaillé : [`PLAN_SILVER.md`](PLAN_SILVER.md) (d'après le guide du formateur) ; méthodologie :
+[`METHODO_SILVER.md`](METHODO_SILVER.md) ; skill `ingestion-silver`.
 
-- [ ] Typage et contrôles **dérivés des data contracts** (`type`, `required`, `pattern`, `enum`, bornes,
-      `references`, règles de qualité) : une ligne qui viole une règle `error` part dans `silver._rejects`
-      avec le nom de la règle comme motif ; une règle `warning` est tracée dans le rapport sans rejet
-- [ ] Typage : dates `JJ/MM/AAAA` → `date`, `JJ/MM/AAAA HH:MM` → `timestamp`,
-      FLOAT → `numeric`, 0/1 → `boolean`, INTEGER → `integer`
-- [ ] Nettoyage : `trim`, chaînes vides → `NULL`, harmonisation des libellés
-- [ ] Dédoublonnage (ex. : `telemetry` contient des lignes en double pour un même `machine_id` + `timestamp`)
-- [ ] Contrôles qualité :
-  - clés primaires (`incident_id`, `machine_code`, `maintenance_id`, `(machine_id, timestamp)`)
-  - clés étrangères : `incident.machine_id`, `telemetry.machine_id`, `maintenance.machine_code` → `machine.machine_code`
-  - `maintenance.related_incident_id` → `incident.incident_id`
-  - règles métier : sévérité dans une plage, valeurs de mesure plausibles, `pieces_produced` ≤ capacité horaire
-- [ ] Lignes rejetées → `silver._rejects` (table source, ligne brute, motif)
+- [x] Réception du Bronze : manifeste, portrait, questions au métier, bilan (`reception.py`)
+- [x] Dictionnaire Silver `dictionary/silver.yaml` (typage, renommages, clés), contrôlé contre Bronze et contrats
+- [x] Les 6 gestes : conversion, harmonisation, copies / conflits, qualification (contrats + valeurs atypiques
+      saturation / MAD / IQR / LOF), manquants sans imputation, rapprochement (`silver.py`)
+- [x] Tables `silver.*` + registres `_conflicts`, `_copies`, `_quarantine`, `_anomalies`, `_conversion_failures`,
+      `_transformations`, `_run_log` (remplacent l'ancien `silver._rejects` : rien n'est supprimé sans motif)
+- [x] Graphiques (`visuals.py`) ; notebook `IA_Silver.ipynb` ; questions ouvertes `QUESTIONS_METIER.md`
 
 ## Étape 4 — Gold (métier)
 

@@ -118,12 +118,15 @@ Résultat : une **liste de candidats** (drapeaux + scores), jamais une suppressi
 | `_run_log` | Exécutions (lot, version du contrat et du traitement, volumes) ✅ |
 | `_conversion_failures` | Échecs de conversion (valeur d'origine, motif) ✅ — ajoutée |
 
+> **Résultat phase 5** : tables et registres créés et alimentés en phase 3 (`silver_170332.md`) ; Q03 laissée en
+> l'état (27/11) : les conflits restent dans `silver._conflicts`.
+
 ## Phase 6 — Documentation et sauvegarde
 
-- [ ] `docs/METHODO_SILVER.md`, `docs/CHOIX_SILVER.md`, rapport qualité (réponses aux 5 questions)
-- [ ] Tests `tests/test_silver.py`
-- [ ] Journal de bord + commit sur `feature/silver` (push avec accord)
-- [ ] Skill `ingestion-silver` (comme pour le Bronze)
+- [x] `docs/METHODO_SILVER.md` (réponses aux 5 questions), `docs/CHOIX_SILVER.md` (48 choix), rapports qualité
+- [x] Tests `tests/test_reception.py`, `test_dictionary.py`, `test_silver.py`, `test_visuals.py` (27 au total avec Bronze)
+- [x] Journal de bord + commit sur `feature/silver` (push avec accord)
+- [x] Skill `ingestion-silver` (`.claude/skills/ingestion-silver/SKILL.md`)
 
 ## Décisions — propositions par défaut (à valider)
 

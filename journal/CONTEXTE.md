@@ -11,7 +11,7 @@ référentiel machines/maintenance).
    dans `artifacts/ingestion/identities/<AAAA-MM-JJ>/<nom>_HHMMSS.md`.
 2. **Data contracts** (26/11) : `contracts/*.yaml` définissent ce que chaque source doit contenir ;
    `IA_Contracts.ipynb` / `src/indusense/contracts.py` les contrôlent.
-3. **Médaillon** (en cours) : PostgreSQL sous Docker, couches `bronze` → `silver` → `gold`.
+3. **Médaillon** (en cours) : PostgreSQL sous Docker, couches `bronze` ✅ → `silver` ✅ → `gold`.
 
 ## État actuel
 
@@ -22,8 +22,13 @@ référentiel machines/maintenance).
 - **Bronze terminé** : `IA_Bronze.ipynb` + `src/indusense/bronze.py`, méthodologie `docs/METHODO_BRONZE.md`.
   Tables `bronze.releves_incidents` (1 245), `bronze.telemetry` (135 626), `bronze.machine` (15),
   `bronze.maintenance` (115), journal `bronze._ingestion_log`, rapport `artifacts/bronze/`.
-- Tests : 7 OK (`uv run pytest`).
-- Git : travail commité sur la branche `feature/bronze` (pas encore poussée / fusionnée).
+- **Silver terminé** (27/11) : `IA_Silver.ipynb` (réception, dictionnaire, 6 gestes, graphiques), modules
+  `reception.py`, `dictionary.py`, `silver.py`, `visuals.py`, dictionnaire `dictionary/silver.yaml`, méthodologie
+  `docs/METHODO_SILVER.md`, choix `docs/CHOIX_SILVER.md` (48), questions `docs/QUESTIONS_METIER.md` (Q01–Q11).
+  Tables `silver.telemetry` (132 940), `silver.releves_incidents` (1 245), `silver.machine` (15),
+  `silver.maintenance` (115) + registres `silver._*` ; 2 686 lignes en conflit (Q03), 7 260 heures atypiques signalées.
+- Tests : 27 OK (`uv run pytest`).
+- Git : `feature/bronze` poussée ; `feature/silver` (créée depuis `feature/bronze`) commitée, non poussée.
 
 ## Règles et décisions en vigueur
 
@@ -41,11 +46,16 @@ référentiel machines/maintenance).
   - Bronze = brut, aucun filtrage ; rechargement complet rejouable.
 - Aucun secret dans le code, les notebooks ni le journal (identifiants et sel lus dans `../tools/dock.env`).
 - Décision du 26/11 : **ne rien corriger pour l'instant** dans les contrats ni dans la fiche d'identité.
+- Silver (27/11) : Bronze laissé en l'état malgré `'nan'` / hash NaN (Q01, Q09) ; conflits Q03 en statu quo ;
+  statuts exclusifs retenue / copie / conflit / quarantaine ; valeurs atypiques = drapeaux (saturation, MAD 3,5,
+  IQR 1,5, LOF 20 / 1,5, par machine) ; aucune imputation ; règles dans `dictionary/silver.yaml` + contrats.
+- Le guide du formateur pour le Silver est `../14_bronze_vers_silver_guide_stagiaires-didactique.md`.
 
 ## Environnement
 
 - Windows, VS Code, projet uv, Python 3.15. Kernel : `.venv\Scripts\python.exe`.
-- Dépendances : pandas, sqlglot, pyyaml, sqlalchemy, psycopg[binary], python-dotenv (+ ipykernel, pytest en dev).
+- Dépendances : pandas, sqlglot, pyyaml, sqlalchemy, psycopg[binary], python-dotenv, matplotlib, seaborn, scipy,
+  scikit-learn (+ ipykernel, pytest en dev).
 - Docker Desktop ; infra de la formation dans `C:\hber\6 - Formation\IA\TP\tools` (`docker-compose.yml`, `dock.env`) :
   `docker compose --env-file dock.env up -d db admin`.
 - PostgreSQL : `127.0.0.1:5434`, base `indusense_db`, utilisateur `indusense_user`.
@@ -61,17 +71,20 @@ référentiel machines/maintenance).
 - Docker « cannot connect to the Docker API » → lancer Docker Desktop.
 - Variables du compose non lues → le fichier s'appelle `dock.env` : `--env-file dock.env`.
 - Port 5432 occupé par un PostgreSQL local → base exposée sur 5434.
+- `datas/` disparu après un changement de branche (fichiers retirés de Git) → restaurer avec `git show <commit>:datas/…`
+  puis rétablir les fins de ligne CRLF (comparer le SHA-256 avec `bronze._ingestion_log`).
+- Heredoc Bash contenant des apostrophes qui échoue → écrire le script dans un fichier puis l'exécuter.
 
 ## Prochaines étapes
 
-- Pousser `feature/bronze` et ouvrir une Pull Request vers `main` (avec accord).
-- Valider avec le formateur les choix Bronze (`<col>_type`, périmètre du `hash`).
-- Décider des sévérités des warnings des contrats ; corriger le bug de la fiche (`maintenance_at` max).
-- Étape Silver : typage et contrôles dérivés des data contracts, `silver._rejects`.
-- Étape Gold : indicateurs métier à définir.
+- Pousser `feature/silver` et ouvrir des Pull Requests vers `main` (avec accord).
+- Relire `docs/CHOIX_BRONZE.md` et `docs/CHOIX_SILVER.md` (colonne Avis) ; valider avec le formateur.
+- Obtenir les réponses aux questions ouvertes (Q02–Q08, Q10, Q11), notamment Q03 (conflits) et Q05 (capacité).
+- Corriger le bug de la fiche d'identité (`maintenance_at` max) quand l'utilisateur le décidera.
+- Étape Gold : indicateurs métier à définir (fenêtres de mesures avant incident, labels de panne).
 
 ## Index du journal
 
 - [2026-11-20](2026-11-20.md) — création du notebook d'identification (CSV + SQL), README, Git, journal de bord, skill d'automatisation.
 - [2026-11-26](2026-11-26.md) — plan médaillon, data contracts, Docker/PostgreSQL, ingestion Bronze (méthodologie, notebook, anonymisation, hash).
-- [2026-11-27](2026-11-27.md) — choix Bronze, retrait des données personnelles, plan Silver, phase 1 (réception du Bronze).
+- [2026-11-27](2026-11-27.md) — choix Bronze, retrait des données personnelles, Silver complet (plan, réception, dictionnaire, 6 gestes, graphiques, méthodologie, skill ingestion-silver).
