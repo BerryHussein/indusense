@@ -90,11 +90,17 @@ Les versions réellement obtenues sont consignées (`uv.lock`, rapport de phase 
 
 ## Phase 0 — Cadrage
 
-- [ ] Branche `feature/gold` (depuis `feature/silver`)
-- [ ] Installation `pyarrow` et `dvc` ; vérifications : `uv pip check`, versions de pandas / pyarrow / dvc, `dvc version`
-- [ ] **Atelier du document 18** dans `../atelier_dvc_gold` (hors du projet) : v1 (3 lignes), v2 (4 lignes), retour
+- [x] Branche `feature/gold` (depuis `feature/silver`)
+- [x] Installation `pyarrow` et `dvc` ; vérifications : `uv pip check`, versions de pandas / pyarrow / dvc, `dvc version`
+- [x] **Atelier du document 18** dans `../atelier_dvc_gold` (hors du projet) : v1 (3 lignes), v2 (4 lignes), retour
       à v1 puis à v2 avec `git switch` + `dvc checkout`, test de `dvc pull` depuis la réserve
-- [ ] `dvc init` dans indusense, réserve locale `../dvc_gold_store` (`dvc remote add --local -d`)
+- [x] `dvc init` dans indusense, réserve locale `../dvc_gold_store` (`dvc remote add --local -d`)
+
+> **Résultat phase 0 (30/11)** — rapport `artifacts/gold/2026-11-30/phase0_cadrage.md` :
+> Python 3.15.2, pandas 3.1.1, **pyarrow 26.0.1**, **dvc 3.67.1** — `uv pip check` OK, `dvc version` OK : DVC
+> fonctionne sous Python 3.15 (plan de secours Python 3.13 inutile). Atelier réussi : v1 = 3 lignes, v2 = 4 lignes,
+> retour par `dvc checkout` (cache) et par `dvc pull` (réserve, cache et fichier supprimés). DVC initialisé dans
+> indusense ; chemin de la réserve dans `.dvc/config.local` (ignoré par Git). 29 tests OK.
 
 ## Phase 1 — Réception du Silver
 
