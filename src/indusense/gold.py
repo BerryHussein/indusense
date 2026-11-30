@@ -618,3 +618,189 @@ def run(engine: Engine, project_root: Path = PROJECT_ROOT) -> tuple[dict, Path]:
                             "G03_lien_source_ecarte.png"),
     ]
     return r, write_report(r, begin, datetime.now(), project_root)
+
+
+
+# =============================================================================================
+# Phase 2 — Définir la cible (table des labels, une ligne par jour et par machine)
+# =============================================================================================
+
+# Colonnes d'explication du label : jamais des variables d'entrée (elles regardent le futur). Exclues des features
+# en phase 3 et marquées dans le dictionnaire Gold.
+LEAKAGE_COLUMNS = ["next_stop_incident_id", "next_stop_at", "hours_to_next_stop"]
+
+
+def target_table(telemetry: pd.DataFrame, stops: pd.DataFrame, cutoff: pd.Timestamp,
+                 horizon_days: int = HORIZON_DAYS) -> pd.DataFrame:
+    """Une ligne par (machine, jour) : t = fin du jour (00:00 UTC du lendemain), label = au moins un arrêt non
+    planifié de la machine dans ]t ; t + horizon]. Label inconnu (NA) si t + horizon > limite de maturité, avec motif.
+    Le prochain arrêt de la fenêtre (identifiant, instant, délai) est gardé pour l'évaluation par arrêt."""
+    out = label_preview(mature_days(telemetry, cutoff, horizon_days), stops, horizon_days)
+    h = pd.Timedelta(days=horizon_days)
+    out["label_status"] = np.where(out["mature"], "mûr", "non mûr")
+    out["exclusion_reason"] = np.where(out["mature"], "",
+                                       f"label non mûr : t + {horizon_days} j > {cutoff:%d/%m/%Y %H:%M}")
+    nxt = pd.merge_asof(out.sort_values("predicted_at").reset_index(),
+                        stops[["machine_code", "stop_at", "incident_id"]].sort_values("stop_at"),
+                        left_on="predicted_at", right_on="stop_at", by="machine_code", direction="forward",
+                        allow_exact_matches=False).set_index("index").sort_index()
+    in_window = nxt["stop_at"].notna() & (nxt["stop_at"] <= nxt["predicted_at"] + h) & out["mature"]
+    out["next_stop_incident_id"] = nxt["incident_id"].where(in_window)
+    out["next_stop_at"] = nxt["stop_at"].where(in_window)
+    out["hours_to_next_stop"] = ((nxt["stop_at"] - nxt["predicted_at"]).dt.total_seconds() / 3600).where(in_window) \
+        .round(1)
+    out["label"] = out["label"].astype("Int8")
+    out["day"] = out["day"].dt.date
+    cols = ["machine_code", "day", "predicted_at", "label", "label_status", "exclusion_reason", *LEAKAGE_COLUMNS]
+    return out[cols].sort_values(["predicted_at", "machine_code"]).reset_index(drop=True)
+
+
+def target_checks(t: pd.DataFrame, stops: pd.DataFrame, cutoff: pd.Timestamp,
+                  horizon_days: int = HORIZON_DAYS) -> pd.DataFrame:
+    mature = t[t["label_status"] == "mûr"]
+    covered = set(mature["next_stop_incident_id"].dropna())
+    stops_in = stops[stops["stop_at"] <= cutoff]
+    rows = [
+        ("Clé (machine, jour) unique", not t.duplicated(["machine_code", "day"]).any(),
+         f"{len(t)} lignes"),
+        ("Label 0 / 1 sur les lignes mûres, inconnu (NA) sur les autres",
+         bool(mature["label"].isin([0, 1]).all()) and bool(t.loc[t["label_status"] != "mûr", "label"].isna().all()),
+         f"{len(mature)} mûres, {len(t) - len(mature)} non mûres"),
+        ("Toute ligne non mûre a un motif d'exclusion",
+         bool((t.loc[t["label_status"] != "mûr", "exclusion_reason"] != "").all()), "-"),
+        ("Positif si et seulement si un arrêt est dans la fenêtre",
+         bool(((mature["label"] == 1) == mature["next_stop_incident_id"].notna()).all()), "-"),
+        ("Chaque arrêt avant la limite produit au moins un jour positif",
+         set(stops_in["incident_id"]) <= covered,
+         f"{len(covered)} / {len(stops_in)} arrêts couverts"),
+        (f"Aucune fenêtre mûre ne dépasse la limite de maturité ({cutoff:%d/%m/%Y %H:%M})",
+         bool((mature["predicted_at"] + pd.Timedelta(days=horizon_days) <= cutoff).all()), "-"),
+    ]
+    return pd.DataFrame([{"Check": c, "Status": "OK" if ok else "KO", "Detail": det} for c, ok, det in rows])
+
+
+def target_counts(t: pd.DataFrame, by: str) -> pd.DataFrame:
+    """Comptes de labels par classe (0 / 1 / inconnu) selon `by` ('machine_code' ou 'month')."""
+    df = t.assign(month=pd.to_datetime(t["day"]).dt.to_period("M").astype(str))
+    g = df.groupby(by)
+    out = pd.DataFrame({"Rows": g.size(),
+                        "Label 0": g["label"].apply(lambda s: int((s == 0).sum())),
+                        "Label 1": g["label"].apply(lambda s: int((s == 1).sum())),
+                        "Unknown": g["label"].apply(lambda s: int(s.isna().sum())),
+                        "Stops In Window": g["next_stop_incident_id"].nunique()})
+    known = out["Label 0"] + out["Label 1"]
+    out["Positive %"] = (100 * out["Label 1"] / known.where(known > 0)).round(1).fillna(0)
+    return out.reset_index()
+
+
+def plot_positives_by_month(counts: pd.DataFrame, out_dir: Path) -> Path:
+    """G04 — jours-machine positifs par mois (une série) ; mois non mûrs signalés."""
+    fig, ax = plt.subplots(figsize=(10, 3.4))
+    _style(ax)
+    x = np.arange(len(counts))
+    ax.bar(x, counts["Label 1"], width=0.7, color=BLUE, edgecolor="white", lw=2, zorder=3)
+    for i, r in counts.iterrows():
+        txt = f"{int(r['Label 1'])}" if r["Label 0"] + r["Label 1"] else "non mûr"
+        ax.text(i, r["Label 1"] + 0.5, txt, ha="center", va="bottom", fontsize=8, color=INK_2)
+    ax.set_xticks(x, counts["month"], fontsize=8)
+    ax.set_ylabel("jours-machine positifs", fontsize=8, color=INK_2)
+    ax.set_ylim(0, max(1, counts["Label 1"].max()) * 1.18)
+    ax.grid(axis="y", color=GRID, lw=0.6, zorder=0)
+    ax.set_title("Label = 1 : arrêt non planifié dans les 7 jours — jours-machine positifs par mois", loc="left",
+                 fontsize=10)
+    return _save(fig, out_dir, "G04_positifs_par_mois.png")
+
+
+def plot_positives_by_machine(counts: pd.DataFrame, out_dir: Path) -> Path:
+    """G05 — jours-machine positifs par machine (étiquette : nombre d'arrêts)."""
+    fig, ax = plt.subplots(figsize=(10, 3.4))
+    _style(ax)
+    x = np.arange(len(counts))
+    ax.bar(x, counts["Label 1"], width=0.7, color=BLUE, edgecolor="white", lw=2, zorder=3)
+    for i, r in counts.iterrows():
+        n = int(r["Stops In Window"])
+        ax.text(i, r["Label 1"] + 0.5, f"{n} arrêt" + ("s" if n > 1 else ""), ha="center", va="bottom",
+                fontsize=7, color=INK_2)
+    ax.set_xticks(x, counts["machine_code"], fontsize=8)
+    ax.set_ylabel("jours-machine positifs", fontsize=8, color=INK_2)
+    ax.set_ylim(0, max(1, counts["Label 1"].max()) * 1.18)
+    ax.grid(axis="y", color=GRID, lw=0.6, zorder=0)
+    ax.set_title("Jours-machine positifs par machine (étiquette : nombre d'arrêts non planifiés)", loc="left",
+                 fontsize=10)
+    return _save(fig, out_dir, "G05_positifs_par_machine.png")
+
+
+def write_target_report(r: dict, begin: datetime, end: datetime, project_root: Path = PROJECT_ROOT) -> Path:
+    out_dir = project_root / "artifacts" / "gold" / f"{begin:%Y-%m-%d}"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    fig = {p.stem: p.relative_to(out_dir).as_posix() for p in r["figures"]}
+    t, m = r["targets"], r["maturity"]
+    mature = t[t["label_status"] == "mûr"]
+    lines = [
+        "# Gold — Phase 2 : définir la cible", "",
+        f"- ProcessBeginAt: {begin:%d/%m/%Y %H:%M:%S}",
+        f"- ProcessEndAt: {end:%d/%m/%Y %H:%M:%S}",
+        f"- Silver Run: {r['silver_run']}",
+        f"- Status: **{r['status']}**", "",
+        "## 1. Définition", "",
+        "| Élément | Définition | Décision |",
+        "|---------|------------|----------|",
+        "| Ligne | une machine × un jour | G-Q1 |",
+        "| Instant de prédiction `t` | fin du jour : 00:00 UTC du lendemain (les mesures du jour sont connues) | G3 |",
+        f"| Arrêt non planifié | dernier incident de la même machine au plus {LINK_MAX_DELAY_HOURS} h avant une "
+        "maintenance **réactive**, daté par l'incident | D5, G-Q2, G-Q3 |",
+        f"| Label | 1 si au moins un arrêt de la machine dans `]t ; t + {HORIZON_DAYS} j]`, 0 si aucun (absence "
+        "observée) | G1, G2 |",
+        f"| Label inconnu | `t + {HORIZON_DAYS} j` > limite de maturité ({m['cutoff']:%d/%m/%Y %H:%M} = fin de la "
+        f"maintenance − {LINK_MAX_DELAY_HOURS} h) : ligne gardée, label NA, motif — **jamais 0** | Règle 2 du plan |",
+        "| Maintenances proactives | arrêts planifiés : **pas** des positifs | D5 |", "",
+        "Colonnes d'explication (évaluation par arrêt) : " + ", ".join(f"`{c}`" for c in LEAKAGE_COLUMNS)
+        + " — elles regardent le futur : **interdites comme variables** (phase 3).", "",
+        "## 2. Contrôles", "",
+        *_md(r["checks"]), "",
+        "## 3. Bilan des labels", "",
+        *_md(pd.DataFrame([
+            {"Population": "jours-machine", "Rows": len(t)},
+            {"Population": "label 0 (pas d'arrêt dans les 7 jours)", "Rows": int((mature["label"] == 0).sum())},
+            {"Population": "label 1 (arrêt dans les 7 jours)", "Rows": int((mature["label"] == 1).sum())},
+            {"Population": "label inconnu (non mûr, exclu de l'apprentissage)", "Rows": int(t["label"].isna().sum())},
+            {"Population": "arrêts non planifiés couverts", "Rows": int(mature["next_stop_incident_id"].nunique())},
+        ])), "",
+        f"Taux de positifs (lignes mûres) : **{100 * float(mature['label'].mean()):.1f} %** — déséquilibre à traiter "
+        "à l'entraînement (pondération, seuil, métriques adaptées), **pas** dans le Gold (pas de SMOTE).", "",
+        "### Par mois", "",
+        *_md(r["by_month"]), "",
+        f"![Positifs par mois]({fig.get('G04_positifs_par_mois', '')})", "",
+        "Aucun arrêt en février et mars 2026 : à prendre en compte pour les bornes du split (phase 5).", "",
+        "### Par machine", "",
+        *_md(r["by_machine"]), "",
+        f"![Positifs par machine]({fig.get('G05_positifs_par_machine', '')})", "",
+        "## 4. Exemple", "",
+        "Jours positifs qui précèdent le premier arrêt :", "",
+        *_md(r["example"].astype(str)), "",
+    ]
+    path = out_dir / f"cible_{begin:%H%M%S}.md"
+    path.write_text("\n".join(lines), encoding="utf-8")
+    return path
+
+
+def run_target(engine: Engine, project_root: Path = PROJECT_ROOT) -> tuple[dict, Path]:
+    """Phase 2 : table des labels (en mémoire ; l'export parquet est fait en phase 7), contrôles, comptes, rapport."""
+    begin = datetime.now()
+    d = read_silver(engine)
+    stops = unplanned_stops(d["maintenance"], d["incidents"])
+    maturity = label_maturity(stops, d["maintenance"], d["incidents"], pd.Timedelta(hours=LINK_MAX_DELAY_HOURS))
+    t = target_table(d["telemetry"], stops, maturity["cutoff"])
+    chk = target_checks(t, stops, maturity["cutoff"])
+    first = stops.iloc[0]["incident_id"]
+    r = {"targets": t, "stops": stops, "maturity": maturity, "checks": chk,
+         "silver_run": d["run"]["run_id"].iloc[0],
+         "status": "OK" if (chk["Status"] == "OK").all() else "KO",
+         "by_month": target_counts(t, "month"), "by_machine": target_counts(t, "machine_code"),
+         "example": t[t["next_stop_incident_id"] == first][["machine_code", "day", "predicted_at", "label",
+                                                              "next_stop_incident_id", "next_stop_at",
+                                                              "hours_to_next_stop"]]}
+    fig_dir = project_root / "artifacts" / "gold" / f"{begin:%Y-%m-%d}" / f"figures_{begin:%H%M%S}"
+    r["figures"] = [plot_positives_by_month(r["by_month"], fig_dir),
+                    plot_positives_by_machine(r["by_machine"], fig_dir)]
+    return r, write_target_report(r, begin, datetime.now(), project_root)

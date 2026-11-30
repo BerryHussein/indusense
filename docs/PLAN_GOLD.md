@@ -128,16 +128,24 @@ Les versions réellement obtenues sont consignées (`uv.lock`, rapport de phase 
 
 ## Phase 2 — Définir la cible
 
-- [ ] Instant de prédiction `t` = fin de chaque journée (00:00 UTC du lendemain), par machine (G3)
-- [ ] Label = 1 si au moins un **arrêt non planifié** (dernier incident de la même machine au plus 24 h avant une
+- [x] Instant de prédiction `t` = fin de chaque journée (00:00 UTC du lendemain), par machine (G3)
+- [x] Label = 1 si au moins un **arrêt non planifié** (dernier incident de la même machine au plus 24 h avant une
       maintenance réactive, G-Q3) survient sur la machine dans `]t ; t + 7 jours]` (G1, G2) ; 0 si l'absence est
       observée ; les maintenances proactives (arrêts planifiés) ne sont **pas** des positifs
-- [ ] **Maturité** : label connu seulement si `t + 7 jours` ≤ fin de la maintenance − 24 h (délai maximal de la règle
+- [x] **Maturité** : label connu seulement si `t + 7 jours` ≤ fin de la maintenance − 24 h (délai maximal de la règle
       G-Q3) = **29/05/2026 22:00** ; au-delà, lignes exclues avec motif « label non mûr » (borne recalculée à chaque
       version)
-- [ ] **Maturité** : les heures dont l'horizon n'est pas entièrement observé (fin des données, trous) sont **exclues
-      avec motif, jamais forcées à 0**
-- [ ] Comptes de labels par classe, par machine et par mois
+- [x] **Maturité** : les jours dont l'horizon n'est pas entièrement observé sont gardés avec un label **inconnu** (NA)
+      et un motif (`exclusion_reason`), jamais forcés à 0 ; ils sont exclus de l'apprentissage
+- [x] Comptes de labels par classe, par machine et par mois
+- [x] Colonnes d'explication `next_stop_incident_id`, `next_stop_at`, `hours_to_next_stop` (évaluation par arrêt) —
+      **interdites comme variables** (elles regardent le futur)
+
+> **Résultat phase 2 (30/11)** — statut **OK** (6 / 6 contrôles), rapport `artifacts/gold/2026-11-30/cible_173244.md`,
+> `IA_Gold.ipynb` (partie 2), `gold.target_table` (5 tests Gold, 35 au total) : **5 595 jours-machine**, dont
+> **5 325 mûrs** (5 168 label 0, **157 label 1**, 2,9 %) et 270 inconnus (fin mai / juin 2026). 24 arrêts couverts
+> (le 25ᵉ, le 30/05/2026, est après la limite). 13 machines avec au moins un arrêt (MACH-13 et MACH-14 : aucun).
+> **Aucun positif en février et mars 2026** : à prendre en compte pour les bornes du split (phase 5).
 
 ## Phase 3 — Feature engineering (passé uniquement, ≤ t)
 

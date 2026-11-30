@@ -68,3 +68,21 @@ def test_label_preview_window_is_open_closed_and_immature_is_unknown():
     assert pv.loc[T("2025-06-03"), "label"] == 1 and pv.loc[T("2025-06-04"), "label"] == 1
     assert pv.loc[T("2025-06-02"), "label"] == 0 and pv.loc[T("2025-06-05"), "label"] == 0
     assert pd.isna(pv.loc[T("2025-06-10"), "label"])                       # t + 2 j > limite : inconnu, pas 0
+
+
+def test_target_table_explains_positives_and_flags_immature_rows():
+    """Phase 2 : prochain arrêt gardé pour les positifs, motif pour les labels inconnus, contrôles OK."""
+    stops = pd.DataFrame({"machine_code": ["M1"], "stop_at": [T("2025-06-05 09:00")], "incident_id": ["INC-9"]})
+    tel = pd.DataFrame({"machine_code": "M1", "measured_at": pd.date_range("2025-06-01", "2025-06-12 23:00",
+                                                                          freq="h", tz="UTC")})
+    cutoff = T("2025-06-12 00:00")
+    t = gold.target_table(tel, stops, cutoff, horizon_days=2).set_index("day")
+    d3 = pd.Timestamp("2025-06-03").date()
+    assert t.loc[d3, "label"] == 1 and t.loc[d3, "next_stop_incident_id"] == "INC-9"
+    assert t.loc[d3, "hours_to_next_stop"] == 33.0                           # t = 04/06 00:00 -> 05/06 09:00
+    late = t[t["label_status"] == "non mûr"]
+    assert late["label"].isna().all() and (late["exclusion_reason"] != "").all()
+    assert t.loc[t["label"] == 0, "next_stop_incident_id"].isna().all()
+    chk = gold.target_checks(t.reset_index(), stops, cutoff, horizon_days=2)
+    assert (chk["Status"] == "OK").all(), chk
+    assert set(gold.LEAKAGE_COLUMNS) <= set(t.columns)
