@@ -307,6 +307,38 @@ Entre un incident et la maintenance réactive qui lui est liée (`related_incide
 
 Répondu par : CLient — Commentaire : ____
 
+### G-Q3 — Lien incident ↔ maintenance réactive incohérent ⭐ bloquant (ajoutée le 30/11, phase 1 du Gold)
+
+Constat de la réception du Silver (`artifacts/gold/2026-11-30/reception_165438.md`, § 4) :
+
+- avec `related_incident_id` (lien de la source), **24 des 25** maintenances réactives sont sur **une autre machine**
+  que l'incident lié, et le délai croît régulièrement avec le n° de maintenance (2 jours → 103 jours) ; les
+  identifiants liés valent ≈ 0,7 × celui de l'incident plausible → lien probablement **décalé** à la génération ;
+- chaque maintenance réactive suit un incident de **la même machine** de **0,1 à 3,9 h** (sévérité 3 à 5, surtout 4).
+
+⚠️ Le délai « de plusieurs semaines » présenté pour G-Q2 venait de ce lien : la réponse G-Q2 est à confirmer.
+
+| Lien | Arrêts | Limite de maturité | Jours-machine mûrs | Positifs | Mois sans arrêt connu |
+|------|--------|--------------------|--------------------|----------|-----------------------|
+| `related_incident_id` (source) | 25 | 17/02/2026 | 3 810 | 154 (4,0 %) | mars à juin 2026 |
+| dernier incident de la même machine | 25 | 30/05/2026 | 5 340 | 159 (3,0 %) | juin 2026 |
+
+**Quel lien utiliser pour dater l'arrêt non planifié ?**
+
+- [ ] Le **dernier incident de la même machine** avant la maintenance réactive **(recommandé** : même machine, délai de
+      quelques heures, toute la période exploitable**)**
+- [ ] `related_incident_id` tel quel (lien de la source, malgré les machines différentes)
+- [ ] La **maintenance réactive** elle-même (`maintenance_at`, machine de la maintenance), sans passer par l'incident
+- [ ] Autre : ____
+
+**Délai maximal entre l'incident et la maintenance réactive** (pour lier un incident à une maintenance) :
+[ ] 4 h  [ ] 24 h  [ ] Autre : ____
+
+**Faut-il signaler l'incohérence dans le Silver** (règle de contrat `warning` : machine de la maintenance = machine de
+l'incident lié) ?  [ ] Oui **(recommandé)**  [ ] Non
+
+Répondu par : ____ — Commentaire : ____
+
 ---
 
 _Une fois rempli : « reporte les réponses du formulaire »._

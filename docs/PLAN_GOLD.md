@@ -104,10 +104,20 @@ Les versions réellement obtenues sont consignées (`uv.lock`, rapport de phase 
 
 ## Phase 1 — Réception du Silver
 
-- [ ] Manifeste Silver → Gold : identifiant d'exécution Silver (`silver._run_log`), volumes par table
-- [ ] Périmètre : lignes **retenues** uniquement ; conflits (Q03) et quarantaines exclus, avec comptes
-- [ ] Réponses du 30/11 prises en compte : doublons résolus (Q03), UTC (Q07), cadence nominale (Q05), trous à combler
+- [x] Manifeste Silver → Gold : identifiant d'exécution Silver (`silver._run_log`), volumes par table
+- [x] Périmètre : lignes **retenues** uniquement ; conflits (Q03) et quarantaines exclus, avec comptes
+- [x] Réponses du 30/11 prises en compte : doublons résolus (Q03), UTC (Q07), cadence nominale (Q05), trous à combler
       (Q02), faible production ≠ panne (Q10), aucune donnée opérateur (Q06)
+- [x] Événements cibles, maturité des labels, couverture de la télémétrie, aperçu des labels
+
+> **Résultat phase 1 (30/11)** — **EN ATTENTE (G-Q3)**, rapport `artifacts/gold/2026-11-30/reception_165438.md`, notebook `IA_Gold.ipynb` (partie 1),
+> module `src/indusense/gold.py`, tests `tests/test_gold.py` (4) :
+> Silver conforme (exécution `20261130_160807`, 134 280 heures retenues, 0 conflit, UTC, couverture 100 %,
+> ≈ 2 % d'heures incomplètes par machine). **Constat bloquant** : avec `related_incident_id`, 24 / 25 maintenances
+> réactives sont sur une autre machine que l'incident lié (délai 2 → 103 jours, croissant avec le n° de maintenance) ;
+> chaque maintenance réactive suit un incident de la même machine de 0,1 à 3,9 h. Selon le lien : limite de maturité
+> 17/02/2026 (3 810 jours-machine mûrs, 154 positifs) ou 30/05/2026 (5 340, 159). Question G-Q3 posée ; la réponse
+> G-Q2 (délai « normal ») est à confirmer.
 
 ## Phase 2 — Définir la cible
 
