@@ -1,0 +1,728 @@
+# Dictionnaire Gold — généré, ne pas modifier à la main
+version: 1.0.0
+date: '2026-11-30'
+generated_by: src/indusense/gold.py (feature_catalog) — ne pas modifier à la main
+grain: 1 ligne = 1 machine × 1 jour ; t = 00:00 UTC du lendemain
+rule: toute variable n'utilise que des données strictement antérieures à t (fenêtres se terminant à t)
+roles:
+  key:
+  - machine_code
+  - day
+  - predicted_at
+  target:
+  - label
+  - label_status
+  - exclusion_reason
+  explanation_forbidden_as_feature:
+  - next_stop_incident_id
+  - next_stop_at
+  - hours_to_next_stop
+features:
+- feature: temperature_c_mean_24h
+  family: mesures glissantes
+  source: telemetry.temperature_c
+  window: 24h
+  formula: moyenne des heures présentes
+  unit: °C
+- feature: temperature_c_std_24h
+  family: mesures glissantes
+  source: telemetry.temperature_c
+  window: 24h
+  formula: écart-type (n − 1)
+  unit: °C
+- feature: temperature_c_min_24h
+  family: mesures glissantes
+  source: telemetry.temperature_c
+  window: 24h
+  formula: minimum
+  unit: °C
+- feature: temperature_c_max_24h
+  family: mesures glissantes
+  source: telemetry.temperature_c
+  window: 24h
+  formula: maximum
+  unit: °C
+- feature: temperature_c_slope_24h
+  family: mesures glissantes
+  source: telemetry.temperature_c
+  window: 24h
+  formula: pente des moindres carrés (valeur ~ heure)
+  unit: °C / h
+- feature: temperature_c_mean_72h
+  family: mesures glissantes
+  source: telemetry.temperature_c
+  window: 72h
+  formula: moyenne des heures présentes
+  unit: °C
+- feature: temperature_c_std_72h
+  family: mesures glissantes
+  source: telemetry.temperature_c
+  window: 72h
+  formula: écart-type (n − 1)
+  unit: °C
+- feature: temperature_c_min_72h
+  family: mesures glissantes
+  source: telemetry.temperature_c
+  window: 72h
+  formula: minimum
+  unit: °C
+- feature: temperature_c_max_72h
+  family: mesures glissantes
+  source: telemetry.temperature_c
+  window: 72h
+  formula: maximum
+  unit: °C
+- feature: temperature_c_slope_72h
+  family: mesures glissantes
+  source: telemetry.temperature_c
+  window: 72h
+  formula: pente des moindres carrés (valeur ~ heure)
+  unit: °C / h
+- feature: temperature_c_mean_7d
+  family: mesures glissantes
+  source: telemetry.temperature_c
+  window: 7d
+  formula: moyenne des heures présentes
+  unit: °C
+- feature: temperature_c_std_7d
+  family: mesures glissantes
+  source: telemetry.temperature_c
+  window: 7d
+  formula: écart-type (n − 1)
+  unit: °C
+- feature: temperature_c_min_7d
+  family: mesures glissantes
+  source: telemetry.temperature_c
+  window: 7d
+  formula: minimum
+  unit: °C
+- feature: temperature_c_max_7d
+  family: mesures glissantes
+  source: telemetry.temperature_c
+  window: 7d
+  formula: maximum
+  unit: °C
+- feature: temperature_c_slope_7d
+  family: mesures glissantes
+  source: telemetry.temperature_c
+  window: 7d
+  formula: pente des moindres carrés (valeur ~ heure)
+  unit: °C / h
+- feature: temperature_c_delta_24h_vs_prev7d
+  family: variations
+  source: telemetry.temperature_c
+  window: 24h vs 7 j précédents
+  formula: moyenne du jour − moyenne des 7 jours précédents
+  unit: °C
+- feature: pressure_bar_mean_24h
+  family: mesures glissantes
+  source: telemetry.pressure_bar
+  window: 24h
+  formula: moyenne des heures présentes
+  unit: bar
+- feature: pressure_bar_std_24h
+  family: mesures glissantes
+  source: telemetry.pressure_bar
+  window: 24h
+  formula: écart-type (n − 1)
+  unit: bar
+- feature: pressure_bar_min_24h
+  family: mesures glissantes
+  source: telemetry.pressure_bar
+  window: 24h
+  formula: minimum
+  unit: bar
+- feature: pressure_bar_max_24h
+  family: mesures glissantes
+  source: telemetry.pressure_bar
+  window: 24h
+  formula: maximum
+  unit: bar
+- feature: pressure_bar_slope_24h
+  family: mesures glissantes
+  source: telemetry.pressure_bar
+  window: 24h
+  formula: pente des moindres carrés (valeur ~ heure)
+  unit: bar / h
+- feature: pressure_bar_mean_72h
+  family: mesures glissantes
+  source: telemetry.pressure_bar
+  window: 72h
+  formula: moyenne des heures présentes
+  unit: bar
+- feature: pressure_bar_std_72h
+  family: mesures glissantes
+  source: telemetry.pressure_bar
+  window: 72h
+  formula: écart-type (n − 1)
+  unit: bar
+- feature: pressure_bar_min_72h
+  family: mesures glissantes
+  source: telemetry.pressure_bar
+  window: 72h
+  formula: minimum
+  unit: bar
+- feature: pressure_bar_max_72h
+  family: mesures glissantes
+  source: telemetry.pressure_bar
+  window: 72h
+  formula: maximum
+  unit: bar
+- feature: pressure_bar_slope_72h
+  family: mesures glissantes
+  source: telemetry.pressure_bar
+  window: 72h
+  formula: pente des moindres carrés (valeur ~ heure)
+  unit: bar / h
+- feature: pressure_bar_mean_7d
+  family: mesures glissantes
+  source: telemetry.pressure_bar
+  window: 7d
+  formula: moyenne des heures présentes
+  unit: bar
+- feature: pressure_bar_std_7d
+  family: mesures glissantes
+  source: telemetry.pressure_bar
+  window: 7d
+  formula: écart-type (n − 1)
+  unit: bar
+- feature: pressure_bar_min_7d
+  family: mesures glissantes
+  source: telemetry.pressure_bar
+  window: 7d
+  formula: minimum
+  unit: bar
+- feature: pressure_bar_max_7d
+  family: mesures glissantes
+  source: telemetry.pressure_bar
+  window: 7d
+  formula: maximum
+  unit: bar
+- feature: pressure_bar_slope_7d
+  family: mesures glissantes
+  source: telemetry.pressure_bar
+  window: 7d
+  formula: pente des moindres carrés (valeur ~ heure)
+  unit: bar / h
+- feature: pressure_bar_delta_24h_vs_prev7d
+  family: variations
+  source: telemetry.pressure_bar
+  window: 24h vs 7 j précédents
+  formula: moyenne du jour − moyenne des 7 jours précédents
+  unit: bar
+- feature: voltage_mean_v_mean_24h
+  family: mesures glissantes
+  source: telemetry.voltage_mean_v
+  window: 24h
+  formula: moyenne des heures présentes
+  unit: V
+- feature: voltage_mean_v_std_24h
+  family: mesures glissantes
+  source: telemetry.voltage_mean_v
+  window: 24h
+  formula: écart-type (n − 1)
+  unit: V
+- feature: voltage_mean_v_min_24h
+  family: mesures glissantes
+  source: telemetry.voltage_mean_v
+  window: 24h
+  formula: minimum
+  unit: V
+- feature: voltage_mean_v_max_24h
+  family: mesures glissantes
+  source: telemetry.voltage_mean_v
+  window: 24h
+  formula: maximum
+  unit: V
+- feature: voltage_mean_v_slope_24h
+  family: mesures glissantes
+  source: telemetry.voltage_mean_v
+  window: 24h
+  formula: pente des moindres carrés (valeur ~ heure)
+  unit: V / h
+- feature: voltage_mean_v_mean_72h
+  family: mesures glissantes
+  source: telemetry.voltage_mean_v
+  window: 72h
+  formula: moyenne des heures présentes
+  unit: V
+- feature: voltage_mean_v_std_72h
+  family: mesures glissantes
+  source: telemetry.voltage_mean_v
+  window: 72h
+  formula: écart-type (n − 1)
+  unit: V
+- feature: voltage_mean_v_min_72h
+  family: mesures glissantes
+  source: telemetry.voltage_mean_v
+  window: 72h
+  formula: minimum
+  unit: V
+- feature: voltage_mean_v_max_72h
+  family: mesures glissantes
+  source: telemetry.voltage_mean_v
+  window: 72h
+  formula: maximum
+  unit: V
+- feature: voltage_mean_v_slope_72h
+  family: mesures glissantes
+  source: telemetry.voltage_mean_v
+  window: 72h
+  formula: pente des moindres carrés (valeur ~ heure)
+  unit: V / h
+- feature: voltage_mean_v_mean_7d
+  family: mesures glissantes
+  source: telemetry.voltage_mean_v
+  window: 7d
+  formula: moyenne des heures présentes
+  unit: V
+- feature: voltage_mean_v_std_7d
+  family: mesures glissantes
+  source: telemetry.voltage_mean_v
+  window: 7d
+  formula: écart-type (n − 1)
+  unit: V
+- feature: voltage_mean_v_min_7d
+  family: mesures glissantes
+  source: telemetry.voltage_mean_v
+  window: 7d
+  formula: minimum
+  unit: V
+- feature: voltage_mean_v_max_7d
+  family: mesures glissantes
+  source: telemetry.voltage_mean_v
+  window: 7d
+  formula: maximum
+  unit: V
+- feature: voltage_mean_v_slope_7d
+  family: mesures glissantes
+  source: telemetry.voltage_mean_v
+  window: 7d
+  formula: pente des moindres carrés (valeur ~ heure)
+  unit: V / h
+- feature: voltage_mean_v_delta_24h_vs_prev7d
+  family: variations
+  source: telemetry.voltage_mean_v
+  window: 24h vs 7 j précédents
+  formula: moyenne du jour − moyenne des 7 jours précédents
+  unit: V
+- feature: rotation_mean_rpm_mean_24h
+  family: mesures glissantes
+  source: telemetry.rotation_mean_rpm
+  window: 24h
+  formula: moyenne des heures présentes
+  unit: tr/min
+- feature: rotation_mean_rpm_std_24h
+  family: mesures glissantes
+  source: telemetry.rotation_mean_rpm
+  window: 24h
+  formula: écart-type (n − 1)
+  unit: tr/min
+- feature: rotation_mean_rpm_min_24h
+  family: mesures glissantes
+  source: telemetry.rotation_mean_rpm
+  window: 24h
+  formula: minimum
+  unit: tr/min
+- feature: rotation_mean_rpm_max_24h
+  family: mesures glissantes
+  source: telemetry.rotation_mean_rpm
+  window: 24h
+  formula: maximum
+  unit: tr/min
+- feature: rotation_mean_rpm_slope_24h
+  family: mesures glissantes
+  source: telemetry.rotation_mean_rpm
+  window: 24h
+  formula: pente des moindres carrés (valeur ~ heure)
+  unit: tr/min / h
+- feature: rotation_mean_rpm_mean_72h
+  family: mesures glissantes
+  source: telemetry.rotation_mean_rpm
+  window: 72h
+  formula: moyenne des heures présentes
+  unit: tr/min
+- feature: rotation_mean_rpm_std_72h
+  family: mesures glissantes
+  source: telemetry.rotation_mean_rpm
+  window: 72h
+  formula: écart-type (n − 1)
+  unit: tr/min
+- feature: rotation_mean_rpm_min_72h
+  family: mesures glissantes
+  source: telemetry.rotation_mean_rpm
+  window: 72h
+  formula: minimum
+  unit: tr/min
+- feature: rotation_mean_rpm_max_72h
+  family: mesures glissantes
+  source: telemetry.rotation_mean_rpm
+  window: 72h
+  formula: maximum
+  unit: tr/min
+- feature: rotation_mean_rpm_slope_72h
+  family: mesures glissantes
+  source: telemetry.rotation_mean_rpm
+  window: 72h
+  formula: pente des moindres carrés (valeur ~ heure)
+  unit: tr/min / h
+- feature: rotation_mean_rpm_mean_7d
+  family: mesures glissantes
+  source: telemetry.rotation_mean_rpm
+  window: 7d
+  formula: moyenne des heures présentes
+  unit: tr/min
+- feature: rotation_mean_rpm_std_7d
+  family: mesures glissantes
+  source: telemetry.rotation_mean_rpm
+  window: 7d
+  formula: écart-type (n − 1)
+  unit: tr/min
+- feature: rotation_mean_rpm_min_7d
+  family: mesures glissantes
+  source: telemetry.rotation_mean_rpm
+  window: 7d
+  formula: minimum
+  unit: tr/min
+- feature: rotation_mean_rpm_max_7d
+  family: mesures glissantes
+  source: telemetry.rotation_mean_rpm
+  window: 7d
+  formula: maximum
+  unit: tr/min
+- feature: rotation_mean_rpm_slope_7d
+  family: mesures glissantes
+  source: telemetry.rotation_mean_rpm
+  window: 7d
+  formula: pente des moindres carrés (valeur ~ heure)
+  unit: tr/min / h
+- feature: rotation_mean_rpm_delta_24h_vs_prev7d
+  family: variations
+  source: telemetry.rotation_mean_rpm
+  window: 24h vs 7 j précédents
+  formula: moyenne du jour − moyenne des 7 jours précédents
+  unit: tr/min
+- feature: pieces_produced_mean_24h
+  family: mesures glissantes
+  source: telemetry.pieces_produced
+  window: 24h
+  formula: moyenne des heures présentes
+  unit: pièces / h
+- feature: pieces_produced_std_24h
+  family: mesures glissantes
+  source: telemetry.pieces_produced
+  window: 24h
+  formula: écart-type (n − 1)
+  unit: pièces / h
+- feature: pieces_produced_min_24h
+  family: mesures glissantes
+  source: telemetry.pieces_produced
+  window: 24h
+  formula: minimum
+  unit: pièces / h
+- feature: pieces_produced_max_24h
+  family: mesures glissantes
+  source: telemetry.pieces_produced
+  window: 24h
+  formula: maximum
+  unit: pièces / h
+- feature: pieces_produced_slope_24h
+  family: mesures glissantes
+  source: telemetry.pieces_produced
+  window: 24h
+  formula: pente des moindres carrés (valeur ~ heure)
+  unit: pièces / h / h
+- feature: pieces_produced_mean_72h
+  family: mesures glissantes
+  source: telemetry.pieces_produced
+  window: 72h
+  formula: moyenne des heures présentes
+  unit: pièces / h
+- feature: pieces_produced_std_72h
+  family: mesures glissantes
+  source: telemetry.pieces_produced
+  window: 72h
+  formula: écart-type (n − 1)
+  unit: pièces / h
+- feature: pieces_produced_min_72h
+  family: mesures glissantes
+  source: telemetry.pieces_produced
+  window: 72h
+  formula: minimum
+  unit: pièces / h
+- feature: pieces_produced_max_72h
+  family: mesures glissantes
+  source: telemetry.pieces_produced
+  window: 72h
+  formula: maximum
+  unit: pièces / h
+- feature: pieces_produced_slope_72h
+  family: mesures glissantes
+  source: telemetry.pieces_produced
+  window: 72h
+  formula: pente des moindres carrés (valeur ~ heure)
+  unit: pièces / h / h
+- feature: pieces_produced_mean_7d
+  family: mesures glissantes
+  source: telemetry.pieces_produced
+  window: 7d
+  formula: moyenne des heures présentes
+  unit: pièces / h
+- feature: pieces_produced_std_7d
+  family: mesures glissantes
+  source: telemetry.pieces_produced
+  window: 7d
+  formula: écart-type (n − 1)
+  unit: pièces / h
+- feature: pieces_produced_min_7d
+  family: mesures glissantes
+  source: telemetry.pieces_produced
+  window: 7d
+  formula: minimum
+  unit: pièces / h
+- feature: pieces_produced_max_7d
+  family: mesures glissantes
+  source: telemetry.pieces_produced
+  window: 7d
+  formula: maximum
+  unit: pièces / h
+- feature: pieces_produced_slope_7d
+  family: mesures glissantes
+  source: telemetry.pieces_produced
+  window: 7d
+  formula: pente des moindres carrés (valeur ~ heure)
+  unit: pièces / h / h
+- feature: pieces_produced_delta_24h_vs_prev7d
+  family: variations
+  source: telemetry.pieces_produced
+  window: 24h vs 7 j précédents
+  formula: moyenne du jour − moyenne des 7 jours précédents
+  unit: pièces / h
+- feature: missing_hours_24h
+  family: qualité Silver
+  source: telemetry._missing
+  window: 24h
+  formula: heures avec au moins une mesure absente
+  unit: heures
+- feature: atypical_hours_24h
+  family: qualité Silver
+  source: telemetry._quality_flags
+  window: 24h
+  formula: heures signalées atypiques (saturation, MAD, IQR, LOF)
+  unit: heures
+- feature: physical_limit_hours_24h
+  family: qualité Silver
+  source: telemetry._quality_flags
+  window: 24h
+  formula: heures à une limite physique (drapeau saturation, Q04)
+  unit: heures
+- feature: missing_hours_72h
+  family: qualité Silver
+  source: telemetry._missing
+  window: 72h
+  formula: heures avec au moins une mesure absente
+  unit: heures
+- feature: atypical_hours_72h
+  family: qualité Silver
+  source: telemetry._quality_flags
+  window: 72h
+  formula: heures signalées atypiques (saturation, MAD, IQR, LOF)
+  unit: heures
+- feature: physical_limit_hours_72h
+  family: qualité Silver
+  source: telemetry._quality_flags
+  window: 72h
+  formula: heures à une limite physique (drapeau saturation, Q04)
+  unit: heures
+- feature: missing_hours_7d
+  family: qualité Silver
+  source: telemetry._missing
+  window: 7d
+  formula: heures avec au moins une mesure absente
+  unit: heures
+- feature: atypical_hours_7d
+  family: qualité Silver
+  source: telemetry._quality_flags
+  window: 7d
+  formula: heures signalées atypiques (saturation, MAD, IQR, LOF)
+  unit: heures
+- feature: physical_limit_hours_7d
+  family: qualité Silver
+  source: telemetry._quality_flags
+  window: 7d
+  formula: heures à une limite physique (drapeau saturation, Q04)
+  unit: heures
+- feature: history_days
+  family: qualité Silver
+  source: telemetry
+  window: 7 j
+  formula: jours de télémétrie disponibles (≤ 7)
+  unit: jours
+- feature: production_ratio_24h
+  family: production
+  source: telemetry.pieces_produced / machine.max_hourly_capacity_pieces
+  window: 24h
+  formula: 'production horaire moyenne / cadence nominale (Q05 : peut dépasser 1)'
+  unit: '-'
+- feature: production_ratio_7d
+  family: production
+  source: telemetry.pieces_produced / machine.max_hourly_capacity_pieces
+  window: 7d
+  formula: production horaire moyenne / cadence nominale
+  unit: '-'
+- feature: days_since_maintenance
+  family: maintenance
+  source: maintenance.maintenance_at
+  window: passé
+  formula: jours depuis la dernière maintenance (toutes) ; vide si aucune
+  unit: jours
+- feature: days_since_proactive
+  family: maintenance
+  source: maintenance (proactive)
+  window: passé
+  formula: jours depuis la dernière maintenance proactive ; vide si aucune
+  unit: jours
+- feature: days_since_reactive
+  family: maintenance
+  source: maintenance (reactive)
+  window: passé
+  formula: jours depuis la dernière maintenance réactive ; vide si aucune
+  unit: jours
+- feature: maintenances_30d
+  family: maintenance
+  source: maintenance
+  window: 30 j
+  formula: nombre de maintenances
+  unit: '-'
+- feature: maintenance_hours_30d
+  family: maintenance
+  source: maintenance.duration_hours
+  window: 30 j
+  formula: durée cumulée des maintenances
+  unit: heures
+- feature: incidents_7d
+  family: incidents
+  source: releves_incidents
+  window: 7 j
+  formula: nombre d'incidents
+  unit: '-'
+- feature: incidents_30d
+  family: incidents
+  source: releves_incidents
+  window: 30 j
+  formula: nombre d'incidents
+  unit: '-'
+- feature: max_severity_7d
+  family: incidents
+  source: releves_incidents.severity
+  window: 7 j
+  formula: sévérité maximale (0 si aucun incident)
+  unit: niveau 0–5
+- feature: days_since_incident
+  family: incidents
+  source: releves_incidents.occurred_at
+  window: passé
+  formula: jours depuis le dernier incident ; vide si aucun
+  unit: jours
+- feature: type_surchauffe_7d
+  family: incidents
+  source: releves_incidents.type_surchauffe
+  window: 7 j
+  formula: nombre d'incidents surchauffe
+  unit: '-'
+- feature: type_baisse_pression_7d
+  family: incidents
+  source: releves_incidents.type_baisse_pression
+  window: 7 j
+  formula: nombre d'incidents baisse_pression
+  unit: '-'
+- feature: type_vibration_7d
+  family: incidents
+  source: releves_incidents.type_vibration
+  window: 7 j
+  formula: nombre d'incidents vibration
+  unit: '-'
+- feature: type_bruit_mecanique_7d
+  family: incidents
+  source: releves_incidents.type_bruit_mecanique
+  window: 7 j
+  formula: nombre d'incidents bruit_mecanique
+  unit: '-'
+- feature: type_surconsommation_7d
+  family: incidents
+  source: releves_incidents.type_surconsommation
+  window: 7 j
+  formula: nombre d'incidents surconsommation
+  unit: '-'
+- feature: type_blocage_mecanique_7d
+  family: incidents
+  source: releves_incidents.type_blocage_mecanique
+  window: 7 j
+  formula: nombre d'incidents blocage_mecanique
+  unit: '-'
+- feature: type_alarme_capteur_7d
+  family: incidents
+  source: releves_incidents.type_alarme_capteur
+  window: 7 j
+  formula: nombre d'incidents alarme_capteur
+  unit: '-'
+- feature: type_arret_urgence_7d
+  family: incidents
+  source: releves_incidents.type_arret_urgence
+  window: 7 j
+  formula: nombre d'incidents arret_urgence
+  unit: '-'
+- feature: type_defaut_qualite_7d
+  family: incidents
+  source: releves_incidents.type_defaut_qualite
+  window: 7 j
+  formula: nombre d'incidents defaut_qualite
+  unit: '-'
+- feature: dow_sin
+  family: calendrier
+  source: predicted_at
+  window: jour
+  formula: sin(2π × jour de la semaine / 7) du jour observé
+  unit: '-'
+- feature: dow_cos
+  family: calendrier
+  source: predicted_at
+  window: jour
+  formula: cos(2π × jour de la semaine / 7) du jour observé
+  unit: '-'
+- feature: machine_age_days
+  family: machine
+  source: machine.commissioning_date
+  window: '-'
+  formula: jours depuis la mise en service
+  unit: jours
+- feature: max_hourly_capacity_pieces
+  family: machine
+  source: machine.max_hourly_capacity_pieces
+  window: '-'
+  formula: cadence nominale (Q05)
+  unit: pièces / h
+- feature: machine_code
+  family: machine (catégorie)
+  source: clé
+  window: '-'
+  formula: catégorie brute — encodée en phase 6 (ajustée sur le train)
+  unit: '-'
+- feature: model
+  family: machine (catégorie)
+  source: machine.model
+  window: '-'
+  formula: catégorie brute — encodée en phase 6 (ajustée sur le train)
+  unit: '-'
+- feature: production_line
+  family: machine (catégorie)
+  source: machine.production_line
+  window: '-'
+  formula: catégorie brute — encodée en phase 6 (ajustée sur le train)
+  unit: '-'
+- feature: criticality
+  family: machine (catégorie)
+  source: machine.criticality
+  window: '-'
+  formula: catégorie brute — encodée en phase 6 (ajustée sur le train)
+  unit: '-'

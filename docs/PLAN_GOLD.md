@@ -149,19 +149,29 @@ Les versions réellement obtenues sont consignées (`uv.lock`, rapport de phase 
 
 ## Phase 3 — Feature engineering (passé uniquement, ≤ t)
 
-| Famille | Variables |
+| Famille | Variables (118 au total) |
 |---|---|
-| Mesures glissantes | Moyenne, écart-type, min, max, pente sur 24 h, 72 h et 7 jours (à partir des mesures horaires) : température, pression, tension, rotation, pièces |
-| Variations | Écart entre la journée et la moyenne des 7 jours précédents ; tendance sur 7 jours |
-| Production | Rapport production / capacité horaire (sens à confirmer : Q05) |
-| Qualité Silver | Nombre de drapeaux atypiques et de saturations dans la fenêtre ; nombre de mesures manquantes |
-| Maintenance | Temps depuis la dernière maintenance, type (proactive / réactive) |
-| Historique d'incidents | Nombre d'incidents sur les 7 derniers jours, temps depuis le dernier incident |
-| Calendrier | Heure et jour de la semaine en sin / cos |
-| Machine | Code machine, modèle (encodés en phase 6) |
+| Mesures glissantes (75) | Moyenne, écart-type, min, max, pente sur 24 h, 72 h et 7 jours : température, pression, tension, rotation, pièces |
+| Variations (5) | Moyenne du jour − moyenne des 7 jours précédents, par mesure |
+| Qualité Silver (10) | Heures avec mesure absente, heures atypiques, heures à une limite physique (Q04) par fenêtre ; jours d'historique |
+| Production (2) | Production horaire moyenne / cadence nominale sur 24 h et 7 jours (Q05 : peut dépasser 1) |
+| Maintenance (5) | Jours depuis la dernière maintenance (toutes, proactive, réactive) ; nombre et durée sur 30 jours |
+| Incidents (13) | Incidents sur 7 et 30 jours, sévérité maximale sur 7 jours, jours depuis le dernier incident, nombre par type sur 7 jours |
+| Calendrier (2) | Jour de la semaine en sin / cos (grain journalier : pas d'heure) |
+| Machine (6) | Âge, cadence nominale ; catégories brutes `machine_code`, `model`, `production_line`, `criticality` (encodées en phase 6) |
 
-- [ ] Chaque variable décrite dans `dictionary/gold.yaml` (formule, fenêtre, source Silver, unité)
-- [ ] Aucune variable issue des pseudonymes d'opérateurs
+- [x] Chaque variable décrite dans `dictionary/gold.yaml` et `docs/DICTIONNAIRE_GOLD.md` (générés depuis le code :
+      formule, fenêtre, source Silver, unité ; rôles clé / cible / explication interdite)
+- [x] Aucune variable issue des pseudonymes d'opérateurs
+- [x] **Preuve de non-fuite** : variables recalculées avec les seules données antérieures à `t` (3 dates) = identiques
+
+> **Résultat phase 3 (30/11)** — statut **OK** (5 / 5 contrôles), rapport `artifacts/gold/2026-11-30/variables_174907.md`,
+> `IA_Gold.ipynb` (partie 3), 37 tests OK (dont non-fuite et fenêtres) : 5 595 lignes × 118 variables. Non-fuite :
+> 0 valeur différente sur 3 dates × 15 machines × 114 variables numériques. Valeurs manquantes à traiter en phase 4 :
+> `days_since_reactive` 40,8 % (aucune maintenance réactive antérieure), `days_since_maintenance` /
+> `days_since_proactive` 3,8 %, `days_since_incident` 2,9 %, fenêtres incomplètes en début de série (90 à 105 lignes).
+> Lecture descriptive (aucune sélection) : heures atypiques du jour (+0,62 écart-type avant un arrêt), température
+> maximale et sa hausse, incidents « surchauffe » et « défaut qualité » récents.
 
 ## Phase 4 — Combler les manquants
 

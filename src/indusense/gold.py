@@ -31,6 +31,9 @@ from indusense.dictionary import question_status  # noqa: E402
 SILVER = "silver"
 TABLES = ("telemetry", "releves_incidents", "maintenance", "machine")
 MEASURES = ["temperature_c", "pressure_bar", "voltage_mean_v", "rotation_mean_rpm", "pieces_produced"]
+INCIDENT_TYPES = ["type_surchauffe", "type_baisse_pression", "type_vibration", "type_bruit_mecanique",
+                  "type_surconsommation", "type_blocage_mecanique", "type_alarme_capteur", "type_arret_urgence",
+                  "type_defaut_qualite"]
 
 # Cadrage décidé par le client (30/11)
 TARGET_MAINTENANCE_TYPE = "reactive"
@@ -72,13 +75,18 @@ def read_silver(engine: Engine) -> dict[str, pd.DataFrame]:
     d = {
         "run": q(f"SELECT * FROM {SILVER}._run_log"),
         "telemetry": _utc(q(f"SELECT machine_code, measured_at, {', '.join(MEASURES)}, "
-                            "cardinality(_missing) AS n_missing, cardinality(_quality_flags) AS n_flags "
+                            "cardinality(_missing) AS n_missing, cardinality(_quality_flags) AS n_flags, "
+                            "EXISTS (SELECT 1 FROM unnest(_quality_flags) f WHERE starts_with(f, 'atypique_')) "
+                            "AS is_atypical, "
+                            "EXISTS (SELECT 1 FROM unnest(_quality_flags) f WHERE starts_with(f, 'atypique_saturation')) "
+                            "AS is_physical_limit "
                             f"FROM {SILVER}.telemetry"), "measured_at"),
-        "incidents": _utc(q(f"SELECT incident_id, machine_code, occurred_at, severity FROM {SILVER}.releves_incidents"),
-                          "occurred_at"),
+        "incidents": _utc(q(f"SELECT incident_id, machine_code, occurred_at, severity, {', '.join(INCIDENT_TYPES)} "
+                            f"FROM {SILVER}.releves_incidents"), "occurred_at"),
         "maintenance": _utc(q(f"SELECT maintenance_id, machine_code, maintenance_at, maintenance_type, action_type, "
                               f"related_incident_id, duration_hours FROM {SILVER}.maintenance"), "maintenance_at"),
-        "machine": q(f"SELECT machine_code, model, production_line, criticality, max_hourly_capacity_pieces "
+        "machine": q(f"SELECT machine_code, model, production_line, criticality, max_hourly_capacity_pieces, "
+                     "commissioning_date "
                      f"FROM {SILVER}.machine"),
         "status": q(f"""SELECT table_name, 'copie' AS statut, count(*) AS n FROM {SILVER}._copies GROUP BY 1
                         UNION ALL SELECT table_name, 'conflit', count(*) FROM {SILVER}._conflicts GROUP BY 1
@@ -804,3 +812,386 @@ def run_target(engine: Engine, project_root: Path = PROJECT_ROOT) -> tuple[dict,
     r["figures"] = [plot_positives_by_month(r["by_month"], fig_dir),
                     plot_positives_by_machine(r["by_machine"], fig_dir)]
     return r, write_target_report(r, begin, datetime.now(), project_root)
+
+
+
+# =============================================================================================
+# Phase 3 — Feature engineering (passé uniquement : tout ce qui est utilisé est strictement antérieur à t)
+# =============================================================================================
+
+WINDOWS = {"24h": 1, "72h": 3, "7d": 7}            # fenêtres glissantes, en jours, se terminant à t
+TEL_STATS = ["mean", "std", "min", "max", "slope"]
+HOUR0 = pd.Timestamp("2025-01-01", tz="UTC")       # origine des heures pour la pente (stabilité numérique)
+CATEGORICAL = ["machine_code", "model", "production_line", "criticality"]   # encodées en phase 6
+KEY_COLUMNS = ["machine_code", "day", "predicted_at"]
+TARGET_COLUMNS = ["label", "label_status", "exclusion_reason"]
+
+
+def _catalog_row(feature: str, family: str, source: str, window: str, formula: str, unit: str = "-") -> dict:
+    return {"feature": feature, "family": family, "source": source, "window": window, "formula": formula,
+            "unit": unit}
+
+
+UNITS = {"temperature_c": "°C", "pressure_bar": "bar", "voltage_mean_v": "V", "rotation_mean_rpm": "tr/min",
+         "pieces_produced": "pièces / h"}
+
+
+def feature_catalog() -> pd.DataFrame:
+    """Dictionnaire des variables : une ligne = une variable = une formule = une fenêtre (se terminant à t)."""
+    rows = []
+    for m in MEASURES:
+        for w in WINDOWS:
+            rows += [
+                _catalog_row(f"{m}_mean_{w}", "mesures glissantes", f"telemetry.{m}", w, "moyenne des heures présentes",
+                             UNITS[m]),
+                _catalog_row(f"{m}_std_{w}", "mesures glissantes", f"telemetry.{m}", w, "écart-type (n − 1)", UNITS[m]),
+                _catalog_row(f"{m}_min_{w}", "mesures glissantes", f"telemetry.{m}", w, "minimum", UNITS[m]),
+                _catalog_row(f"{m}_max_{w}", "mesures glissantes", f"telemetry.{m}", w, "maximum", UNITS[m]),
+                _catalog_row(f"{m}_slope_{w}", "mesures glissantes", f"telemetry.{m}", w,
+                             "pente des moindres carrés (valeur ~ heure)", f"{UNITS[m]} / h"),
+            ]
+        rows.append(_catalog_row(f"{m}_delta_24h_vs_prev7d", "variations", f"telemetry.{m}", "24h vs 7 j précédents",
+                                 "moyenne du jour − moyenne des 7 jours précédents", UNITS[m]))
+    for w in WINDOWS:
+        rows += [
+            _catalog_row(f"missing_hours_{w}", "qualité Silver", "telemetry._missing", w,
+                         "heures avec au moins une mesure absente", "heures"),
+            _catalog_row(f"atypical_hours_{w}", "qualité Silver", "telemetry._quality_flags", w,
+                         "heures signalées atypiques (saturation, MAD, IQR, LOF)", "heures"),
+            _catalog_row(f"physical_limit_hours_{w}", "qualité Silver", "telemetry._quality_flags", w,
+                         "heures à une limite physique (drapeau saturation, Q04)", "heures"),
+        ]
+    rows += [
+        _catalog_row("history_days", "qualité Silver", "telemetry", "7 j", "jours de télémétrie disponibles (≤ 7)",
+                     "jours"),
+        _catalog_row("production_ratio_24h", "production", "telemetry.pieces_produced / machine.max_hourly_capacity_pieces",
+                     "24h", "production horaire moyenne / cadence nominale (Q05 : peut dépasser 1)"),
+        _catalog_row("production_ratio_7d", "production", "telemetry.pieces_produced / machine.max_hourly_capacity_pieces",
+                     "7d", "production horaire moyenne / cadence nominale"),
+        _catalog_row("days_since_maintenance", "maintenance", "maintenance.maintenance_at", "passé",
+                     "jours depuis la dernière maintenance (toutes) ; vide si aucune", "jours"),
+        _catalog_row("days_since_proactive", "maintenance", "maintenance (proactive)", "passé",
+                     "jours depuis la dernière maintenance proactive ; vide si aucune", "jours"),
+        _catalog_row("days_since_reactive", "maintenance", "maintenance (reactive)", "passé",
+                     "jours depuis la dernière maintenance réactive ; vide si aucune", "jours"),
+        _catalog_row("maintenances_30d", "maintenance", "maintenance", "30 j", "nombre de maintenances"),
+        _catalog_row("maintenance_hours_30d", "maintenance", "maintenance.duration_hours", "30 j",
+                     "durée cumulée des maintenances", "heures"),
+        _catalog_row("incidents_7d", "incidents", "releves_incidents", "7 j", "nombre d'incidents"),
+        _catalog_row("incidents_30d", "incidents", "releves_incidents", "30 j", "nombre d'incidents"),
+        _catalog_row("max_severity_7d", "incidents", "releves_incidents.severity", "7 j",
+                     "sévérité maximale (0 si aucun incident)", "niveau 0–5"),
+        _catalog_row("days_since_incident", "incidents", "releves_incidents.occurred_at", "passé",
+                     "jours depuis le dernier incident ; vide si aucun", "jours"),
+    ]
+    rows += [_catalog_row(f"{c}_7d", "incidents", f"releves_incidents.{c}", "7 j", f"nombre d'incidents {c[5:]}")
+             for c in INCIDENT_TYPES]
+    rows += [
+        _catalog_row("dow_sin", "calendrier", "predicted_at", "jour", "sin(2π × jour de la semaine / 7) du jour observé"),
+        _catalog_row("dow_cos", "calendrier", "predicted_at", "jour", "cos(2π × jour de la semaine / 7) du jour observé"),
+        _catalog_row("machine_age_days", "machine", "machine.commissioning_date", "-", "jours depuis la mise en service",
+                     "jours"),
+        _catalog_row("max_hourly_capacity_pieces", "machine", "machine.max_hourly_capacity_pieces", "-",
+                     "cadence nominale (Q05)", "pièces / h"),
+    ]
+    rows += [_catalog_row(c, "machine (catégorie)", f"machine.{c}" if c != "machine_code" else "clé", "-",
+                          "catégorie brute — encodée en phase 6 (ajustée sur le train)") for c in CATEGORICAL]
+    return pd.DataFrame(rows)
+
+
+def daily_telemetry(telemetry: pd.DataFrame) -> pd.DataFrame:
+    """Sommes journalières par machine (valeurs présentes uniquement) : base des fenêtres glissantes."""
+    t = telemetry.copy()
+    t["day"] = t["measured_at"].dt.floor("D")
+    x = (t["measured_at"] - HOUR0).dt.total_seconds() / 3600
+    agg = {"hours": ("measured_at", "size"),
+           "missing_hours": ("n_missing", lambda s: int((s > 0).sum())),
+           "atypical_hours": ("is_atypical", "sum"), "physical_limit_hours": ("is_physical_limit", "sum")}
+    for m in MEASURES:
+        v = t[m].astype("float64")
+        present = v.notna()
+        t[f"{m}__n"] = present.astype("float64")
+        t[f"{m}__s"] = v.fillna(0.0)
+        t[f"{m}__ss"] = (v ** 2).fillna(0.0)
+        t[f"{m}__sx"] = x.where(present, 0.0)
+        t[f"{m}__sxx"] = (x ** 2).where(present, 0.0)
+        t[f"{m}__sxy"] = (x * v).fillna(0.0)
+        for k in ("n", "s", "ss", "sx", "sxx", "sxy"):
+            agg[f"{m}__{k}"] = (f"{m}__{k}", "sum")
+        agg[f"{m}__min"] = (m, "min")
+        agg[f"{m}__max"] = (m, "max")
+    daily = t.groupby(["machine_code", "day"]).agg(**agg).reset_index()
+    # calendrier complet par machine (un jour sans télémétrie garde des sommes nulles)
+    full = []
+    for mc, g in daily.groupby("machine_code"):
+        idx = pd.date_range(g["day"].min(), g["day"].max(), freq="D")
+        full.append(g.set_index("day").reindex(idx).rename_axis("day").reset_index().assign(machine_code=mc))
+    return pd.concat(full, ignore_index=True)
+
+
+def telemetry_features(daily: pd.DataFrame) -> pd.DataFrame:
+    """Fenêtres 24 h / 72 h / 7 j se terminant à la fin du jour (= t). Fenêtre incomplète (début de série) -> vide."""
+    out = daily[["machine_code", "day"]].copy()
+    g = daily.groupby("machine_code", group_keys=False)
+    roll = lambda col, k, how="sum": g[col].apply(lambda s: getattr(s.rolling(k, min_periods=k), how)())  # noqa: E731
+    out["history_days"] = g["hours"].apply(lambda s: s.notna().rolling(7, min_periods=1).sum())
+    for w, k in WINDOWS.items():
+        for q in ("missing_hours", "atypical_hours", "physical_limit_hours"):
+            out[f"{q}_{w}"] = roll(q, k)
+        for m in MEASURES:
+            n, s_, ss = roll(f"{m}__n", k), roll(f"{m}__s", k), roll(f"{m}__ss", k)
+            sx, sxx, sxy = roll(f"{m}__sx", k), roll(f"{m}__sxx", k), roll(f"{m}__sxy", k)
+            n_ok = n.where(n > 0)
+            out[f"{m}_mean_{w}"] = s_ / n_ok
+            out[f"{m}_std_{w}"] = np.sqrt(((ss - s_ ** 2 / n_ok) / (n_ok - 1)).clip(lower=0)).where(n > 1)
+            out[f"{m}_min_{w}"] = roll(f"{m}__min", k, "min")
+            out[f"{m}_max_{w}"] = roll(f"{m}__max", k, "max")
+            den = n * sxx - sx ** 2
+            out[f"{m}_slope_{w}"] = ((n * sxy - sx * s_) / den.where(den > 0)).where(n > 2)
+    for m in MEASURES:   # moyenne du jour − moyenne des 7 jours précédents (D-7 .. D-1)
+        prev_s = g[f"{m}__s"].apply(lambda s: s.shift(1).rolling(7, min_periods=7).sum())
+        prev_n = g[f"{m}__n"].apply(lambda s: s.shift(1).rolling(7, min_periods=7).sum())
+        out[f"{m}_delta_24h_vs_prev7d"] = out[f"{m}_mean_24h"] - prev_s / prev_n.where(prev_n > 0)
+    return out.copy()
+
+
+def _window_counts(times: np.ndarray, values: np.ndarray, t: np.ndarray, w: np.timedelta64) -> np.ndarray:
+    """Somme de `values` pour les événements dans [t − w ; t[ (temps triés, numpy datetime64)."""
+    cum = np.concatenate([np.zeros((1, values.shape[1])), np.cumsum(values, axis=0)])
+    hi = np.searchsorted(times, t, side="left")
+    lo = np.searchsorted(times, t - w, side="left")
+    return cum[hi] - cum[lo]
+
+
+def event_features(keys: pd.DataFrame, incidents: pd.DataFrame, maintenance: pd.DataFrame) -> pd.DataFrame:
+    """Historique des incidents et maintenances **strictement avant** t, par machine."""
+    out = keys[["machine_code", "day", "predicted_at"]].copy()
+    cols = {c: np.full(len(out), np.nan) for c in
+            ["days_since_maintenance", "days_since_proactive", "days_since_reactive", "maintenances_30d",
+             "maintenance_hours_30d", "incidents_7d", "incidents_30d", "max_severity_7d", "days_since_incident",
+             *[f"{c}_7d" for c in INCIDENT_TYPES]]}
+    d7, d30 = np.timedelta64(7, "D"), np.timedelta64(30, "D")
+    for mc, idx in out.groupby("machine_code").groups.items():
+        pos = out.index.get_indexer(idx)
+        t = out.loc[idx, "predicted_at"].dt.tz_convert(None).to_numpy("datetime64[ns]")
+
+        def since(times: np.ndarray) -> np.ndarray:
+            if not len(times):                       # aucun événement de ce type : vide (jamais inventé)
+                return np.full(len(t), np.nan)
+            i = np.searchsorted(times, t, side="left")
+            last = np.where(i > 0, times[np.maximum(i - 1, 0)], np.datetime64("NaT", "ns"))
+            return (t - last) / np.timedelta64(1, "D")
+
+        mnt = maintenance[maintenance["machine_code"] == mc].sort_values("maintenance_at")
+        mt = mnt["maintenance_at"].dt.tz_convert(None).to_numpy("datetime64[ns]")
+        cols["days_since_maintenance"][pos] = since(mt)
+        for kind in ("proactive", "reactive"):
+            cols[f"days_since_{kind}"][pos] = since(mt[(mnt["maintenance_type"] == kind).to_numpy()])
+        mv = np.column_stack([np.ones(len(mnt)), mnt["duration_hours"].astype(float).to_numpy()])
+        c30 = _window_counts(mt, mv, t, d30)
+        cols["maintenances_30d"][pos], cols["maintenance_hours_30d"][pos] = c30[:, 0], c30[:, 1]
+
+        inc = incidents[incidents["machine_code"] == mc].sort_values("occurred_at")
+        it = inc["occurred_at"].dt.tz_convert(None).to_numpy("datetime64[ns]")
+        iv = np.column_stack([np.ones(len(inc)), inc[INCIDENT_TYPES].astype(float).to_numpy()])
+        c7, c30i = _window_counts(it, iv, t, d7), _window_counts(it, iv[:, :1], t, d30)
+        cols["incidents_7d"][pos], cols["incidents_30d"][pos] = c7[:, 0], c30i[:, 0]
+        for j, c in enumerate(INCIDENT_TYPES, start=1):
+            cols[f"{c}_7d"][pos] = c7[:, j]
+        cols["days_since_incident"][pos] = since(it)
+        sev = inc["severity"].astype(float).to_numpy()
+        hi, lo = np.searchsorted(it, t, side="left"), np.searchsorted(it, t - d7, side="left")
+        cols["max_severity_7d"][pos] = [sev[a:b].max() if b > a else 0.0 for a, b in zip(lo, hi)]
+    for c, v in cols.items():
+        out[c] = v
+    return out.drop(columns=["predicted_at"])
+
+
+def build_features(d: dict, targets: pd.DataFrame) -> pd.DataFrame:
+    """Table Gold (avant imputation, split, encodage) : clé + cible + variables (+ colonnes d'explication)."""
+    tel = telemetry_features(daily_telemetry(d["telemetry"]))
+    tel["day"] = tel["day"].dt.date
+    keys = targets[KEY_COLUMNS]
+    ev = event_features(keys, d["incidents"], d["maintenance"])
+    mach = d["machine"].copy()
+    out = targets.merge(tel, on=["machine_code", "day"], how="left", validate="one_to_one") \
+        .merge(ev, on=["machine_code", "day"], how="left", validate="one_to_one") \
+        .merge(mach, on="machine_code", how="left", validate="many_to_one").copy()
+    cap = out["max_hourly_capacity_pieces"].astype(float)
+    out["production_ratio_24h"] = out["pieces_produced_mean_24h"] / cap
+    out["production_ratio_7d"] = out["pieces_produced_mean_7d"] / cap
+    dow = pd.to_datetime(out["day"]).dt.day_of_week
+    out["dow_sin"], out["dow_cos"] = np.sin(2 * np.pi * dow / 7), np.cos(2 * np.pi * dow / 7)
+    out["machine_age_days"] = (pd.to_datetime(out["day"]) - pd.to_datetime(out["commissioning_date"])).dt.days + 1
+    features = feature_catalog()["feature"].tolist()
+    return out[[*KEY_COLUMNS, *TARGET_COLUMNS, *LEAKAGE_COLUMNS, *[f for f in features if f not in KEY_COLUMNS]]]
+
+
+def leakage_check(d: dict, targets: pd.DataFrame, gold_df: pd.DataFrame, dates: list[str]) -> pd.DataFrame:
+    """Preuve de non-fuite : pour chaque date, les variables recalculées avec les seules données antérieures à t
+    doivent être identiques à celles calculées sur toute la période."""
+    features = [f for f in feature_catalog()["feature"] if f not in CATEGORICAL]
+    rows = []
+    for day in dates:
+        t = pd.Timestamp(day, tz="UTC") + pd.Timedelta(days=1)
+        past = {**d,
+                "telemetry": d["telemetry"][d["telemetry"]["measured_at"] < t],
+                "incidents": d["incidents"][d["incidents"]["occurred_at"] < t],
+                "maintenance": d["maintenance"][d["maintenance"]["maintenance_at"] < t]}
+        tg = targets[targets["predicted_at"] <= t]
+        a = build_features(past, tg)
+        a = a[a["predicted_at"] == t].set_index("machine_code")[features].astype(float)
+        b = gold_df[gold_df["predicted_at"] == t].set_index("machine_code")[features].astype(float)
+        same = np.isclose(a.to_numpy(), b.loc[a.index].to_numpy(), equal_nan=True, rtol=1e-9, atol=1e-9)
+        rows.append({"Date (jour observé)": day, "Machines": len(a), "Variables": len(features),
+                     "Valeurs différentes": int((~same).sum()), "Status": "OK" if same.all() else "KO"})
+    return pd.DataFrame(rows)
+
+
+def feature_checks(gold_df: pd.DataFrame, targets: pd.DataFrame, leak: pd.DataFrame) -> pd.DataFrame:
+    cat = feature_catalog()
+    rows = [
+        ("Même lignes que la table de cible", len(gold_df) == len(targets)
+         and not gold_df.duplicated(["machine_code", "day"]).any(), f"{len(gold_df)} lignes"),
+        ("Aucune colonne d'explication du label parmi les variables",
+         not set(LEAKAGE_COLUMNS) & set(cat["feature"]), ", ".join(LEAKAGE_COLUMNS)),
+        ("Chaque variable est décrite (dictionnaire Gold)", set(cat["feature"]) <= set(gold_df.columns),
+         f"{len(cat)} variables"),
+        ("Non-fuite : variables identiques avec les seules données antérieures à t", (leak["Status"] == "OK").all(),
+         f"{len(leak)} dates testées"),
+        ("Aucune donnée personnelle (pseudonymes opérateur) parmi les colonnes",
+         not {c for c in gold_df.columns if "operator" in c or "badge" in c}, "-"),
+    ]
+    return pd.DataFrame([{"Check": c, "Status": "OK" if ok else "KO", "Detail": det} for c, ok, det in rows])
+
+
+def missing_by_feature(gold_df: pd.DataFrame) -> pd.DataFrame:
+    cat = feature_catalog().set_index("feature")
+    na = gold_df[cat.index].isna().sum()
+    out = pd.DataFrame({"Family": cat["family"], "Missing": na, "Missing %": (100 * na / len(gold_df)).round(2)})
+    return out[out["Missing"] > 0].sort_values("Missing", ascending=False).rename_axis("Feature").reset_index()
+
+
+def separation(gold_df: pd.DataFrame, top: int = 15) -> pd.DataFrame:
+    """Descriptif seulement (aucune sélection ici) : différence de moyenne standardisée positifs / négatifs,
+    sur les lignes mûres. Une éventuelle sélection de variables se fera sur le train uniquement."""
+    feats = [f for f in feature_catalog()["feature"] if f not in CATEGORICAL]
+    m = gold_df[gold_df["label_status"] == "mûr"]
+    pos, neg = m[m["label"] == 1][feats].astype(float), m[m["label"] == 0][feats].astype(float)
+    sd = m[feats].astype(float).std()
+    smd = ((pos.mean() - neg.mean()) / sd.where(sd > 0)).dropna()
+    out = smd.reindex(smd.abs().sort_values(ascending=False).index).head(top)
+    return pd.DataFrame({"Feature": out.index, "Std Mean Diff": out.round(3).to_numpy(),
+                         "Mean (label 1)": pos.mean()[out.index].round(3).to_numpy(),
+                         "Mean (label 0)": neg.mean()[out.index].round(3).to_numpy()})
+
+
+def plot_separation(sep: pd.DataFrame, out_dir: Path) -> Path:
+    """G06 — différence de moyenne standardisée (positifs − négatifs), une barre par variable."""
+    fig, ax = plt.subplots(figsize=(9, 4.6))
+    _style(ax)
+    s = sep.iloc[::-1]
+    ax.barh(s["Feature"], s["Std Mean Diff"], color=BLUE, edgecolor="white", lw=2, height=0.7, zorder=3)
+    ax.axvline(0, color=INK_2, lw=1)
+    for y, v in enumerate(s["Std Mean Diff"]):
+        ax.text(v + (0.02 if v >= 0 else -0.02), y, f"{v:+.2f}", va="center", ha="left" if v >= 0 else "right",
+                fontsize=7, color=INK_2)
+    ax.tick_params(axis="y", labelsize=7)
+    ax.set_xlabel("(moyenne label 1 − moyenne label 0) / écart-type", fontsize=8, color=INK_2)
+    ax.grid(axis="x", color=GRID, lw=0.6, zorder=0)
+    lim = float(s["Std Mean Diff"].abs().max()) * 1.25
+    ax.set_xlim(-lim if (s["Std Mean Diff"] < 0).any() else -0.05, lim)
+    ax.set_title("Variables les plus différentes avant un arrêt (descriptif, lignes mûres — aucune sélection)",
+                 loc="left", fontsize=10)
+    return _save(fig, out_dir, "G06_separation_variables.png")
+
+
+def write_feature_dictionary(project_root: Path = PROJECT_ROOT) -> tuple[Path, Path]:
+    """dictionary/gold.yaml et docs/DICTIONNAIRE_GOLD.md, générés depuis `feature_catalog` (source de vérité)."""
+    import yaml
+    cat = feature_catalog()
+    roles = {"key": KEY_COLUMNS, "target": TARGET_COLUMNS, "explanation_forbidden_as_feature": LEAKAGE_COLUMNS}
+    doc = {"version": "1.0.0", "date": "2026-11-30",
+           "generated_by": "src/indusense/gold.py (feature_catalog) — ne pas modifier à la main",
+           "grain": "1 ligne = 1 machine × 1 jour ; t = 00:00 UTC du lendemain",
+           "rule": "toute variable n'utilise que des données strictement antérieures à t (fenêtres se terminant à t)",
+           "roles": roles, "features": cat.to_dict("records")}
+    ypath = project_root / "dictionary" / "gold.yaml"
+    ypath.write_text("# Dictionnaire Gold — généré, ne pas modifier à la main\n"
+                     + yaml.safe_dump(doc, allow_unicode=True, sort_keys=False, width=120), encoding="utf-8")
+    lines = ["# Dictionnaire Gold", "",
+             "> **Document généré** depuis `src/indusense/gold.py` (`feature_catalog`) — ne pas modifier à la main.", "",
+             f"- Grain : {doc['grain']}", f"- Règle : {doc['rule']}", "",
+             "## Rôles des colonnes", "",
+             "| Rôle | Colonnes |", "|------|----------|",
+             f"| Clé | {', '.join(f'`{c}`' for c in KEY_COLUMNS)} |",
+             f"| Cible | {', '.join(f'`{c}`' for c in TARGET_COLUMNS)} |",
+             f"| Explication du label — **interdite comme variable** | {', '.join(f'`{c}`' for c in LEAKAGE_COLUMNS)} |",
+             "", f"## Variables ({len(cat)})", ""]
+    for fam, g in cat.groupby("family", sort=False):
+        lines += [f"### {fam} ({len(g)})", "", *_md(g.drop(columns="family")), ""]
+    mpath = project_root / "docs" / "DICTIONNAIRE_GOLD.md"
+    mpath.write_text("\n".join(lines), encoding="utf-8")
+    return ypath, mpath
+
+
+LEAK_TEST_DATES = ["2025-07-15", "2025-11-20", "2026-04-10"]
+
+
+def write_feature_report(r: dict, begin: datetime, end: datetime, project_root: Path = PROJECT_ROOT) -> Path:
+    out_dir = project_root / "artifacts" / "gold" / f"{begin:%Y-%m-%d}"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    fig = {p.stem: p.relative_to(out_dir).as_posix() for p in r["figures"]}
+    g, cat = r["gold"], feature_catalog()
+    fam = cat.groupby("family", sort=False).agg(Variables=("feature", "size"),
+                                                Exemples=("feature", lambda s: ", ".join(s.head(3)))).reset_index()
+    lines = [
+        "# Gold — Phase 3 : feature engineering", "",
+        f"- ProcessBeginAt: {begin:%d/%m/%Y %H:%M:%S}",
+        f"- ProcessEndAt: {end:%d/%m/%Y %H:%M:%S}",
+        f"- Rows: {len(g)} — Variables: {len(cat)} — Status: **{r['status']}**",
+        f"- Dictionnaire : `{r['dictionary'][0].relative_to(project_root).as_posix()}`, "
+        f"`{r['dictionary'][1].relative_to(project_root).as_posix()}`", "",
+        "## 1. Principe", "",
+        "Une variable à l'instant `t` (fin du jour) n'utilise que des données **strictement antérieures à `t`** : "
+        "télémétrie des heures se terminant au plus tard à `t`, incidents et maintenances antérieurs à `t`. Fenêtres "
+        "24 h (le jour), 72 h et 7 jours, toutes se terminant à `t`. Une fenêtre incomplète (début de série) donne une "
+        "valeur vide : rien n'est estimé ici (phase 4). Les catégories restent brutes (encodage en phase 6, ajusté "
+        "sur le train). Aucune donnée opérateur.", "",
+        "## 2. Familles de variables", "",
+        *_md(fam), "",
+        "## 3. Contrôles", "",
+        *_md(r["checks"]), "",
+        "### Preuve de non-fuite", "",
+        "Pour chaque date, toutes les variables sont recalculées avec les seules données antérieures à `t` puis "
+        "comparées à celles calculées sur toute la période :", "",
+        *_md(r["leakage"]), "",
+        "## 4. Valeurs manquantes (traitées en phase 4)", "",
+        *_md(r["missing"]), "",
+        "## 5. Lecture descriptive (aucune sélection)", "",
+        "Différence de moyenne standardisée entre jours positifs et négatifs (lignes mûres). Indicatif : la sélection "
+        "éventuelle de variables se fera **sur le train uniquement** pour éviter une fuite.", "",
+        *_md(r["separation"]), "",
+        f"![Séparation]({fig.get('G06_separation_variables', '')})", "",
+    ]
+    path = out_dir / f"variables_{begin:%H%M%S}.md"
+    path.write_text("\n".join(lines), encoding="utf-8")
+    return path
+
+
+def run_features(engine: Engine, project_root: Path = PROJECT_ROOT) -> tuple[dict, Path]:
+    """Phase 3 : variables (en mémoire ; export parquet en phase 7), dictionnaire Gold, preuve de non-fuite, rapport."""
+    begin = datetime.now()
+    d = read_silver(engine)
+    stops = unplanned_stops(d["maintenance"], d["incidents"])
+    maturity = label_maturity(stops, d["maintenance"], d["incidents"], pd.Timedelta(hours=LINK_MAX_DELAY_HOURS))
+    targets = target_table(d["telemetry"], stops, maturity["cutoff"])
+    gold_df = build_features(d, targets)
+    leak = leakage_check(d, targets, gold_df, LEAK_TEST_DATES)
+    chk = feature_checks(gold_df, targets, leak)
+    r = {"gold": gold_df, "leakage": leak, "checks": chk, "missing": missing_by_feature(gold_df),
+         "separation": separation(gold_df), "dictionary": write_feature_dictionary(project_root),
+         "status": "OK" if (chk["Status"] == "OK").all() else "KO"}
+    fig_dir = project_root / "artifacts" / "gold" / f"{begin:%Y-%m-%d}" / f"figures_{begin:%H%M%S}"
+    r["figures"] = [plot_separation(r["separation"], fig_dir)]
+    return r, write_feature_report(r, begin, datetime.now(), project_root)

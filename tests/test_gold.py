@@ -1,6 +1,8 @@
 """Tests du Gold — phase 1 (réception du Silver), sans base de données."""
 
+import numpy as np
 import pandas as pd
+import pytest
 
 from indusense import gold
 
@@ -86,3 +88,50 @@ def test_target_table_explains_positives_and_flags_immature_rows():
     chk = gold.target_checks(t.reset_index(), stops, cutoff, horizon_days=2)
     assert (chk["Status"] == "OK").all(), chk
     assert set(gold.LEAKAGE_COLUMNS) <= set(t.columns)
+
+
+def synthetic_silver(days: int = 10) -> dict:
+    hours = pd.date_range("2025-06-01", periods=24 * days, freq="h", tz="UTC")
+    x = (hours - gold.HOUR0).total_seconds() / 3600
+    tel = pd.DataFrame({"machine_code": "M1", "measured_at": hours, "n_missing": 0, "is_atypical": False,
+                        "is_physical_limit": False})
+    for i, m in enumerate(gold.MEASURES):
+        tel[m] = 2.0 * x + i                                         # série linéaire : pente 2 / h
+    inc = pd.DataFrame({"incident_id": ["I1", "I2"], "machine_code": "M1", "severity": [3, 5],
+                        "occurred_at": [T("2025-06-04 10:00"), T("2025-06-06 00:00")],
+                        **{c: [1, 0] for c in gold.INCIDENT_TYPES}})
+    mnt = pd.DataFrame({"maintenance_id": [1], "machine_code": "M1", "maintenance_at": [T("2025-06-03 06:00")],
+                        "maintenance_type": ["proactive"], "action_type": ["x"], "related_incident_id": [None],
+                        "duration_hours": [2.0]})
+    mach = pd.DataFrame({"machine_code": ["M1"], "model": ["X"], "production_line": ["Ligne-A"],
+                         "criticality": ["LOW"], "max_hourly_capacity_pieces": [10],
+                         "commissioning_date": [pd.Timestamp("2025-01-01").date()]})
+    return {"telemetry": tel, "incidents": inc, "maintenance": mnt, "machine": mach}
+
+
+def test_telemetry_windows_mean_slope_and_incomplete_history():
+    d = synthetic_silver()
+    f = gold.telemetry_features(gold.daily_telemetry(d["telemetry"])).set_index("day")
+    day = T("2025-06-05")
+    assert abs(f.loc[day, "temperature_c_slope_24h"] - 2.0) < 1e-9
+    assert abs(f.loc[T("2025-06-08"), "temperature_c_slope_7d"] - 2.0) < 1e-9          # 7 jours complets
+    assert pd.isna(f.loc[day, "temperature_c_slope_7d"])                                # 5 jours seulement
+    hours = pd.date_range(day, periods=24, freq="h")
+    assert abs(f.loc[day, "temperature_c_mean_24h"] - float(np.mean(2.0 * (hours - gold.HOUR0).total_seconds() / 3600))) < 1e-6
+    assert pd.isna(f.loc[T("2025-06-02"), "temperature_c_mean_72h"])               # 2 jours d'historique < 72 h
+    assert f.loc[T("2025-06-02"), "history_days"] == 2
+
+
+def test_features_use_only_data_strictly_before_t():
+    """Non-fuite : recalcul avec les seules données < t identique ; un incident à t exactement n'est pas compté."""
+    d = synthetic_silver()
+    stops = pd.DataFrame({"machine_code": pd.Series([], dtype="str"), "incident_id": pd.Series([], dtype="str"),
+                          "stop_at": pd.Series([], dtype="datetime64[us, UTC]")})
+    targets = gold.target_table(d["telemetry"], stops, T("2025-06-11 00:00"), horizon_days=1)
+    g = gold.build_features(d, targets)
+    leak = gold.leakage_check(d, targets, g, ["2025-06-05", "2025-06-08"])
+    assert (leak["Status"] == "OK").all(), leak
+    row = g[g["day"] == pd.Timestamp("2025-06-05").date()].iloc[0]     # t = 06/06 00:00 = instant de I2
+    assert row["incidents_7d"] == 1 and row["max_severity_7d"] == 3        # I2 (à t) exclu, I1 compté
+    assert row["days_since_maintenance"] == pytest.approx(2.75)            # 03/06 06:00 -> 06/06 00:00
+    assert not set(gold.LEAKAGE_COLUMNS) & set(gold.feature_catalog()["feature"])
