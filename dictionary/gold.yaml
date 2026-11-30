@@ -1,5 +1,5 @@
 # Dictionnaire Gold — généré, ne pas modifier à la main
-version: 1.0.0
+version: 1.1.0
 date: '2026-11-30'
 generated_by: src/indusense/gold.py (feature_catalog) — ne pas modifier à la main
 grain: 1 ligne = 1 machine × 1 jour ; t = 00:00 UTC du lendemain
@@ -17,6 +17,9 @@ roles:
   - next_stop_incident_id
   - next_stop_at
   - hours_to_next_stop
+  learning_filter:
+  - usable
+  - observed_days
 features:
 - feature: temperature_c_mean_24h
   family: mesures glissantes
@@ -725,4 +728,28 @@ features:
   source: machine.criticality
   window: '-'
   formula: catégorie brute — encodée en phase 6 (ajustée sur le train)
+  unit: '-'
+- feature: never_maintenance
+  family: indicateurs d'absence
+  source: days_since_maintenance (phase 4)
+  window: passé
+  formula: 1 si `days_since_maintenance` était vide (aucun événement depuis le début de l'observation), 0 sinon
+  unit: '-'
+- feature: never_proactive
+  family: indicateurs d'absence
+  source: days_since_proactive (phase 4)
+  window: passé
+  formula: 1 si `days_since_proactive` était vide (aucun événement depuis le début de l'observation), 0 sinon
+  unit: '-'
+- feature: never_reactive
+  family: indicateurs d'absence
+  source: days_since_reactive (phase 4)
+  window: passé
+  formula: 1 si `days_since_reactive` était vide (aucun événement depuis le début de l'observation), 0 sinon
+  unit: '-'
+- feature: never_incident
+  family: indicateurs d'absence
+  source: days_since_incident (phase 4)
+  window: passé
+  formula: 1 si `days_since_incident` était vide (aucun événement depuis le début de l'observation), 0 sinon
   unit: '-'

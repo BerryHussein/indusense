@@ -12,8 +12,9 @@
 | Clé | `machine_code`, `day`, `predicted_at` |
 | Cible | `label`, `label_status`, `exclusion_reason` |
 | Explication du label — **interdite comme variable** | `next_stop_incident_id`, `next_stop_at`, `hours_to_next_stop` |
+| Filtre d'apprentissage (phase 4) — **pas une variable** | `usable` (label mûr et historique ≥ 8 jours), `observed_days` |
 
-## Variables (118)
+## Variables (122)
 
 ### mesures glissantes (75)
 
@@ -177,3 +178,12 @@
 | model | machine.model | - | catégorie brute — encodée en phase 6 (ajustée sur le train) | - |
 | production_line | machine.production_line | - | catégorie brute — encodée en phase 6 (ajustée sur le train) | - |
 | criticality | machine.criticality | - | catégorie brute — encodée en phase 6 (ajustée sur le train) | - |
+
+### indicateurs d'absence (4)
+
+| feature | source | window | formula | unit |
+| --- | --- | --- | --- | --- |
+| never_maintenance | days_since_maintenance (phase 4) | passé | 1 si `days_since_maintenance` était vide (aucun événement depuis le début de l'observation), 0 sinon | - |
+| never_proactive | days_since_proactive (phase 4) | passé | 1 si `days_since_proactive` était vide (aucun événement depuis le début de l'observation), 0 sinon | - |
+| never_reactive | days_since_reactive (phase 4) | passé | 1 si `days_since_reactive` était vide (aucun événement depuis le début de l'observation), 0 sinon | - |
+| never_incident | days_since_incident (phase 4) | passé | 1 si `days_since_incident` était vide (aucun événement depuis le début de l'observation), 0 sinon | - |

@@ -135,3 +135,22 @@ def test_features_use_only_data_strictly_before_t():
     assert row["incidents_7d"] == 1 and row["max_severity_7d"] == 3        # I2 (à t) exclu, I1 compté
     assert row["days_since_maintenance"] == pytest.approx(2.75)            # 03/06 06:00 -> 06/06 00:00
     assert not set(gold.LEAKAGE_COLUMNS) & set(gold.feature_catalog()["feature"])
+
+
+def test_missing_phase_history_rule_and_structural_fill():
+    """Phase 4 : début de série non utilisable (motif) ; « jamais » = borne basse + indicateur, sans statistique."""
+    d = synthetic_silver(days=12)
+    stops = pd.DataFrame({"machine_code": pd.Series([], dtype="str"), "incident_id": pd.Series([], dtype="str"),
+                          "stop_at": pd.Series([], dtype="datetime64[us, UTC]")})
+    targets = gold.target_table(d["telemetry"], stops, T("2025-06-13 00:00"), horizon_days=1)
+    before = gold.history_rule(gold.build_features(d, targets))
+    assert (~before.loc[before["observed_days"] < gold.MIN_HISTORY_DAYS, "usable"]).all()
+    assert before.loc[before["observed_days"] < gold.MIN_HISTORY_DAYS, "exclusion_reason"].str.contains("historique").all()
+    after, registry = gold.fill_structural(before)
+    first = after.iloc[0]                                              # 01/06 : aucun incident ni réactive avant t
+    assert first["never_incident"] == 1 and first["days_since_incident"] == pytest.approx(1.0)
+    assert first["never_reactive"] == 1                                # aucune maintenance réactive dans les données
+    later = after[after["day"] == pd.Timestamp("2025-06-10").date()].iloc[0]
+    assert later["never_incident"] == 0 and later["days_since_incident"] == before.loc[later.name, "days_since_incident"]
+    assert (registry["Learned From Data"] == "non").all()
+    assert after["label"].equals(before["label"])

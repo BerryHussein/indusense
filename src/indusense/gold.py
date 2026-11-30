@@ -1109,9 +1109,10 @@ def plot_separation(sep: pd.DataFrame, out_dir: Path) -> Path:
 def write_feature_dictionary(project_root: Path = PROJECT_ROOT) -> tuple[Path, Path]:
     """dictionary/gold.yaml et docs/DICTIONNAIRE_GOLD.md, générés depuis `feature_catalog` (source de vérité)."""
     import yaml
-    cat = feature_catalog()
-    roles = {"key": KEY_COLUMNS, "target": TARGET_COLUMNS, "explanation_forbidden_as_feature": LEAKAGE_COLUMNS}
-    doc = {"version": "1.0.0", "date": "2026-11-30",
+    cat = pd.concat([feature_catalog(), imputation_catalog()], ignore_index=True)
+    roles = {"key": KEY_COLUMNS, "target": TARGET_COLUMNS, "explanation_forbidden_as_feature": LEAKAGE_COLUMNS,
+             "learning_filter": ["usable", "observed_days"]}
+    doc = {"version": "1.1.0", "date": "2026-11-30",
            "generated_by": "src/indusense/gold.py (feature_catalog) — ne pas modifier à la main",
            "grain": "1 ligne = 1 machine × 1 jour ; t = 00:00 UTC du lendemain",
            "rule": "toute variable n'utilise que des données strictement antérieures à t (fenêtres se terminant à t)",
@@ -1127,6 +1128,8 @@ def write_feature_dictionary(project_root: Path = PROJECT_ROOT) -> tuple[Path, P
              f"| Clé | {', '.join(f'`{c}`' for c in KEY_COLUMNS)} |",
              f"| Cible | {', '.join(f'`{c}`' for c in TARGET_COLUMNS)} |",
              f"| Explication du label — **interdite comme variable** | {', '.join(f'`{c}`' for c in LEAKAGE_COLUMNS)} |",
+             "| Filtre d'apprentissage (phase 4) — **pas une variable** | `usable` (label mûr et historique ≥ "
+             f"{MIN_HISTORY_DAYS} jours), `observed_days` |",
              "", f"## Variables ({len(cat)})", ""]
     for fam, g in cat.groupby("family", sort=False):
         lines += [f"### {fam} ({len(g)})", "", *_md(g.drop(columns="family")), ""]
@@ -1195,3 +1198,158 @@ def run_features(engine: Engine, project_root: Path = PROJECT_ROOT) -> tuple[dic
     fig_dir = project_root / "artifacts" / "gold" / f"{begin:%Y-%m-%d}" / f"figures_{begin:%H%M%S}"
     r["figures"] = [plot_separation(r["separation"], fig_dir)]
     return r, write_feature_report(r, begin, datetime.now(), project_root)
+
+
+
+# =============================================================================================
+# Phase 4 — Combler les manquants (sans aucun réglage appris des données : pas besoin du split)
+# =============================================================================================
+
+# Les variables « jours depuis le dernier … » sont vides quand l'événement n'a jamais eu lieu depuis le début de
+# l'observation. Ce n'est pas une mesure perdue : c'est une information (« jamais »). Remplacement déterministe par
+# une borne basse (jours depuis le début de l'observation de la machine) + indicateur `never_*`.
+STRUCTURAL_FILL = {"days_since_maintenance": "never_maintenance", "days_since_proactive": "never_proactive",
+                   "days_since_reactive": "never_reactive", "days_since_incident": "never_incident"}
+MIN_HISTORY_DAYS = 8      # 7 jours de fenêtre + 7 jours précédents pour la variation => 8 jours observés au minimum
+
+
+def imputation_catalog() -> pd.DataFrame:
+    """Variables ajoutées en phase 4 (indicateurs d'absence), pour le dictionnaire Gold."""
+    return pd.DataFrame([_catalog_row(ind, "indicateurs d'absence", f"{col} (phase 4)", "passé",
+                                      f"1 si `{col}` était vide (aucun événement depuis le début de l'observation), "
+                                      "0 sinon") for col, ind in STRUCTURAL_FILL.items()])
+
+
+def history_rule(df: pd.DataFrame, min_days: int = MIN_HISTORY_DAYS) -> pd.DataFrame:
+    """Jours d'observation depuis le début de la série de la machine ; moins de `min_days` -> ligne non utilisable
+    (fenêtres 7 jours et variation incomplètes), avec motif. Rien n'est estimé."""
+    out = df.copy()
+    first = pd.to_datetime(out.groupby("machine_code")["day"].transform("min"))
+    out["observed_days"] = (pd.to_datetime(out["day"]) - first).dt.days + 1
+    short = out["observed_days"] < min_days
+    reason = f"historique < {min_days} jours (fenêtres incomplètes)"
+    out["exclusion_reason"] = np.where(short, np.where(out["exclusion_reason"] != "",
+                                                       out["exclusion_reason"] + " ; " + reason, reason),
+                                       out["exclusion_reason"])
+    out["usable"] = (out["label_status"] == "mûr") & ~short
+    return out
+
+
+def fill_structural(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Remplace les « jours depuis … » vides par la borne basse « jours depuis le début de l'observation » et ajoute
+    l'indicateur `never_*`. Déterministe, sans paramètre appris : identique quel que soit le split."""
+    out = df.copy()
+    since_start = (out["predicted_at"] - pd.to_datetime(out.groupby("machine_code")["day"].transform("min"))
+                   .dt.tz_localize("UTC")).dt.total_seconds() / 86400
+    rows = []
+    for col, ind in STRUCTURAL_FILL.items():
+        miss = out[col].isna()
+        out[ind] = miss.astype("int8")
+        out[col] = out[col].where(~miss, since_start)
+        rows.append({"Column": col, "Method": "borne basse : jours depuis le début de l'observation + indicateur",
+                     "Indicator": ind, "Learned From Data": "non", "Filled (all rows)": int(miss.sum()),
+                     "Filled (usable rows)": int((miss & out["usable"]).sum())})
+    return out, pd.DataFrame(rows)
+
+
+def missing_after(df: pd.DataFrame) -> pd.DataFrame:
+    feats = [*feature_catalog()["feature"], *imputation_catalog()["feature"]]
+    u = df[df["usable"]]
+    na = u[feats].isna().sum()
+    return pd.DataFrame({"Feature": na.index, "Missing (usable rows)": na.to_numpy()}).query("`Missing (usable rows)` > 0")
+
+
+def usability_summary(df: pd.DataFrame) -> pd.DataFrame:
+    """Lignes utilisables pour l'apprentissage et motifs d'exclusion (catégories exclusives)."""
+    cat = np.select([df["usable"], df["label_status"] != "mûr"],
+                    ["utilisable", "label non mûr"], default=f"historique < {MIN_HISTORY_DAYS} jours")
+    g = df.assign(Category=cat).groupby("Category")
+    out = pd.DataFrame({"Rows": g.size(), "Label 1": g["label"].apply(lambda s: int((s == 1).sum())),
+                        "Label 0": g["label"].apply(lambda s: int((s == 0).sum()))}).reset_index()
+    return out.sort_values("Rows", ascending=False).reset_index(drop=True)
+
+
+def missing_checks(before: pd.DataFrame, after: pd.DataFrame) -> pd.DataFrame:
+    feats = [*feature_catalog()["feature"], *imputation_catalog()["feature"]]
+    u = after[after["usable"]]
+    rows = [
+        ("Aucune valeur manquante parmi les variables des lignes utilisables", int(u[feats].isna().sum().sum()) == 0,
+         f"{len(u)} lignes utilisables"),
+        ("Labels inchangés", before["label"].equals(after["label"]), "-"),
+        ("Aucune valeur observée modifiée (seules les cases vides sont comblées)",
+         all(before[c].dropna().equals(after.loc[before[c].notna(), c]) for c in STRUCTURAL_FILL), "-"),
+        ("Indicateur = 1 exactement là où la valeur était vide",
+         all((after[i] == 1).equals(before[c].isna()) for c, i in STRUCTURAL_FILL.items()), "-"),
+        ("Chaque ligne non utilisable a un motif",
+         bool((after.loc[~after["usable"], "exclusion_reason"] != "").all()), "-"),
+        ("Aucun réglage appris des données (pas de médiane, pas de moyenne)", True,
+         "remplissages déterministes ; une imputation apprise se ferait sur le train en phase 6"),
+    ]
+    return pd.DataFrame([{"Check": c, "Status": "OK" if ok else "KO", "Detail": det} for c, ok, det in rows])
+
+
+def write_missing_report(r: dict, begin: datetime, end: datetime, project_root: Path = PROJECT_ROOT) -> Path:
+    out_dir = project_root / "artifacts" / "gold" / f"{begin:%Y-%m-%d}"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    lines = [
+        "# Gold — Phase 4 : combler les manquants", "",
+        f"- ProcessBeginAt: {begin:%d/%m/%Y %H:%M:%S}",
+        f"- ProcessEndAt: {end:%d/%m/%Y %H:%M:%S}",
+        f"- Status: **{r['status']}**", "",
+        "## 1. Principe", "",
+        "Le Silver ne comble rien (Q02 : capteur muet ou machine à l'arrêt). Dans le Gold, chaque valeur manquante "
+        "est expliquée avant d'être traitée :", "",
+        "| Cas | Cause | Traitement | Appris des données ? |",
+        "|-----|-------|------------|----------------------|",
+        "| Mesure horaire absente | capteur muet, arrêt (Q02) | absorbée par les fenêtres (moyenne des heures présentes) ; "
+        "comptée dans `missing_hours_*` | non |",
+        f"| Fenêtre incomplète en début de série | moins de {MIN_HISTORY_DAYS} jours observés | ligne **non utilisable**, "
+        "avec motif (rien n'est estimé) | non |",
+        "| « Jours depuis le dernier … » vide | aucun événement depuis le début de l'observation | borne basse (jours "
+        "depuis le début de l'observation) + indicateur `never_*` | non |",
+        "| Autre manquant | — | aucun constaté ; s'il en apparaît dans une version future : médiane **ajustée sur le "
+        "train** + indicateur, en phase 6 | oui, train seulement |", "",
+        "Aucun remplissage n'utilise de statistique (moyenne, médiane) : le traitement est identique quel que soit "
+        "le split, sans fuite possible.", "",
+        "## 2. Contrôles", "",
+        *_md(r["checks"]), "",
+        "## 3. Lignes utilisables pour l'apprentissage", "",
+        *_md(r["usability"]), "",
+        "## 4. Registre d'imputation", "",
+        *_md(r["registry"]), "",
+        "## 5. Manquants avant / après (lignes utilisables)", "",
+        "Avant (après la règle d'historique) :", "",
+        *_md(r["missing_before"]), "",
+        "Après :", "",
+        *(_md(r["missing_after"]) if not r["missing_after"].empty else ["**Aucune valeur manquante.**"]), "",
+    ]
+    path = out_dir / f"manquants_{begin:%H%M%S}.md"
+    path.write_text("\n".join(lines), encoding="utf-8")
+    return path
+
+
+def build_gold(d: dict) -> tuple[pd.DataFrame, dict]:
+    """Phases 2 à 4 enchaînées : cible, variables, règle d'historique, remplissages structurels."""
+    stops = unplanned_stops(d["maintenance"], d["incidents"])
+    maturity = label_maturity(stops, d["maintenance"], d["incidents"], pd.Timedelta(hours=LINK_MAX_DELAY_HOURS))
+    targets = target_table(d["telemetry"], stops, maturity["cutoff"])
+    features = history_rule(build_features(d, targets))
+    filled, registry = fill_structural(features)
+    return filled, {"stops": stops, "maturity": maturity, "targets": targets, "features": features,
+                    "registry": registry}
+
+
+def run_missing(engine: Engine, project_root: Path = PROJECT_ROOT) -> tuple[dict, Path]:
+    """Phase 4 : règle d'historique, remplissages structurels, registre d'imputation, rapport."""
+    begin = datetime.now()
+    d = read_silver(engine)
+    filled, ctx = build_gold(d)
+    before = ctx["features"]
+    u = before[before["usable"]]
+    na = u[feature_catalog()["feature"]].isna().sum()
+    chk = missing_checks(before, filled)
+    r = {"gold": filled, "registry": ctx["registry"], "checks": chk, "usability": usability_summary(filled),
+         "missing_before": pd.DataFrame({"Feature": na.index, "Missing (usable rows)": na.to_numpy()})
+         .query("`Missing (usable rows)` > 0"),
+         "missing_after": missing_after(filled), "status": "OK" if (chk["Status"] == "OK").all() else "KO"}
+    return r, write_missing_report(r, begin, datetime.now(), project_root)

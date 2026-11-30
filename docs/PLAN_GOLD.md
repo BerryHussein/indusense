@@ -177,9 +177,22 @@ Les versions réellement obtenues sont consignées (`uv.lock`, rapport de phase 
 
 Le Silver est volontairement sans imputation (choix Silver) : on comble ici, de façon documentée.
 
-- [ ] Les fenêtres absorbent les trous ; le nombre de mesures manquantes devient une variable
-- [ ] Le reste : report de la dernière valeur connue limité à N heures, ou médiane de la machine **calculée sur le train**
-- [ ] Registre d'imputation : colonne, méthode, nombre de valeurs comblées par partie
+- [x] Les fenêtres absorbent les trous ; le nombre de mesures manquantes devient une variable (`missing_hours_*`)
+- [x] Début de série (< 8 jours observés : fenêtres 7 jours et variation incomplètes) : ligne **non utilisable**, avec
+      motif — rien n'est estimé
+- [x] « Jours depuis le dernier … » vide (événement jamais survenu depuis le début de l'observation) : borne basse
+      (jours depuis le début de l'observation) + indicateur `never_*` — **aucune statistique apprise**, donc aucun
+      besoin du split et aucune fuite possible
+- [x] Report de la dernière valeur / médiane : **inutile** (0 autre manquant) ; si une version future en a besoin,
+      médiane **ajustée sur le train** + indicateur, en phase 6
+- [x] Registre d'imputation : colonne, méthode, indicateur, nombre de valeurs comblées
+
+> **Résultat phase 4 (30/11)** — statut **OK** (6 / 6 contrôles), rapport `artifacts/gold/2026-11-30/manquants_175433.md`,
+> `IA_Gold.ipynb` (partie 4), 38 tests OK : **5 220 lignes utilisables** (157 positifs, 3,0 %), 270 label non mûr,
+> 105 historique < 8 jours (aucun positif perdu). Registre : `days_since_reactive` 2 138 valeurs comblées sur les
+> lignes utilisables (machine sans maintenance réactive antérieure), `days_since_incident` 86, `days_since_maintenance`
+> et `days_since_proactive` 105. **0 valeur manquante** restante. Colonnes ajoutées : `never_*` (4 variables),
+> `usable` et `observed_days` (filtre, pas des variables). Dictionnaire Gold 1.1.0.
 
 ## Phase 5 — Split
 

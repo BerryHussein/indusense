@@ -11,7 +11,7 @@ référentiel machines/maintenance).
    dans `artifacts/ingestion/identities/<AAAA-MM-JJ>/<nom>_HHMMSS.md`.
 2. **Data contracts** (26/11) : `contracts/*.yaml` définissent ce que chaque source doit contenir ;
    `IA_Contracts.ipynb` / `src/indusense/contracts.py` les contrôlent.
-3. **Médaillon** (en cours) : PostgreSQL sous Docker, couches `bronze` ✅ → `silver` ✅ → `gold`.
+3. **Médaillon** (en cours) : PostgreSQL sous Docker, couches `bronze` ✅ → `silver` ✅ → `gold` (phases 0 à 4 sur 9).
 
 ## État actuel
 
@@ -30,10 +30,18 @@ référentiel machines/maintenance).
   7 233 heures atypiques signalées.
 - **30/11** : réponses du formateur (rôle client) au formulaire Silver reportées et appliquées : dictionnaire 1.1.0,
   contrats `machine` / `telemetry` 1.1.0 (règle de capacité retirée, Q05), horodatages en UTC (Q07), C5 colonnes
-  reprises `NULL`. Silver régénéré (`20261130_160807`). Plan Gold : `docs/PLAN_GOLD.md` (cible = maintenances
-  réactives, D5 ; 25 événements seulement).
-- Tests : 27 OK (`uv run pytest`).
-- Git : `feature/bronze` poussée ; `feature/silver` (créée depuis `feature/bronze`) commitée, non poussée.
+  reprises `NULL`. G-Q3 (30/11) : `related_incident_id` incohérent (24 / 25 maintenances réactives sur une autre
+  machine) → règle de contrat `equalsReference` (`warning`, contrat `machine` 1.2.0). Silver actuel : `20261130_172539`.
+- **Gold en cours** (branche `feature/gold`) : plan `docs/PLAN_GOLD.md`, module `src/indusense/gold.py`, notebook
+  `IA_Gold.ipynb` (parties 1 à 4), rapports `artifacts/gold/2026-11-30/`, dictionnaire `dictionary/gold.yaml` +
+  `docs/DICTIONNAIRE_GOLD.md` (générés depuis le code). Cible : arrêt non planifié = dernier incident de la même
+  machine ≤ 24 h avant une maintenance réactive (D5, G-Q1–G-Q3) ; label à 7 jours, une ligne par machine et par jour.
+  5 595 jours-machine, **5 220 utilisables, 157 positifs (3,0 %)**, 118 variables + 4 indicateurs `never_*`,
+  non-fuite prouvée, 0 manquant. DVC initialisé (réserve `../dvc_gold_store`, chemin dans `.dvc/config.local`) ;
+  atelier du document 18 dans `../atelier_dvc_gold`.
+- Tests : 38 OK (`uv run pytest`).
+- Git : `feature/bronze`, `feature/silver` poussées ; `feature/gold` poussée jusqu'à la phase 1 (`ac342fa`),
+  commits suivants locaux. Pas de PR (après validation du formateur).
 
 ## Règles et décisions en vigueur
 
@@ -56,12 +64,16 @@ référentiel machines/maintenance).
   statuts exclusifs retenue / copie / conflit / quarantaine ; valeurs atypiques = drapeaux (saturation, MAD 3,5,
   IQR 1,5, LOF 20 / 1,5, par machine) ; aucune imputation ; règles dans `dictionary/silver.yaml` + contrats.
 - Le guide du formateur pour le Silver est `../14_bronze_vers_silver_guide_stagiaires-didactique.md`.
+- Gold : document du formateur `../18_DVC_GOLD_PARQUET_VERSIONING_LOCAL.md` ; règles du plan (aucune fuite temporelle,
+  aucun label inventé — inconnu ≠ 0, tout réglage appris sur le train, pas de SMOTE dans le Gold, aucune donnée
+  opérateur, le parquet jamais dans Git) ; colonnes `next_stop_*` / `hours_to_next_stop` interdites comme variables ;
+  le formateur joue aussi le rôle du client (formulaires `docs/FORMULAIRE_*.md`).
 
 ## Environnement
 
 - Windows, VS Code, projet uv, Python 3.15. Kernel : `.venv\Scripts\python.exe`.
 - Dépendances : pandas, sqlglot, pyyaml, sqlalchemy, psycopg[binary], python-dotenv, matplotlib, seaborn, scipy,
-  scikit-learn (+ ipykernel, pytest en dev).
+  scikit-learn, pyarrow 26.0.1, dvc 3.67.1 (+ ipykernel, pytest en dev).
 - Docker Desktop ; infra de la formation dans `C:\hber\6 - Formation\IA\TP\tools` (`docker-compose.yml`, `dock.env`) :
   `docker compose --env-file dock.env up -d db admin`.
 - PostgreSQL : `127.0.0.1:5434`, base `indusense_db`, utilisateur `indusense_user`.
@@ -80,17 +92,23 @@ référentiel machines/maintenance).
 - `datas/` disparu après un changement de branche (fichiers retirés de Git) → restaurer avec `git show <commit>:datas/…`
   puis rétablir les fins de ligne CRLF (comparer le SHA-256 avec `bronze._ingestion_log`).
 - Heredoc Bash contenant des apostrophes qui échoue → écrire le script dans un fichier puis l'exécuter.
+- Docker Desktop arrêté (requête qui ne répond pas) → le démarrer, attendre `tools-db-1 (healthy)`.
+- `dvc pull` refuse d'écraser un fichier absent du cache (« unsaved files ») → protection normale ; ne pas forcer sans
+  savoir ce qu'on écrase.
 
 ## Prochaines étapes
 
-- Pousser `feature/silver` et ouvrir des Pull Requests vers `main` (avec accord).
-- Relire `docs/CHOIX_BRONZE.md` et `docs/CHOIX_SILVER.md` (colonne Avis) ; valider avec le formateur.
-- Obtenir les réponses aux questions ouvertes (Q02–Q08, Q10, Q11), notamment Q03 (conflits) et Q05 (capacité).
+- **Gold, phase 5 — split** : temporel sur la période utilisable, bornes choisies pour avoir des arrêts dans chaque
+  partie (aucun arrêt en février et mars 2026), purge de 7 jours entre les parties.
+- Gold, phases 6 à 9 : encodage / scaling ajustés sur le train (niveau « prêt pour le modèle »), export parquet,
+  `dvc add` + `dvc push` + tag `gold-v1`, fiche `docs/GOLD_VERSIONS.md`, méthodologie, skill `gold-dvc`.
+- Pousser `feature/gold` (avec accord) ; PR après validation du formateur.
+- Relire `docs/CHOIX_BRONZE.md` et `docs/CHOIX_SILVER.md` (colonne Avis) ; Bronze : A5 non répondue.
 - Corriger le bug de la fiche d'identité (`maintenance_at` max) quand l'utilisateur le décidera.
-- Étape Gold : indicateurs métier à définir (fenêtres de mesures avant incident, labels de panne).
 
 ## Index du journal
 
 - [2026-11-20](2026-11-20.md) — création du notebook d'identification (CSV + SQL), README, Git, journal de bord, skill d'automatisation.
 - [2026-11-26](2026-11-26.md) — plan médaillon, data contracts, Docker/PostgreSQL, ingestion Bronze (méthodologie, notebook, anonymisation, hash).
 - [2026-11-27](2026-11-27.md) — choix Bronze, retrait des données personnelles, Silver complet (plan, réception, dictionnaire, 6 gestes, graphiques, méthodologie, skill ingestion-silver).
+- [2026-11-30](2026-11-30.md) — formulaires de questions, réponses du formateur appliquées au Silver (Q03, Q05, Q07, C5, G-Q3), plan Gold (DVC), Gold phases 0 à 4.
