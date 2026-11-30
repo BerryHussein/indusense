@@ -254,4 +254,59 @@ Commentaire : Si des choses doivent faire l'objet de modifications, alors, il fa
 
 ---
 
+## E. Nouvelles questions — préparation du Gold (ajoutées le 30/11)
+
+Constats faits après application des réponses ci-dessus (Silver régénéré le 30/11). Détail :
+[QUESTIONS_OUVERTES_SILVER.md](QUESTIONS_OUVERTES_SILVER.md) § E et [PLAN_GOLD.md](PLAN_GOLD.md).
+
+- Formulaire E rempli par : Client (formateur)
+- Date : 30/11/2026 — réponses reportées dans `PLAN_GOLD.md` et `QUESTIONS_OUVERTES_SILVER.md`
+
+### G-Q1 — Peu d'arrêts non planifiés : 25 maintenances réactives seulement
+
+25 maintenances réactives (et 90 proactives) pour 15 machines sur environ un an. Avec une prédiction par heure et un
+horizon de 24 h : ≈ 0,5 % de lignes positives, et 3 ou 4 arrêts seulement dans la partie test.
+
+**Horizon de prédiction** (« un arrêt non planifié dans les … ») :
+
+- [ ] 24 h
+- [ ] 48 h
+- [x] 7 jours **(recommandé** : plus de positifs, délai d'action réaliste pour la maintenance**)**
+- [ ] Autre : ____
+
+**Fréquence des prédictions :**
+
+- [ ] Une par heure et par machine (≈ 130 000 lignes)
+- [x] Une par jour et par machine (≈ 5 600 lignes) **(recommandé** avec un horizon de plusieurs jours**)**
+- [ ] Autre : ____
+
+**Si le nombre d'arrêts reste trop faible :**
+
+- [x] Garder la cible « maintenance réactive » et l'assumer (évaluation par arrêt, pas seulement par ligne) **(recommandé)**
+- [ ] Élargir la cible aux incidents graves (sévérité ≥ ____)
+- [ ] Élargir la cible à tous les incidents
+- [ ] Autre : ____
+
+Répondu par : Client (formateur) — non signé dans le formulaire, attribué comme G-Q2 — Commentaire : ____
+
+### G-Q2 — Instant de l'arrêt non planifié
+
+Entre un incident et la maintenance réactive qui lui est liée (`related_incident_id`), il s'écoule au moins 40 h,
+**36 jours en médiane** et jusqu'à 103 jours (dates en UTC).
+
+**Quel instant représente l'arrêt non planifié ?**
+
+- [x] L'**incident** lié (`occurred_at`) : l'arrêt commence quand l'incident est déclaré **(recommandé** : plus proche des
+      mesures qui le précèdent**)**
+- [ ] La **maintenance** (`maintenance_at`) : l'arrêt a lieu au moment de l'intervention
+- [ ] Les deux (deux cibles distinctes)
+- [ ] Autre : ____
+
+**Un délai de plusieurs semaines est-il normal** (attente de pièces, intervention planifiée après l'incident…) ?
+[x] Oui  [ ] Non → erreur de date possible  [ ] Ne sait pas
+
+Répondu par : CLient — Commentaire : ____
+
+---
+
 _Une fois rempli : « reporte les réponses du formulaire »._

@@ -17,7 +17,7 @@ réponses, décisions) reste dans les registres d'origine : [QUESTIONS_METIER.md
 | B. Questions métier | Métier | 0 (1 complément facultatif) |
 | C. Choix Silver à valider | Formateur | 0 |
 | D. Décisions en attente de ta part | Toi | 3 |
-| E. Nouvelles questions (préparation du Gold) | Formateur (rôle client) | 2 |
+| E. Nouvelles questions (préparation du Gold) | Formateur (rôle client) | 0 (décidées le 30/11) |
 
 ---
 
@@ -56,11 +56,23 @@ Décidé le 30/11 : D3 — sévérités laissées en `warning` (badge, doublons)
 
 ---
 
-## E. Nouvelles questions — préparation du Gold
+## E. Questions de préparation du Gold — décidées le 30/11
 
-Constats faits en appliquant les réponses (Silver du 30/11) :
+Réponses du client (formateur) dans [FORMULAIRE_SILVER.md](FORMULAIRE_SILVER.md), section E ; appliquées dans
+[PLAN_GOLD.md](PLAN_GOLD.md) (G1 à G3).
 
-| Id | Constat | Question | Impact |
-|----|---------|----------|--------|
-| G-Q1 | Seulement **25 maintenances réactives** (90 proactives) pour 15 machines | Avec une prédiction par heure et un horizon de 24 h, ≈ 0,5 % de positifs et 3 ou 4 événements dans le test : faut-il un horizon plus long, une prédiction par jour, ou une cible élargie ? | Faisabilité du modèle |
-| G-Q2 | Délai entre l'incident et la maintenance réactive liée : **40 h minimum, 36 jours en médiane, 103 jours au maximum** (UTC) | L'instant de l'arrêt non planifié est-il celui de l'**incident** (`occurred_at`) ou celui de la **maintenance** (`maintenance_at`) ? | Définition du label et de son instant |
+| Id | Constat | Réponse | Effet sur le Gold |
+|----|---------|---------|-------------------|
+| G-Q1 | Seulement 25 maintenances réactives (90 proactives) pour 15 machines | Horizon **7 jours** ; **une prédiction par jour et par machine** ; **garder la cible** « maintenance réactive » (évaluation par arrêt) | 160 jours-machine positifs sur 3 810 mûrs (4,2 %) au lieu de ≈ 0,5 % |
+| G-Q2 | Délai incident → maintenance réactive : 40 h à 103 jours (médiane 36 jours) | Instant de l'arrêt = **l'incident lié** (`occurred_at`) ; un délai de plusieurs semaines est **normal** | Le label se place sur l'incident, au plus près des mesures qui le précèdent |
+
+### Conséquence constatée en appliquant les réponses : maturité des labels
+
+- La maintenance est connue jusqu'au **30/05/2026** et le délai incident → maintenance réactive atteint **103 jours**.
+- Le dernier incident suivi d'une maintenance réactive date du **17/02/2026** ; les 370 incidents postérieurs n'ont
+  pas encore eu le temps d'être suivis d'une maintenance enregistrée : leur label est **inconnu**, pas « 0 ».
+- Règle appliquée (règle 2 du plan Gold, « aucun label inventé ») : les jours de prédiction dont la fenêtre de 7 jours
+  dépasse le **17/02/2026** sont exclus avec motif « label non mûr ».
+- Conséquence sur le split : un découpage 70 / 15 / 15 de toute la période laisserait **0 arrêt dans le test**. Le
+  split temporel se fera sur la période mûre, avec des bornes choisies pour avoir des arrêts dans chaque partie
+  (ordre de grandeur : 15 / 5 / 5 arrêts).

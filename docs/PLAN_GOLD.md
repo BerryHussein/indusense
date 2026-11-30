@@ -29,8 +29,10 @@ variables calculées sans fuite temporelle, labels confirmés, split préparé, 
 | Commandes du document | Écrites pour macOS / Linux : à adapter à Windows + uv (`uv add`, Git Bash) |
 | Lieu de l'atelier | Le document travaille dans un **dossier séparé** et n'initialise pas DVC dans indusense ; la consigne demande de versionner **notre** Gold |
 | Cible (réponse D5 du 30/11) | « On veut inférer les **arrêts non planifiés** : seules les **maintenances réactives** doivent être utilisées » |
-| Taux de positifs attendu | **25 maintenances réactives** (90 proactives) pour 15 machines : avec une prédiction par heure et un horizon de 24 h, ≈ 0,5 % de positifs et 3 ou 4 événements dans le test → déséquilibre très fort (G-Q1) |
-| Délai incident → maintenance réactive | 40 h minimum, **36 jours en médiane**, 103 jours au maximum (UTC) : l'instant de l'arrêt est à préciser (G-Q2) |
+| Taux de positifs attendu | **25 maintenances réactives** (90 proactives), 13 machines concernées. Réponse G-Q1 (horizon 7 jours, une prédiction par jour) : sur la période mûre, **160 jours-machine positifs sur 3 810, soit 4,2 %** (au lieu de ≈ 0,5 % par heure à 24 h) |
+| Délai incident → maintenance réactive | 40 h minimum, **36 jours en médiane**, 103 jours au maximum (UTC), jugé normal (G-Q2) ; l'arrêt est daté par **l'incident lié** |
+| Maturité des labels | Maintenance connue jusqu'au 30/05/2026, délai jusqu'à 103 jours → dernier arrêt connu le **17/02/2026** ; au-delà, label **inconnu** (370 incidents en attente). Période utilisable : 01/06/2025 → 17/02/2026 |
+| Répartition des arrêts | 2025-06 : 3, 07 : 4, 08 : 4, 09 : 4, 10 : 3, 11 : 1, 12 : 0, 2026-01 : 3, 02 : 3 — un split 70 / 15 / 15 de toute la période mettrait **0 arrêt dans le test** |
 | Questions Silver | Toutes décidées le 30/11 (formateur, rôle client) : Silver régénéré (`20261130_160807`) — doublons Q03 résolus, horodatages en UTC (Q07), capacité = cadence nominale (Q05) |
 
 ## Une contradiction à arbitrer : consigne et document 18
@@ -50,9 +52,9 @@ Réponse retenue (recommandation G5) : **deux niveaux**, tous deux versionnés p
 
 | # | Décision | Recommandation retenue | Alternatives |
 |---|---|---|---|
-| G1 | Cible | **Révisé 30/11 (D5)** : binaire — au moins une **maintenance réactive** (arrêt non planifié) sur la même machine dans l'horizon. Instant de l'arrêt (incident lié ou maintenance) à confirmer (G-Q2) | Tout incident (ancienne proposition, écartée par D5) ; par type d'incident |
-| G2 | Horizon et fenêtres | **Horizon 24 h** ; variables sur fenêtres **6 h et 24 h** (le document cite 24 h et une consolidation de 48 h) | Horizon 48 h ; fenêtres 1 h / 12 h / 72 h |
-| G3 | Instant de prédiction | **Chaque heure de télémétrie de chaque machine** (≈ 130 000 lignes) | Une prédiction par jour et par machine |
+| G1 | Cible | **Décidé 30/11 (D5, G-Q1, G-Q2)** : binaire — au moins un **arrêt non planifié** sur la même machine dans l'horizon ; arrêt = incident lié à une maintenance réactive, daté par l'**incident** (`occurred_at`). Cible gardée malgré 25 arrêts ; évaluation aussi **par arrêt** | Tout incident ; incidents graves (écartés par le client) |
+| G2 | Horizon et fenêtres | **Décidé 30/11 (G-Q1)** : horizon **7 jours** ; variables sur fenêtres **24 h, 72 h et 7 jours** (agrégats des mesures horaires) | 24 h / 48 h (écartés) |
+| G3 | Instant de prédiction | **Décidé 30/11 (G-Q1)** : **une prédiction par jour et par machine**, en fin de journée (00:00 UTC du lendemain) — ≈ 3 800 lignes mûres | Une par heure (écartée) |
 | G4 | Atelier DVC | D'abord dans un **dossier séparé** `../atelier_dvc_gold` (comme le demande le document), puis DVC dans indusense pour le vrai Gold | Directement dans indusense |
 | G5 | Niveaux de Gold | **Canonique + prêt pour le modèle** (voir ci-dessus) | Canonique seul ; transformé seul (déconseillé) |
 | G6 | Copie dans PostgreSQL (`gold`) | **Optionnelle** : le parquet est le livrable ; une copie en base sert à la consultation dans pgAdmin | Obligatoire / aucune |
@@ -103,11 +105,12 @@ Les versions réellement obtenues sont consignées (`uv.lock`, rapport de phase 
 
 ## Phase 2 — Définir la cible
 
-- [ ] Instant de prédiction `t` = chaque heure de télémétrie par machine (G3)
-- [ ] Label = 1 si au moins une **maintenance réactive** (arrêt non planifié) sur la même machine dans `]t ; t + horizon]`,
-      0 si l'absence est observée (G1, G2) ; les maintenances proactives (arrêts planifiés) ne sont **pas** des positifs
-- [ ] Avant de figer G2 / G3 : nombre de positifs par horizon (24 h, 48 h, 7 jours) et par grain (heure, jour) —
-      seulement 25 événements (G-Q1)
+- [ ] Instant de prédiction `t` = fin de chaque journée (00:00 UTC du lendemain), par machine (G3)
+- [ ] Label = 1 si au moins un **incident lié à une maintenance réactive** survient sur la même machine dans
+      `]t ; t + 7 jours]` (G1, G2) ; 0 si l'absence est observée ; les maintenances proactives (arrêts planifiés) ne sont
+      **pas** des positifs
+- [ ] **Maturité** : label connu seulement si `t + 7 jours` ≤ 30/05/2026 − 103 jours (délai maximal constaté) =
+      **17/02/2026** ; au-delà, lignes exclues avec motif « label non mûr » (borne recalculée à chaque version)
 - [ ] **Maturité** : les heures dont l'horizon n'est pas entièrement observé (fin des données, trous) sont **exclues
       avec motif, jamais forcées à 0**
 - [ ] Comptes de labels par classe, par machine et par mois
@@ -116,8 +119,8 @@ Les versions réellement obtenues sont consignées (`uv.lock`, rapport de phase 
 
 | Famille | Variables |
 |---|---|
-| Mesures glissantes | Moyenne, écart-type, min, max, pente sur 6 h et 24 h : température, pression, tension, rotation, pièces |
-| Variations | Écart à l'heure précédente, écart à la moyenne 24 h |
+| Mesures glissantes | Moyenne, écart-type, min, max, pente sur 24 h, 72 h et 7 jours (à partir des mesures horaires) : température, pression, tension, rotation, pièces |
+| Variations | Écart entre la journée et la moyenne des 7 jours précédents ; tendance sur 7 jours |
 | Production | Rapport production / capacité horaire (sens à confirmer : Q05) |
 | Qualité Silver | Nombre de drapeaux atypiques et de saturations dans la fenêtre ; nombre de mesures manquantes |
 | Maintenance | Temps depuis la dernière maintenance, type (proactive / réactive) |
@@ -138,8 +141,10 @@ Le Silver est volontairement sans imputation (choix Silver) : on comble ici, de 
 
 ## Phase 5 — Split
 
-- [ ] **Split temporel** ≈ 70 / 15 / 15 (train / valid / test), commun à toutes les machines
-- [ ] **Écart de purge égal à l'horizon (24 h)** entre les parties : retrait des heures dont la fenêtre de label
+- [ ] **Split temporel** sur la période mûre (01/06/2025 → 17/02/2026), commun à toutes les machines, bornes choisies
+      pour placer des arrêts dans chaque partie (ordre de grandeur 15 / 5 / 5 arrêts) ; un 70 / 15 / 15 de toute la
+      période donnerait 0 arrêt dans le test
+- [ ] **Écart de purge égal à l'horizon (7 jours)** entre les parties : retrait des jours dont la fenêtre de label
       chevaucherait la partie suivante
 - [ ] Pas de split aléatoire (autocorrélation horaire → fuite)
 - [ ] Preuves : dates de chaque partie, lignes et labels par partie, tests de non-chevauchement
