@@ -30,14 +30,14 @@ Colonne **Avis** à remplir : ✅ d'accord, ❌ à changer, ❓ à discuter.
 | 18 | Dictionnaire | Renommages : `machine_id` → `machine_code`, `timestamp` → `measured_at` | Guide | |
 | 19 | Dictionnaire | `date` + `time` des incidents réunies en `occurred_at` (TIMESTAMP) | Interprété | |
 | 20 | Dictionnaire | Colonnes opérateur renommées `operator_pseudo` / `badge_pseudo` | Interprété | |
-| 21 | Dictionnaire | Colonnes jamais alimentées (`is_active`, `created_at`, `updated_at`) non reprises, avec motif | Interprété | |
+| 21 | Dictionnaire | ~~Colonnes jamais alimentées non reprises~~ → **révisé 30/11 (C5)** : reprises, valeur `NULL` (choix 51) | Interprété | |
 | 22 | Dictionnaire | Types : mesures `DOUBLE PRECISION`, durée `NUMERIC(5,2)`, sévérité `SMALLINT` | Technique | |
 | 23 | Dictionnaire | Heures locales sans fuseau (`TIMESTAMP`) sauf maintenance (`TIMESTAMPTZ`, source en +00) | Interprété | |
 | 24 | Dictionnaire | Colonnes communes : lien Bronze, lot, exécution Silver, drapeaux qualité, colonnes absentes | Interprété | |
 | 25 | Dictionnaire | 12 contrôles de cohérence automatiques par table (48 au total) | Ajouté | |
 | 26 | Dictionnaire | Clé `telemetry (machine_code, measured_at)` conservée mais marquée « à confirmer » (Q03) | Guide | |
 | 27 | Gestes | 4 statuts exclusifs par ligne Bronze : retenue, copie, conflit, quarantaine | Guide | |
-| 28 | Gestes | Conflit : tout le groupe (même clé, contenu différent) est écarté en attente de Q03 | Guide | |
+| 28 | Gestes | Conflit : tout le groupe (même clé, contenu différent) est écarté en attente de règle — **telemetry : règle Q03 reçue le 30/11** (choix 49) | Guide | |
 | 29 | Gestes | Copie stricte : la 1re ligne source est gardée, les autres tracées | Interprété | |
 | 30 | Gestes | Règles des contrats réévaluées sur les valeurs **typées** Silver | Interprété | |
 | 31 | Gestes | `error` → quarantaine, `warning` → drapeau ; règles de table (`rowCount`, `maxNullRatio`) au rapport | Interprété | |
@@ -58,6 +58,10 @@ Colonne **Avis** à remplir : ✅ d'accord, ❌ à changer, ❓ à discuter.
 | 46 | Graphiques | Pearson **et** Spearman, avec le nombre de couples présents | Guide | |
 | 47 | Graphiques | Avant / après : quantiles Bronze vs Silver + écarts dans les groupes en conflit | Guide | |
 | 48 | Graphiques | Graphiques d'absences / complétude non refaits : ceux de la phase 1 | Technique | |
+| 49 | Révision 30/11 | Q03 : règle `duplicate_rule: keep_first` dans le dictionnaire (telemetry) — 1re ligne source gardée, autres tracées dans `_copies` avec leur contenu | Interprété | |
+| 50 | Révision 30/11 | Q07 : horodatages telemetry / incidents en UTC (`timezone: UTC`, `TIMESTAMPTZ`) | Guide | |
+| 51 | Révision 30/11 | C5 : `is_active`, `created_at`, `updated_at` repris `NULL`, sans contrainte `NOT NULL` ; décrits dans le contrat `machine` 1.1.0 | Interprété | |
+| 52 | Révision 30/11 | Q05 : règle « pièces ≤ capacité horaire » retirée du contrat `telemetry` 1.1.0 (cadence nominale) | Guide | |
 
 ## 1. Bibliothèques (phase 0)
 
@@ -189,6 +193,7 @@ Fichiers : `dictionary/silver.yaml` (source, version 1.0.0), `docs/DICTIONNAIRE_
 - **Justification** : jamais alimentées par le script (défauts SQL non appliqués car le script n'est pas exécuté) :
   elles ne portent aucune information. Le contrôle « chaque colonne Bronze est reprise ou exclue avec motif » garantit
   qu'aucune colonne n'est oubliée.
+- **Révision 30/11 (C5, formateur)** : « on conserve et on normalise » → les 3 colonnes sont reprises avec la valeur `NULL` (choix 51). Le script source les déclare `NOT NULL DEFAULT TRUE / NOW()` : le défaut n'a jamais été appliqué au fichier, la table Silver n'impose donc pas `NOT NULL`.
 
 ### #22 — Types PostgreSQL
 - **Décision** : mesures `DOUBLE PRECISION` (3 décimales, calculs statistiques), `duration_hours` `NUMERIC(5,2)`
@@ -199,6 +204,7 @@ Fichiers : `dictionary/silver.yaml` (source, version 1.0.0), `docs/DICTIONNAIRE_
   `TIMESTAMPTZ` (la source porte `+00`).
 - **Justification** : ne pas déclarer UTC sans le savoir (guide, geste 2) → Q07.
 - **Limite** : rapprochement maintenance / télémétrie possiblement décalé de 1 à 2 h tant que Q07 est ouverte.
+- **Révision 30/11 (Q07, formateur)** : telemetry et incidents sont en **UTC** → `TIMESTAMPTZ` (choix 50) ; les trois tables se comparent sans tolérance.
 
 ### #24 — Colonnes communes
 - **Décision** : `_bronze_hash`, `_source_line`, `_batch_id` (lien Bronze), `_silver_run_id`, `_quality_flags`
@@ -215,6 +221,7 @@ Fichiers : `dictionary/silver.yaml` (source, version 1.0.0), `docs/DICTIONNAIRE_
 - **Décision** : `(machine_code, measured_at)` déclarée, statut « à confirmer ».
 - **Justification** : le guide demande de ne pas dédupliquer sans validation de la clé ; les 1 340 conflits seront
   mis en quarantaine en phase 3 tant que Q03 est ouverte.
+- **Révision 30/11 (Q03, formateur)** : clé `(machine_code, measured_at)` **validée** ; les doublons sont des doubles transmissions (choix 49).
 
 ## 4. Les 6 gestes (phase 3)
 
@@ -234,6 +241,7 @@ rapport `artifacts/silver/2026-11-27/silver_170332.md`.
 - **Résultat** : 2 686 lignes (1 340 groupes, 2,0 % de la télémétrie) ; `pieces_produced` ne diffère **jamais**,
   les 4 mesures diffèrent légèrement → piste « relevés répétés » ou « sous-mesures » (Q03).
 - **Alternative écartée** : moyenne des lignes du groupe — c'est une règle métier, pas à inventer.
+- **Révision 30/11 (Q03, C1)** : le principe reste (sans règle, tout le groupe attend) ; pour la télémétrie, la règle est connue : 1re ligne gardée (choix 49). Résultat : `silver._conflicts` vide, 1 346 lignes dans `silver._copies` (motif « double transmission »), 134 280 lignes retenues.
 
 ### #29 — Copies strictes
 - **Décision** : même clé et même hash → la ligne de plus petit `_source_line` est gardée, les autres tracées
@@ -252,11 +260,13 @@ rapport `artifacts/silver/2026-11-27/silver_170332.md`.
   (rapport), pas sur une ligne.
 - **Résultat** : 0 quarantaine ; drapeaux : 698 incidents (badge / plusieurs noms), 37 136 heures de télémétrie
   (production > capacité).
+- **Révision 30/11 (C2, D3)** : sévérités validées ; la règle de capacité est retirée du contrat (Q05, choix 52) ; badge / plusieurs noms et doublons restent en `warning`.
 
 ### #32 — Périmètre des valeurs atypiques
 - **Décision** : télémétrie, lignes retenues uniquement (les conflits sont exclus), par machine.
 - **Justification** : une machine est le groupe comparable le plus fin ; le guide prévient qu'un mélange de machines
   peut rendre « anormale » une mesure normale. La comparaison par modèle est prévue en phase 4 (graphiques).
+- **Révision 30/11 (C3, Q11)** : comparaison par machine validée (« les machines sont utilisées différemment »).
 
 ### #33 — Méthodes et seuils
 | Méthode | Paramètre | Raison |
@@ -267,6 +277,7 @@ rapport `artifacts/silver/2026-11-27/silver_170332.md`.
 | LOF | 20 voisins, facteur > 1,5 | valeurs par défaut de scikit-learn ; combinaisons rares |
 
 - **Limite** : seuils standards, non calibrés sur le métier ; ils sont enregistrés dans `silver._run_log.parameters`.
+- **Révision 30/11 (Q11, Q04)** : seuils standards validés ; la « saturation » est lue comme **limite physique atteinte** (valeur réelle), pas comme une borne de capteur.
 
 ### #34 — Préparation du LOF
 - **Décision** : par machine, chaque mesure est centrée sur sa médiane et divisée par son IQR ; seules les lignes
@@ -279,6 +290,7 @@ rapport `artifacts/silver/2026-11-27/silver_170332.md`.
   médiane ou bornes de la machine) est dans `silver._anomalies`.
 - **Résultat** : 11 978 signalements sur 7 260 lignes distinctes ; 42 728 lignes retenues portent au moins un drapeau
   (contrat ou atypique).
+- **Révision 30/11 (C4)** : validé. Après Q03 : 7 233 lignes signalées sur 134 280 retenues (5,4 %).
 
 ### #36 — Contexte incidents
 - **Décision** : pour chaque méthode, part des lignes signalées suivies d'un incident sur la même machine dans les 24 h,
@@ -296,6 +308,7 @@ rapport `artifacts/silver/2026-11-27/silver_170332.md`.
 ### #38 — Rechargement complet
 - **Décision** : chaque exécution supprime et recrée les tables et registres `silver.*`.
 - **Limite** : pas d'historique des exécutions précédentes en base (les rapports Markdown datés le conservent).
+- **Révision 30/11 (C6, formateur)** : validé. Commentaire : si une règle change, on repart du Bronze et le résultat est un autre jeu de données (nouvelle version du dictionnaire / des contrats, nouveau rapport daté).
 
 ### #39 — Clés primaires
 - **Décision** : `PRIMARY KEY` sur la clé métier de chaque table Silver : PostgreSQL refuse tout doublon résiduel.
@@ -346,3 +359,4 @@ rapport `artifacts/silver/2026-11-27/graphiques_171145.md` (figures 09 à 16).
   l'histoire racontée par les données. Dans les groupes en conflit, l'écart maximal est de 0,09 unité (< 0,04
   écart-type) et la production est identique → les conflits sont très probablement des **doubles transmissions**
   d'un même relevé (Q03).
+- **Révision 30/11** : la figure 16 porte désormais sur les doubles transmissions tracées dans `silver._copies` (mêmes écarts : 0,09 unité au plus, 100 % des groupes sous 0,1 écart-type).

@@ -7,7 +7,7 @@ dataContractSpecification: 1.1.0
 id: indusense-telemetry
 info:
   title: Télémétrie horaire des machines
-  version: 1.0.0
+  version: 1.1.0   # 30/11/2026 : règle « pièces <= capacité horaire » retirée (Q05) ; horodatage en UTC (Q07)
   status: active
   owner: Équipe production InduSense
   description: >
@@ -37,7 +37,7 @@ models:
         type: timestamp
         required: true
         config: { inputFormat: "%d/%m/%Y %H:%M" }
-        description: Début de l'heure de mesure (JJ/MM/AAAA HH:MM).
+        description: Début de l'heure de mesure (JJ/MM/AAAA HH:MM), en UTC (Q07).
       temperature_c:
         type: number
         required: false
@@ -89,13 +89,6 @@ models:
         engine: indusense
         description: Au plus 1 % de vitesses de rotation manquantes.
         implementation: { rule: maxNullRatio, column: rotation_mean_rpm, max: 0.01, severity: warning }
-      - type: custom
-        engine: indusense
-        description: Les pièces produites ne dépassent pas la capacité horaire de la machine.
-        implementation:
-          rule: lessOrEqualReference
-          column: pieces_produced
-          key: machine_id
-          reference: machine.max_hourly_capacity_pieces
-          referenceKey: machine_code
-          severity: warning
+      # Règle retirée le 30/11/2026 (Q05, réponse du formateur) : max_hourly_capacity_pieces est une cadence
+      # nominale, la dépasser est normal. Ancienne règle : pieces_produced <= machine.max_hourly_capacity_pieces
+      # (lessOrEqualReference, warning).

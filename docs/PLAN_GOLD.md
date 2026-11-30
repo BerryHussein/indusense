@@ -28,8 +28,10 @@ variables calculées sans fuite temporelle, labels confirmés, split préparé, 
 | Python 3.15 | DVC ne le cite pas encore explicitement (signalé par le document 18) : principal risque d'installation |
 | Commandes du document | Écrites pour macOS / Linux : à adapter à Windows + uv (`uv add`, Git Bash) |
 | Lieu de l'atelier | Le document travaille dans un **dossier séparé** et n'initialise pas DVC dans indusense ; la consigne demande de versionner **notre** Gold |
-| Taux de positifs attendu | ≈ 16,8 % des heures de télémétrie sont suivies d'un incident dans les 24 h (mesuré en Silver) : déséquilibre modéré |
-| Questions ouvertes | Q03 (conflits), Q05 (capacité), Q07 (fuseau) influencent le Gold : v1 construite avec le statu quo |
+| Cible (réponse D5 du 30/11) | « On veut inférer les **arrêts non planifiés** : seules les **maintenances réactives** doivent être utilisées » |
+| Taux de positifs attendu | **25 maintenances réactives** (90 proactives) pour 15 machines : avec une prédiction par heure et un horizon de 24 h, ≈ 0,5 % de positifs et 3 ou 4 événements dans le test → déséquilibre très fort (G-Q1) |
+| Délai incident → maintenance réactive | 40 h minimum, **36 jours en médiane**, 103 jours au maximum (UTC) : l'instant de l'arrêt est à préciser (G-Q2) |
+| Questions Silver | Toutes décidées le 30/11 (formateur, rôle client) : Silver régénéré (`20261130_160807`) — doublons Q03 résolus, horodatages en UTC (Q07), capacité = cadence nominale (Q05) |
 
 ## Une contradiction à arbitrer : consigne et document 18
 
@@ -48,13 +50,13 @@ Réponse retenue (recommandation G5) : **deux niveaux**, tous deux versionnés p
 
 | # | Décision | Recommandation retenue | Alternatives |
 |---|---|---|---|
-| G1 | Cible | **Binaire** : au moins un incident sur la même machine dans l'horizon ; détail par type ou par sévérité plus tard | Multi-label par type d'incident ; sévérité |
+| G1 | Cible | **Révisé 30/11 (D5)** : binaire — au moins une **maintenance réactive** (arrêt non planifié) sur la même machine dans l'horizon. Instant de l'arrêt (incident lié ou maintenance) à confirmer (G-Q2) | Tout incident (ancienne proposition, écartée par D5) ; par type d'incident |
 | G2 | Horizon et fenêtres | **Horizon 24 h** ; variables sur fenêtres **6 h et 24 h** (le document cite 24 h et une consolidation de 48 h) | Horizon 48 h ; fenêtres 1 h / 12 h / 72 h |
 | G3 | Instant de prédiction | **Chaque heure de télémétrie de chaque machine** (≈ 130 000 lignes) | Une prédiction par jour et par machine |
 | G4 | Atelier DVC | D'abord dans un **dossier séparé** `../atelier_dvc_gold` (comme le demande le document), puis DVC dans indusense pour le vrai Gold | Directement dans indusense |
 | G5 | Niveaux de Gold | **Canonique + prêt pour le modèle** (voir ci-dessus) | Canonique seul ; transformé seul (déconseillé) |
 | G6 | Copie dans PostgreSQL (`gold`) | **Optionnelle** : le parquet est le livrable ; une copie en base sert à la consultation dans pgAdmin | Obligatoire / aucune |
-| G7 | Fuseau (Q07) | v1 : **heure locale naïve**, rapprochement avec la maintenance (UTC) avec une tolérance ; v2 après réponse | Conversion en `Europe/Paris` ou UTC |
+| G7 | Fuseau (Q07) | **Réglé le 30/11** : tout est en UTC dans le Silver, rapprochements exacts | — |
 
 ## Outils à installer
 
@@ -96,12 +98,16 @@ Les versions réellement obtenues sont consignées (`uv.lock`, rapport de phase 
 
 - [ ] Manifeste Silver → Gold : identifiant d'exécution Silver (`silver._run_log`), volumes par table
 - [ ] Périmètre : lignes **retenues** uniquement ; conflits (Q03) et quarantaines exclus, avec comptes
-- [ ] État des questions ouvertes qui influencent le Gold (Q03, Q05, Q07, Q02, Q10) et règle appliquée en attendant
+- [ ] Réponses du 30/11 prises en compte : doublons résolus (Q03), UTC (Q07), cadence nominale (Q05), trous à combler
+      (Q02), faible production ≠ panne (Q10), aucune donnée opérateur (Q06)
 
 ## Phase 2 — Définir la cible
 
 - [ ] Instant de prédiction `t` = chaque heure de télémétrie par machine (G3)
-- [ ] Label = 1 si au moins un incident sur la même machine dans `]t ; t + 24 h]`, 0 si l'absence est observée (G1, G2)
+- [ ] Label = 1 si au moins une **maintenance réactive** (arrêt non planifié) sur la même machine dans `]t ; t + horizon]`,
+      0 si l'absence est observée (G1, G2) ; les maintenances proactives (arrêts planifiés) ne sont **pas** des positifs
+- [ ] Avant de figer G2 / G3 : nombre de positifs par horizon (24 h, 48 h, 7 jours) et par grain (heure, jour) —
+      seulement 25 événements (G-Q1)
 - [ ] **Maturité** : les heures dont l'horizon n'est pas entièrement observé (fin des données, trous) sont **exclues
       avec motif, jamais forcées à 0**
 - [ ] Comptes de labels par classe, par machine et par mois
@@ -159,7 +165,7 @@ Le Silver est volontairement sans imputation (choix Silver) : on comble ici, de 
 - [ ] Fiche de version dans `docs/GOLD_VERSIONS.md` : dates couvertes, lignes, labels par classe et par partie,
       commit du code, version du Silver, état des questions ouvertes, décision
 - [ ] Test de retour à `gold-v1` (`git switch --detach gold-v1` + `dvc checkout`)
-- [ ] Après les réponses au formulaire (Q03, Q05, Q07…) : reconstruction, `gold-v2` avec la raison du changement
+- [ ] À chaque nouvelle réponse (G-Q1, G-Q2, plages physiques Q04…) : reconstruction, `gold-v2` avec la raison du changement
 
 ## Phase 9 — Documentation et sauvegarde
 

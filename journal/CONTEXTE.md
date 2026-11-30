@@ -25,8 +25,13 @@ référentiel machines/maintenance).
 - **Silver terminé** (27/11) : `IA_Silver.ipynb` (réception, dictionnaire, 6 gestes, graphiques), modules
   `reception.py`, `dictionary.py`, `silver.py`, `visuals.py`, dictionnaire `dictionary/silver.yaml`, méthodologie
   `docs/METHODO_SILVER.md`, choix `docs/CHOIX_SILVER.md` (48), questions `docs/QUESTIONS_METIER.md` (Q01–Q11).
-  Tables `silver.telemetry` (132 940), `silver.releves_incidents` (1 245), `silver.machine` (15),
-  `silver.maintenance` (115) + registres `silver._*` ; 2 686 lignes en conflit (Q03), 7 260 heures atypiques signalées.
+  Tables `silver.telemetry` (134 280), `silver.releves_incidents` (1 245), `silver.machine` (15),
+  `silver.maintenance` (115) + registres `silver._*` ; 1 346 doubles transmissions écartées (Q03, 1re ligne gardée),
+  7 233 heures atypiques signalées.
+- **30/11** : réponses du formateur (rôle client) au formulaire Silver reportées et appliquées : dictionnaire 1.1.0,
+  contrats `machine` / `telemetry` 1.1.0 (règle de capacité retirée, Q05), horodatages en UTC (Q07), C5 colonnes
+  reprises `NULL`. Silver régénéré (`20261130_160807`). Plan Gold : `docs/PLAN_GOLD.md` (cible = maintenances
+  réactives, D5 ; 25 événements seulement).
 - Tests : 27 OK (`uv run pytest`).
 - Git : `feature/bronze` poussée ; `feature/silver` (créée depuis `feature/bronze`) commitée, non poussée.
 
@@ -46,7 +51,8 @@ référentiel machines/maintenance).
   - Bronze = brut, aucun filtrage ; rechargement complet rejouable.
 - Aucun secret dans le code, les notebooks ni le journal (identifiants et sel lus dans `../tools/dock.env`).
 - Décision du 26/11 : **ne rien corriger pour l'instant** dans les contrats ni dans la fiche d'identité.
-- Silver (27/11) : Bronze laissé en l'état malgré `'nan'` / hash NaN (Q01, Q09) ; conflits Q03 en statu quo ;
+- Silver (27/11) : Bronze laissé en l'état malgré `'nan'` / hash NaN (Q01, Q09) ; conflits Q03 en statu quo
+  (résolus le 30/11 : doubles transmissions, 1re ligne gardée) ;
   statuts exclusifs retenue / copie / conflit / quarantaine ; valeurs atypiques = drapeaux (saturation, MAD 3,5,
   IQR 1,5, LOF 20 / 1,5, par machine) ; aucune imputation ; règles dans `dictionary/silver.yaml` + contrats.
 - Le guide du formateur pour le Silver est `../14_bronze_vers_silver_guide_stagiaires-didactique.md`.

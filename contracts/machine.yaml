@@ -7,7 +7,7 @@ dataContractSpecification: 1.1.0
 id: indusense-machine
 info:
   title: Référentiel machines et interventions de maintenance
-  version: 1.0.0
+  version: 1.1.0   # 30/11/2026 : created_at / updated_at décrits (réponse C5 du formateur)
   status: active
   owner: Équipe maintenance InduSense
   description: >
@@ -69,6 +69,16 @@ models:
         required: false
         description: Non alimenté par le script (valeur par défaut TRUE en base).
         config: { trueValues: ["true"], falseValues: ["false"] }
+      created_at:
+        type: timestamp
+        required: false
+        description: Non alimenté par le script (valeur par défaut NOW() en base). Repris NULL en Silver (C5).
+        config: { inputFormat: ISO8601 }
+      updated_at:
+        type: timestamp
+        required: false
+        description: Non alimenté par le script (valeur par défaut NOW() en base). Repris NULL en Silver (C5).
+        config: { inputFormat: ISO8601 }
     quality:
       - type: custom
         engine: indusense
@@ -126,6 +136,16 @@ models:
         required: true
         exclusiveMinimum: 0
         maximum: 24
+      created_at:
+        type: timestamp
+        required: false
+        description: Non alimenté par le script (valeur par défaut NOW() en base). Repris NULL en Silver (C5).
+        config: { inputFormat: ISO8601 }
+      updated_at:
+        type: timestamp
+        required: false
+        description: Non alimenté par le script (valeur par défaut NOW() en base). Repris NULL en Silver (C5).
+        config: { inputFormat: ISO8601 }
     quality:
       - type: custom
         engine: indusense

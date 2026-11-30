@@ -95,8 +95,8 @@ date sans format, une donnée personnelle non pseudonymisée ou une question abs
 | Statut | Où | Règle |
 |--------|----|-------|
 | `retenue` | `silver.<table>` | toutes les autres lignes (avec drapeaux éventuels) |
-| `copie` | `silver._copies` | même clé + même hash : la 1re ligne source est gardée |
-| `conflit` | `silver._conflicts` | même clé + contenu différent : **tout le groupe**, en attente de règle |
+| `copie` | `silver._copies` | même clé + même hash : la 1re ligne source est gardée ; **ou** même clé + contenu différent quand le dictionnaire fixe une règle (`duplicate_rule`, telemetry : double transmission Q03 → 1re ligne gardée) |
+| `conflit` | `silver._conflicts` | même clé + contenu différent **sans règle** : tout le groupe, en attente de décision |
 | `quarantaine` | `silver._quarantine` | règle de contrat de sévérité `error` en défaut |
 
 Priorité : conflit > quarantaine > copie > retenue. Contrôle : retenue + copie + conflit + quarantaine = lignes Bronze,
@@ -106,12 +106,17 @@ par lot.
 
 Application du dictionnaire. Renommages : `machine_id` → `machine_code`, `timestamp` → `measured_at`,
 `date` + `time` → `occurred_at`, `operator_name` → `operator_pseudo`, `operator_badge` → `badge_pseudo`.
+Horodatages en **UTC** (`TIMESTAMPTZ`) pour les trois tables datées (Q07). Colonnes non fournies par la source
+(`is_active`, `created_at`, `updated_at`) reprises `NULL` (C5).
 Échecs : `silver._conversion_failures` (valeur d'origine, motif).
 
 ### Geste 3 — Copies et conflits
 
-Clé métier lue dans le dictionnaire (et les contrats). Un conflit garde les colonnes qui diffèrent et la ligne complète
-(JSON) pour la décision métier ; aucune ligne n'est choisie arbitrairement.
+Clé métier lue dans le dictionnaire (et les contrats). Sans règle, un conflit garde les colonnes qui diffèrent et la
+ligne complète (JSON) pour la décision métier ; aucune ligne n'est choisie arbitrairement. Avec une règle métier
+(`duplicate_rule` du dictionnaire, décidée par le client), la règle est appliquée et tracée : pour la télémétrie
+(Q03, 30/11), la 1re ligne source est gardée et chaque ligne écartée est inscrite dans `silver._copies` avec le motif,
+les colonnes qui diffèrent et le contenu des deux lignes.
 
 ### Geste 4 — Qualifier
 
@@ -149,28 +154,42 @@ Rapprochement par lot et par statut ; clés uniques ; pseudonymes conformes ; no
 |-------|---------|
 | `telemetry`, `releves_incidents`, `machine`, `maintenance` | Lignes retenues, typées, + `_bronze_hash`, `_source_line`, `_batch_id`, `_silver_run_id`, `_quality_flags`, `_missing` |
 | `_quarantine` | Règle `error` en défaut : colonne, règle, motif, ligne (JSON sans pseudonymes) |
-| `_copies` | Ligne gardée ↔ ligne écartée (hash, n° de ligne) |
+| `_copies` | Ligne gardée ↔ ligne écartée (hash, n° de ligne), règle appliquée, colonnes qui diffèrent, contenu gardé / écarté (JSON) |
 | `_conflicts` | Groupe, clé, colonnes qui diffèrent, ligne (JSON), décision |
 | `_anomalies` | Ligne, colonne, méthode, valeur, score, seuil, détail |
 | `_conversion_failures` | Valeur d'origine et motif de chaque échec de conversion |
 | `_transformations` | Une ligne par règle appliquée : étape, table, colonne, règle, version, lignes traitées / concernées |
 | `_run_log` | Exécution : dates, version du dictionnaire et des contrats, lots Bronze, paramètres, statut |
 
-## 9. Résultats du 27/11/2026
+## 9. Résultats
+
+### 30/11/2026 — après les réponses du formateur (exécution `20261130_160807`)
+
+Dictionnaire **1.1.0**, contrats `machine` 1.1.0, `releves_incidents` 1.0.0, `telemetry` 1.1.0 ; rapport
+`artifacts/silver/2026-11-30/silver_160807.md`, graphiques `graphiques_160836.md`.
 
 | Table | Bronze | Retenues | Copies | Conflits | Quarantaine |
 |-------|--------|----------|--------|----------|-------------|
-| telemetry | 135 626 | 132 940 | 0 | 2 686 | 0 |
+| telemetry | 135 626 | 134 280 | 1 346 | 0 | 0 |
 | releves_incidents | 1 245 | 1 245 | 0 | 0 | 0 |
 | maintenance | 115 | 115 | 0 | 0 | 0 |
 | machine | 15 | 15 | 0 | 0 | 0 |
 
-- Réception : **GO SILVER AVEC RÉSERVES** ; dictionnaire : 48 / 48 contrôles OK ; 0 échec de conversion.
-- Lignes non retenues : uniquement les 1 340 groupes de télémétrie en conflit (Q03, statu quo) — écarts infimes,
-  doubles transmissions probables.
-- Drapeaux : 698 incidents (badge / plusieurs noms), 37 136 heures (production > capacité), 7 260 heures atypiques.
-- Les heures atypiques sont suivies d'un incident dans 64 à 100 % des cas contre 16,8 % en moyenne : ce sont surtout des
-  **précurseurs**, d'où le choix de les signaler sans les supprimer.
+- Dictionnaire : 48 / 48 contrôles OK ; 0 échec de conversion.
+- Q03 : 1 340 groupes de doubles transmissions → 1re ligne gardée, 1 346 lignes écartées et tracées (`silver._copies`).
+- Q05 : plus de drapeau de capacité (règle retirée du contrat). Drapeaux : 698 incidents (badge / plusieurs noms),
+  7 233 heures atypiques (5,4 % des lignes retenues).
+- Q07 : horodatages en UTC ; délai incident → maintenance réactive liée : 40 h au minimum, 36 jours en médiane.
+- Les heures atypiques restent suivies d'un incident dans 64 à 100 % des cas contre 16,8 % en moyenne.
+
+### 27/11/2026 — première exécution (questions ouvertes)
+
+| Table | Bronze | Retenues | Copies | Conflits | Quarantaine |
+|-------|--------|----------|--------|----------|-------------|
+| telemetry | 135 626 | 132 940 | 0 | 2 686 | 0 |
+
+- Réception : **GO SILVER AVEC RÉSERVES**. Conflits Q03 en statu quo (groupes entiers écartés) ; 37 136 drapeaux
+  « production > capacité » ; 7 260 heures atypiques.
 
 ## 10. Vérifier le résultat
 
@@ -192,9 +211,10 @@ SELECT count(*) FROM silver.telemetry WHERE cardinality(_quality_flags) = 0;
 
 ## 11. Limites et questions ouvertes
 
-- Seuils de détection standards, non calibrés par le métier (Q11).
-- Fuseau horaire des dates non confirmé : rapprochements à ± 1–2 h (Q07).
-- Conflits non résolus (Q03), capacité horaire à requalifier (Q05), badges partagés (Q06), heures à faible production (Q10).
+- Réponses du formateur (rôle client) du 30/11 appliquées : Q03, Q05, Q07, Q08, C5 ; Q02, Q04, Q06, Q10, Q11 et
+  C1–C4, C6 confirment les choix existants (`docs/QUESTIONS_METIER.md`).
+- Plages physiques réelles des mesures non fournies (Q04) : la « saturation » est lue comme limite physique atteinte.
+- Une faible production n'est pas une panne (Q10) : à ne pas utiliser comme label dans le Gold.
 - Pas d'historique des exécutions en base (rechargement complet) ; les rapports datés le conservent.
 - Lien statistique « atypique → incident » : corrélation, pas causalité.
 

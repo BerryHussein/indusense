@@ -48,11 +48,17 @@ def load_silver(engine: Engine) -> dict[str, pd.DataFrame]:
         "machine": q("SELECT * FROM silver.machine"),
         "anomalies": q("SELECT bronze_hash, machine_code, measured_at, column_name, method, value, score "
                        "FROM silver._anomalies"),
-        "conflicts": q("SELECT group_id, business_key, row_data FROM silver._conflicts"),
+        # Groupes de même clé au contenu différent : conflits en attente, ou doubles transmissions résolues (Q03)
+        # dont la ligne gardée et les lignes écartées sont tracées dans silver._copies.
+        "conflicts": q("SELECT group_id::text AS group_id, row_data FROM silver._conflicts "
+                       "UNION ALL SELECT DISTINCT business_key, kept_data FROM silver._copies WHERE kept_data IS NOT NULL "
+                       "UNION ALL SELECT business_key, discarded_data FROM silver._copies WHERE discarded_data IS NOT NULL"),
         "run": q("SELECT * FROM silver._run_log"),
     }
-    # maintenance en UTC (+00) ; télémétrie et incidents en heure locale naïve (Q07) : comparaison naïve assumée
-    d["maintenance"]["maintenance_at"] = pd.to_datetime(d["maintenance"]["maintenance_at"], utc=True).dt.tz_localize(None)
+    # Q07 : télémétrie, incidents et maintenance sont tous en UTC (TIMESTAMPTZ) : comparaison directe.
+    for name, col in (("telemetry", "measured_at"), ("incidents", "occurred_at"), ("maintenance", "maintenance_at"),
+                      ("anomalies", "measured_at")):
+        d[name][col] = pd.to_datetime(d[name][col], utc=True)
     d["telemetry"] = d["telemetry"].merge(d["machine"][["machine_code", "model"]], on="machine_code")
     return d
 
@@ -290,7 +296,7 @@ def plot_conflict_gaps(gaps: pd.DataFrame, out_dir: Path) -> tuple[Path, pd.Data
     ax.text(-0.4, 0.101, "0,1 écart-type", fontsize=7, color="grey", va="bottom")
     ax.set_ylim(0, 0.12)
     ax.set(ylabel="écart dans le groupe / écart-type", xlabel="",
-           title="Conflits (même machine, même heure) : taille des écarts entre lignes du groupe")
+           title="Doubles transmissions (même machine, même heure) : taille des écarts entre lignes du groupe")
     summary = data.groupby("Measure").agg(Groups=("Gap", "size"), Median_Gap=("Gap", "median"),
                                           Max_Gap=("Gap", "max"), Median_Ratio=("Gap / Std", "median"),
                                           Share_Below_0_1_Std=("Gap / Std", lambda s: round(100 * (s < 0.1).mean(), 1)))
@@ -365,12 +371,14 @@ def write_report(r: dict, begin: datetime, end: datetime, project_root: Path = P
         "**Question** : le traitement a-t-il changé l'histoire racontée par les données ?", "",
         f"![Avant après]({fig['before_after']})", "",
         *_md(ba), "",
-        "**Lecture** : les quantiles Bronze et Silver sont comparés mesure par mesure ; seules les lignes en conflit "
-        "(2 % de la télémétrie) sont absentes du Silver, aucune valeur n'est modifiée ni estimée.", "",
-        f"![Écarts des conflits]({fig['conflicts']})", "",
+        "**Lecture** : les quantiles Bronze et Silver sont comparés mesure par mesure ; seules les doubles "
+        "transmissions écartées (Q03 : 1re ligne gardée, ≈ 1 % de la télémétrie) sont absentes du Silver, aucune "
+        "valeur n'est modifiée ni estimée.", "",
+        f"![Écarts des doubles transmissions]({fig['conflicts']})", "",
         *_md(r["conflict_summary"]), "",
-        "**Lecture** : taille des écarts entre les lignes d'un même groupe en conflit, rapportée à la variabilité "
-        "normale de la mesure — élément de réponse pour Q03.", "",
+        "**Lecture** : taille des écarts entre les lignes d'un même groupe (même machine, même heure), rapportée à la "
+        "variabilité normale de la mesure — justifie la règle Q03 (doubles transmissions : écarts négligeables, "
+        "garder la 1re ligne ne change pas l'information).", "",
     ]
     path = out_dir / f"graphiques_{begin:%H%M%S}.md"
     path.write_text("\n".join(lines), encoding="utf-8")

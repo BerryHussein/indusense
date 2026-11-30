@@ -128,13 +128,28 @@ Résultat : une **liste de candidats** (drapeaux + scores), jamais une suppressi
 - [x] Journal de bord + commit sur `feature/silver` (push avec accord)
 - [x] Skill `ingestion-silver` (`.claude/skills/ingestion-silver/SKILL.md`)
 
-## Décisions — propositions par défaut (à valider)
+## Révision du 30/11 — réponses du formateur (rôle client)
+
+Formulaire [`FORMULAIRE_SILVER.md`](FORMULAIRE_SILVER.md), réponses reportées dans
+[`QUESTIONS_METIER.md`](QUESTIONS_METIER.md) et [`CHOIX_SILVER.md`](CHOIX_SILVER.md) (choix 49 à 52).
+
+- [x] Q03 : doubles transmissions → règle `duplicate_rule: keep_first` (dictionnaire 1.1.0) : 1re ligne gardée,
+      1 346 lignes tracées dans `silver._copies`, `silver._conflicts` vide
+- [x] Q05 : capacité = cadence nominale → règle retirée de `contracts/telemetry.yaml` (1.1.0)
+- [x] Q07 : horodatages telemetry et incidents en UTC (`TIMESTAMPTZ`)
+- [x] Q08 : unités et sens confirmés dans le dictionnaire
+- [x] C5 : `is_active`, `created_at`, `updated_at` repris `NULL` (contrat `machine` 1.1.0)
+- [x] Silver régénéré : exécution `20261130_160807`, statut **OK** — telemetry 134 280 retenues / 1 346 copies /
+      0 conflit / 0 quarantaine ; 7 233 heures atypiques ; rapports `artifacts/silver/2026-11-30/`
+- [x] Tests : 29 OK (2 nouveaux : règle Q03, UTC et booléen texte)
+
+## Décisions — propositions par défaut (validées le 30/11)
 
 | Sujet | Proposition par défaut |
 |-------|------------------------|
-| Les 3 avertissements des contrats | Drapeau, ligne conservée ; doublons `telemetry` de contenu différent → conflits |
+| Les 3 avertissements des contrats | Drapeau, ligne conservée ; doublons `telemetry` de contenu différent → conflits — **30/11** : doublons = doubles transmissions (1re ligne gardée), règle de capacité retirée |
 | Seuils valeurs atypiques | MAD > 3,5 ; IQR × 1,5 ; LOF `n_neighbors = 20` |
 | Niveau de comparaison | Par machine (+ par modèle) |
 | Manquants | Aucune imputation |
-| Fuseau horaire | Heure locale sans fuseau ; question au métier |
+| Fuseau horaire | Heure locale sans fuseau ; question au métier — **30/11** : UTC |
 | Moteur de transformation | Python (pandas) : outliers et graphiques y sont ; résultats chargés dans PostgreSQL |

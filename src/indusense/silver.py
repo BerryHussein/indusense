@@ -2,8 +2,9 @@
 
 1. Convertir   : règles du dictionnaire (`dictionary/silver.yaml`) ; un échec = NULL + valeur d'origine + motif.
 2. Harmoniser  : renommages du dictionnaire (machine_code, measured_at, occurred_at…).
-3. Copies / conflits : même clé + même hash = copie (une seule ligne gardée) ; même clé + contenu différent = conflit
-                 (toutes les lignes du groupe en attente de règle).
+3. Copies / conflits : même clé + même hash = copie (une seule ligne gardée) ; même clé + contenu différent =
+                 règle `duplicate_rule` du dictionnaire si elle existe (telemetry, Q03 : double transmission, 1re ligne
+                 gardée, les autres tracées comme copies), sinon conflit (tout le groupe en attente de règle).
 4. Qualifier   : règles des data contracts (error -> quarantaine, warning -> drapeau) ; valeurs atypiques de la
                  télémétrie (saturation, médiane / MAD, IQR, Local Outlier Factor) -> drapeaux, jamais de suppression.
 5. Manquants   : aucune imputation ; colonnes absentes listées dans `_missing`.
@@ -110,10 +111,14 @@ def convert_values(raw: pd.Series, col: dict, absent_texts: list[str]) -> tuple[
         out = pd.to_numeric(txt, errors="coerce").astype("Float64")
     elif kind == "boolean_01":
         out = txt.map({"1": True, "0": False}).astype("boolean")
+    elif kind == "boolean_text":
+        out = txt.str.lower().map({"true": True, "t": True, "false": False, "f": False}).astype("boolean")
     elif kind == "date":
         out = pd.to_datetime(txt, format=col["format"], errors="coerce").dt.date
     elif kind in ("timestamp", "datetime_concat"):
         out = pd.to_datetime(txt, format=col["format"], errors="coerce")
+        if col.get("timezone"):   # Q07 : horodatages saisis en UTC
+            out = out.dt.tz_localize(col["timezone"])
     elif kind == "timestamptz":
         out = pd.to_datetime(txt, format="ISO8601", utc=True, errors="coerce")
     elif kind == "pseudonym":
@@ -168,8 +173,10 @@ def convert_table(name: str, bronze_df: pd.DataFrame, spec: dict, absent_texts: 
 # ---------------------------------------------------------------------------------------------
 
 
-def copies_and_conflicts(name: str, df: pd.DataFrame, key: list[str], reg: Registry) -> pd.Series:
-    """Statut par ligne : 'copie' (même clé, même hash, pas la 1re ligne), 'conflit' (même clé, hash différents)."""
+def copies_and_conflicts(name: str, df: pd.DataFrame, key: list[str], reg: Registry,
+                         duplicate_rule: dict | None = None) -> pd.Series:
+    """Statut par ligne : 'copie' (même clé, même hash, pas la 1re ligne) ; même clé et hash différents :
+    'copie' aussi si `duplicate_rule` = keep_first (1re ligne gardée, motif tracé), sinon 'conflit'."""
     status = pd.Series("retenue", index=df.index, dtype=object)
     dup = df[df.duplicated(key, keep=False)]
     if dup.empty:
@@ -191,9 +198,29 @@ def copies_and_conflicts(name: str, df: pd.DataFrame, key: list[str], reg: Regis
                                "business_key": json.dumps([str(kept[k]) for k in key]),
                                "kept_hash": kept["_bronze_hash"], "kept_line": int(kept["_source_line"]),
                                "discarded_hash": r["_bronze_hash"], "discarded_line": int(r["_source_line"]),
-                               "batch_id": r["_batch_id"]})
-    # Conflits : tout le groupe attend une règle (Q03) ; on note les colonnes qui diffèrent.
+                               "batch_id": r["_batch_id"], "rule": "copie stricte (même hash)",
+                               "differing_columns": "", "kept_data": None, "discarded_data": None})
     conflicts = dup.loc[conflict_idx]
+    if duplicate_rule and duplicate_rule.get("rule") == "keep_first":
+        # Règle métier connue (Q03) : 1re ligne source gardée, les autres tracées avec leur contenu.
+        for _, g in conflicts.groupby(key, sort=True):
+            g = g.sort_values("_source_line")
+            kept = g.iloc[0]
+            diff = [c for c in data_cols if c not in key and g[c].astype(str).nunique() > 1]
+            for i, r in g.iloc[1:].iterrows():
+                status[i] = "copie"
+                reg.copies.append({"run_id": reg.run_id, "table_name": name,
+                                   "business_key": json.dumps([str(kept[k]) for k in key]),
+                                   "kept_hash": kept["_bronze_hash"], "kept_line": int(kept["_source_line"]),
+                                   "discarded_hash": r["_bronze_hash"], "discarded_line": int(r["_source_line"]),
+                                   "batch_id": r["_batch_id"], "rule": duplicate_rule.get("reason", "keep_first"),
+                                   "differing_columns": ", ".join(diff), "kept_data": row_json(kept, data_cols),
+                                   "discarded_data": row_json(r, data_cols)})
+        reg.log("3-copies-conflits", name, ", ".join(key), "même clé + hash différents = " + duplicate_rule["rule"],
+                len(df), len(conflicts) - conflicts.groupby(key).ngroups,
+                f"{conflicts.groupby(key).ngroups} groupes : 1re ligne gardée ({duplicate_rule.get('reason', '')})")
+        conflicts = conflicts.iloc[0:0]
+    # Conflits sans règle : tout le groupe attend une décision ; on note les colonnes qui diffèrent.
     for gid, (_, g) in enumerate(conflicts.groupby(key, sort=True), start=1):
         diff = [c for c in data_cols if c not in key and g[c].astype(str).nunique() > 1]
         for i, r in g.iterrows():
@@ -202,11 +229,12 @@ def copies_and_conflicts(name: str, df: pd.DataFrame, key: list[str], reg: Regis
                                   "business_key": json.dumps([str(r[k]) for k in key]),
                                   "bronze_hash": r["_bronze_hash"], "source_line": int(r["_source_line"]),
                                   "batch_id": r["_batch_id"], "differing_columns": ", ".join(diff),
-                                  "row_data": row_json(r, data_cols), "decision": "en attente (Q03)"})
+                                  "row_data": row_json(r, data_cols), "decision": "en attente de règle métier"})
     reg.log("3-copies-conflits", name, ", ".join(key), "même clé + même hash = copie", len(df),
-            int((status == "copie").sum()), f"{len(copy_rows.groupby(key))} groupes de copies")
+            len(copy_rows) - copy_rows.groupby(key).ngroups if len(copy_rows) else 0,
+            f"{copy_rows.groupby(key).ngroups if len(copy_rows) else 0} groupes de copies strictes")
     reg.log("3-copies-conflits", name, ", ".join(key), "même clé + hash différents = conflit", len(df),
-            int((status == "conflit").sum()), f"{conflicts.groupby(key).ngroups} groupes en conflit, en attente (Q03)")
+            int((status == "conflit").sum()), f"{conflicts.groupby(key).ngroups} groupes en conflit, en attente")
     return status
 
 
@@ -478,11 +506,12 @@ REGISTER_DDL = {
     "_quarantine": """run_id TEXT, table_name TEXT, bronze_hash CHAR(64), source_line INTEGER, batch_id TEXT,
         column_name TEXT, rule TEXT, reason TEXT, row_data JSONB""",
     "_copies": """run_id TEXT, table_name TEXT, business_key TEXT, kept_hash CHAR(64), kept_line INTEGER,
-        discarded_hash CHAR(64), discarded_line INTEGER, batch_id TEXT""",
+        discarded_hash CHAR(64), discarded_line INTEGER, batch_id TEXT, rule TEXT, differing_columns TEXT,
+        kept_data JSONB, discarded_data JSONB""",
     "_conflicts": """run_id TEXT, table_name TEXT, group_id INTEGER, business_key TEXT, bronze_hash CHAR(64),
         source_line INTEGER, batch_id TEXT, differing_columns TEXT, row_data JSONB, decision TEXT""",
     "_anomalies": """run_id TEXT, table_name TEXT, bronze_hash CHAR(64), source_line INTEGER, machine_code TEXT,
-        measured_at TIMESTAMP, column_name TEXT, method TEXT, value DOUBLE PRECISION, score DOUBLE PRECISION,
+        measured_at TIMESTAMPTZ, column_name TEXT, method TEXT, value DOUBLE PRECISION, score DOUBLE PRECISION,
         threshold TEXT, detail TEXT""",
 }
 
@@ -576,7 +605,7 @@ def build(engine: Engine, project_root: Path = PROJECT_ROOT) -> tuple[dict[str, 
         spec = dic["tables"][name]
         bronze_df = read_bronze_table(engine, name)
         data = convert_table(name, bronze_df, spec, dic["absent_texts"], reg)
-        status = copies_and_conflicts(name, data, spec["key"], reg)
+        status = copies_and_conflicts(name, data, spec["key"], reg, spec.get("duplicate_rule"))
         flags = pd.Series([[] for _ in range(len(data))], index=data.index, dtype=object)
         tables[name] = SilverTable(name, spec, data, status, flags)
     typed = {n: t.data for n, t in tables.items()}
@@ -692,12 +721,20 @@ def _md(df: pd.DataFrame) -> list[str]:
 
 
 def conflict_summary(reg: Registry, n: int = 3) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Quelques groupes de conflit + nombre de groupes où chaque colonne diffère."""
+    """Quelques groupes de même clé au contenu différent (conflits en attente, ou doublons résolus par une règle)
+    + nombre de groupes où chaque colonne diffère."""
     c = pd.DataFrame(reg.conflicts)
-    if c.empty:
+    if not c.empty:
+        ex = c[c["group_id"] <= n][["group_id", "business_key", "source_line", "differing_columns", "row_data"]]
+        cols = c.drop_duplicates(["table_name", "group_id"])["differing_columns"].str.split(", ").explode()
+        return ex, cols.value_counts().rename_axis("Column").reset_index(name="Groups")
+    cp = pd.DataFrame(reg.copies)
+    if cp.empty or not cp["differing_columns"].astype(bool).any():
         return pd.DataFrame(), pd.DataFrame()
-    ex = c[c["group_id"] <= n][["group_id", "business_key", "source_line", "differing_columns", "row_data"]]
-    cols = c.drop_duplicates(["table_name", "group_id"])["differing_columns"].str.split(", ").explode()
+    cp = cp[cp["differing_columns"].astype(bool)]
+    ex = cp.head(n)[["business_key", "rule", "kept_line", "discarded_line", "differing_columns", "kept_data",
+                     "discarded_data"]]
+    cols = cp.drop_duplicates(["table_name", "business_key"])["differing_columns"].str.split(", ").explode()
     return ex, cols.value_counts().rename_axis("Column").reset_index(name="Groups")
 
 
@@ -738,9 +775,11 @@ def write_report(results: dict, figures: list[Path], begin: datetime, end: datet
         *_md(tr[tr["step"] == "2-harmoniser"][["table_name", "column_name", "detail"]]), "",
         "## Geste 3 — Copies et conflits", "",
         *_md(tr[tr["step"] == "3-copies-conflits"][["table_name", "column_name", "rule", "rows_affected", "detail"]]), "",
-        "Colonnes qui diffèrent dans les groupes en conflit :", "",
+        "Même clé, contenu différent : règle `duplicate_rule` du dictionnaire si elle existe (telemetry, Q03 : "
+        "double transmission → 1re ligne gardée, les autres dans `silver._copies` avec leur contenu), sinon groupe "
+        "entier dans `silver._conflicts`. Colonnes qui diffèrent dans ces groupes :", "",
         *_md(results["conflict_columns"]), "",
-        "Exemples (`silver._conflicts`) :", "",
+        "Exemples (`silver._conflicts`, ou `silver._copies` si une règle s'applique) :", "",
         *_md(results["conflict_examples"]), "",
         "## Geste 4 — Qualification", "",
         "### Règles des data contracts", "",

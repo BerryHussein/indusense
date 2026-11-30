@@ -7,21 +7,23 @@ Ce que nous ne pouvons pas décider seuls. Une question sans réponse n'est **pa
 silencieuse : le Silver applique la règle « Sans réponse » et la signale.
 Mettre à jour **Statut** (ouverte / répondue / décidée), **Réponse** et **Décision** au fil des échanges.
 
+> **30/11/2026** — réponses reçues pour Q02 à Q08, Q10 et Q11 : Formateur (rôle client), formulaire du 30/11/2026 (`docs/FORMULAIRE_SILVER.md`).
+
 ## Vue d'ensemble
 
 | Id | Sujet | Interlocuteur | Statut |
 |----|-------|---------------|--------|
 | Q01 | Vides des sources stockés `'nan'` en Bronze | Formateur / équipe data | décidée |
-| Q02 | Mesures de télémétrie absentes (≈ 0,7 % par mesure) | Maintenance / production | ouverte |
-| Q03 | 1 340 conflits `(machine_id, timestamp)` en télémétrie | Production / équipe capteurs | ouverte |
-| Q04 | Valeurs extrêmes répétées (saturation de capteur ?) | Équipe capteurs / maintenance | ouverte |
-| Q05 | Production horaire > capacité déclarée (27 %) | Méthodes / production | ouverte |
-| Q06 | Badge opérateur porté par plusieurs noms | RH / chef d'atelier | ouverte |
-| Q07 | Fuseau horaire des dates | Équipe SI | ouverte |
-| Q08 | Unités, agrégation et cadence de la télémétrie | Équipe capteurs | ouverte |
+| Q02 | Mesures de télémétrie absentes (≈ 0,7 % par mesure) | Maintenance / production | décidée |
+| Q03 | 1 340 conflits `(machine_id, timestamp)` en télémétrie | Production / équipe capteurs | décidée |
+| Q04 | Valeurs extrêmes répétées (limites physiques) | Équipe capteurs / maintenance | décidée |
+| Q05 | Production horaire > capacité déclarée (27 %) | Méthodes / production | décidée |
+| Q06 | Badge opérateur porté par plusieurs noms | RH / chef d'atelier | décidée |
+| Q07 | Fuseau horaire des dates | Équipe SI | décidée |
+| Q08 | Unités, agrégation et cadence de la télémétrie | Équipe capteurs | décidée |
 | Q09 | Règle de `hash` du Bronze (NaN au lieu de null) | Formateur / équipe data | décidée |
-| Q10 | Heures à production très faible (0 à 9 pièces) | Production | ouverte |
-| Q11 | Seuils de détection des valeurs atypiques | Formateur / maintenance | ouverte |
+| Q10 | Heures à production très faible (0 à 9 pièces) | Production | décidée |
+| Q11 | Seuils de détection des valeurs atypiques | Formateur / maintenance | décidée |
 
 ## Détail
 
@@ -43,8 +45,10 @@ Mettre à jour **Statut** (ouverte / répondue / décidée), **Réponse** et **D
   les mois (aucune machine ni période entièrement muette) — voir `figures_*/02_absences_machine_mois.png`.
 - **Question** : cause (capteur muet, arrêt machine, perte réseau) ? Une durée de trou est-elle acceptable ?
 - **Sans réponse** : pas d'imputation ; absence conservée et expliquée.
-- **Réponse** : —
-- **Décision** : —
+- **Réponse** (30/11, formateur) : causes = **capteur muet ou défaillant** et **machine à l'arrêt** ; laisser vide,
+  aucune estimation en Silver.
+- **Décision** : 30/11 — inchangé en Silver (aucune imputation, colonne `_missing`). Les trous seront traités dans le
+  Gold, avec des réglages calculés sur le train uniquement (`docs/PLAN_GOLD.md`, phase 4).
 
 ### Q03 — Conflits `(machine_id, timestamp)` en télémétrie
 
@@ -60,9 +64,12 @@ Mettre à jour **Statut** (ouverte / répondue / décidée), **Réponse** et **D
   **Proposition à valider** : garder une ligne par groupe (ou la moyenne), en traçant la règle.
 - **Sans réponse** : groupes entiers placés dans `silver._conflicts` (pas de « dernière ligne » arbitraire) —
   appliqué le 27/11 : 2 686 lignes.
-- **Réponse** : —
-- **Décision** : 27/11 — **statu quo** (choix de l'utilisateur) : les groupes restent dans `silver._conflicts`,
-  la proposition (une ligne par groupe ou moyenne) n'est pas appliquée ; question toujours ouverte côté métier.
+- **Réponse** (30/11, formateur) : ce sont des **doubles transmissions** d'un même relevé ; **garder la 1re ligne**
+  de chaque groupe et tracer les autres comme copies ; la clé (machine, heure) est la bonne granularité.
+- **Décision** : 27/11 — statu quo en attendant la réponse. **30/11 — appliquée** : règle `duplicate_rule: keep_first`
+  du dictionnaire v1.1.0 (telemetry) ; la 1re ligne source de chaque groupe est retenue (+1 340 lignes), les
+  1 346 autres sont tracées dans `silver._copies` (motif, colonnes qui diffèrent, contenu gardé et écarté) ;
+  `silver._conflicts` est vide. Clé `(machine_code, measured_at)` validée.
 
 ### Q04 — Valeurs extrêmes répétées
 
@@ -73,8 +80,10 @@ Mettre à jour **Statut** (ouverte / répondue / décidée), **Réponse** et **D
   ligne en conflit à 159,982). 100 % des lignes saturées sont suivies d'un incident dans les 24 h.
 - **Question** : limites de mesure du capteur (saturation) ? Quelle plage physique réelle ?
 - **Sans réponse** : drapeau « valeur saturée » (la mesure réelle peut être au-delà) ; valeur conservée.
-- **Réponse** : —
-- **Décision** : —
+- **Réponse** (30/11, formateur) : ce sont les **limites physiques réelles** des machines (pas une saturation du
+  capteur) ; garder le drapeau. Plages physiques non fournies.
+- **Décision** : 30/11 — drapeau conservé (méthode `saturation` dans le code), lu désormais comme « **limite physique
+  atteinte** » : la valeur mesurée est la vraie valeur, pas une borne de capteur.
 
 ### Q05 — Production horaire supérieure à la capacité déclarée
 
@@ -85,8 +94,11 @@ Mettre à jour **Statut** (ouverte / répondue / décidée), **Réponse** et **D
   3ᵉ quartile vaut 1,0 : la capacité correspond au ≈ 73ᵉ percentile de la production horaire.
 - **Question** : la capacité est-elle une cadence **nominale** plutôt qu'un maximum ? Est-elle à jour ?
 - **Sans réponse** : drapeau seulement ; aucun rejet.
-- **Réponse** : —
-- **Décision** : —
+- **Réponse** (30/11, formateur) : la capacité horaire est une **cadence nominale** (la dépasser est normal) ;
+  **supprimer la règle** du contrat.
+- **Décision** : 30/11 — règle `pieces_produced <= machine.max_hourly_capacity_pieces` retirée de
+  `contracts/telemetry.yaml` (v1.1.0) ; plus aucun drapeau `contrat:` de capacité. Le ratio production / cadence
+  reste une variable utile pour le Gold (taux d'utilisation pouvant dépasser 100 %).
 
 ### Q06 — Badge opérateur porté par plusieurs noms
 
@@ -94,8 +106,11 @@ Mettre à jour **Statut** (ouverte / répondue / décidée), **Réponse** et **D
   valeurs pseudonymisées).
 - **Question** : un badge est-il personnel ou partagé (badge d'équipe, réattribution) ? Lequel identifie l'opérateur ?
 - **Sans réponse** : drapeau ; pas d'analyse « par opérateur ».
-- **Réponse** : —
-- **Décision** : —
+- **Réponse** (30/11, formateur) : badge **personnel** ; plusieurs noms pour un badge = **erreur de saisie**.
+  Commentaire : « dans la production du silver, les données sont conservées mais déjà hachées, le gold n'utilise pas
+  ces données » (identifiants cochés : nom et badge).
+- **Décision** : 30/11 — inchangé : pseudonymes conservés en Silver, drapeau maintenu (warning) ; **aucune donnée
+  opérateur dans le Gold**.
 
 ### Q07 — Fuseau horaire des dates
 
@@ -103,16 +118,17 @@ Mettre à jour **Statut** (ouverte / répondue / décidée), **Réponse** et **D
   `maintenance.maintenance_at` porte un fuseau (`+00`).
 - **Question** : dans quel fuseau sont saisies la télémétrie et les incidents ? Heure d'été / d'hiver gérée ?
 - **Sans réponse** : heure locale naïve conservée ; rapprochement avec la maintenance à ± 1–2 h près.
-- **Réponse** : —
-- **Décision** : —
+- **Réponse** (30/11, formateur) : **UTC**, comme la maintenance.
+- **Décision** : 30/11 — `telemetry.measured_at` et `releves_incidents.occurred_at` typées `TIMESTAMPTZ` en UTC
+  (dictionnaire v1.1.0, `timezone: UTC`) ; les trois tables sont comparables directement, sans tolérance.
 
 ### Q08 — Unités, agrégation et cadence de la télémétrie
 
 - **Constat** : unités déduites des noms de colonnes (°C, bar, V, tr/min, pièces) ; une ligne par machine et par heure.
 - **Question** : confirmer les unités, le mode d'agrégation (moyenne horaire ?) et la cadence.
 - **Sans réponse** : dictionnaire Silver marqué « à confirmer ».
-- **Réponse** : —
-- **Décision** : —
+- **Réponse** (30/11, formateur) : unités **confirmées** ; valeurs = **moyenne sur l'heure** ; **une mesure par heure**.
+- **Décision** : 30/11 — dictionnaire v1.1.0 : unités et sens confirmés.
 
 ### Q09 — Règle de `hash` du Bronze
 
@@ -131,8 +147,10 @@ Mettre à jour **Statut** (ouverte / répondue / décidée), **Réponse** et **D
 - **Question** : s'agit-il d'arrêts (planifiés, pannes, changements de série) ? Existe-t-il un état machine
   (marche / arrêt) à joindre ?
 - **Sans réponse** : drapeau `atypique_mad:pieces_produced`, ligne conservée.
-- **Réponse** : —
-- **Décision** : —
+- **Réponse** (30/11, formateur) : **arrêts planifiés**, **changements de série / réglages**, **ralentissements
+  volontaires** (pas des pannes). État machine : source = `machine.sql` (maintenance).
+- **Décision** : 30/11 — drapeau conservé, mais une faible production **n'est pas une panne**. Pour le Gold : les
+  périodes de maintenance servent d'état machine (variable « en maintenance / temps depuis la maintenance »).
 
 ### Q11 — Seuils de détection des valeurs atypiques
 
@@ -141,5 +159,6 @@ Mettre à jour **Statut** (ouverte / répondue / décidée), **Réponse** et **D
   (16,8 % en moyenne).
 - **Question** : ces seuils conviennent-ils ? Faut-il des bornes physiques par modèle de machine ?
 - **Sans réponse** : seuils standards, enregistrés dans `silver._run_log.parameters`.
-- **Réponse** : —
-- **Décision** : —
+- **Réponse** (30/11, formateur) : **garder les seuils standards**, comparaison **par machine** (« les machines sont
+  utilisées différemment »).
+- **Décision** : 30/11 — inchangé (MAD 3,5 ; IQR 1,5 ; LOF 20 / 1,5 ; saturation ≥ 10 ; par machine).

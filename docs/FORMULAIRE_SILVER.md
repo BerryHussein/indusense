@@ -15,8 +15,8 @@ _Projet `indusense` — version du 30/11/2026. Contexte détaillé : [QUESTIONS_
 
 Repères : **(actuel)** = ce qui est appliqué aujourd'hui ; **(recommandé)** = proposition argumentée dans les registres.
 
-- Formulaire rempli par : ____
-- Date : ____
+- Formulaire rempli par : Formateur (rôle client)
+- Date : 30/11/2026 — réponses reportées dans `QUESTIONS_METIER.md` et `CHOIX_SILVER.md` le même jour
 
 ---
 
@@ -28,22 +28,22 @@ Même machine, même heure, production identique, mesures qui diffèrent d'au pl
 
 **Nature des lignes en double :**
 
-- [ ] Doubles transmissions d'un même relevé **(recommandé)**
+- [x] Doubles transmissions d'un même relevé **(recommandé)**
 - [ ] Sous-mesures de la même heure, à agréger
 - [ ] Une seule ligne est correcte, l'autre est une erreur
 - [ ] Ne sait pas
 
 **Traitement à appliquer :**
 
-- [ ] Garder la 1re ligne de chaque groupe, tracer les autres comme copies
+- [x] Garder la 1re ligne de chaque groupe, tracer les autres comme copies
 - [ ] Remplacer le groupe par la **moyenne** des mesures
 - [ ] Remplacer le groupe par la **médiane** des mesures
 - [ ] Laisser les groupes en attente dans `silver._conflicts` **(actuel)**
 - [ ] Autre : ____
 
-**La clé (machine, heure) est-elle la bonne granularité ?**  [ ] Oui  [ ] Non → clé attendue : ____
+**La clé (machine, heure) est-elle la bonne granularité ?**  [x] Oui  [ ] Non → clé attendue : ____
 
-Répondu par : ____ — Commentaire : ____
+Répondu par : Formateur (rôle client) — Commentaire : ____
 
 ### Q05 — Production horaire supérieure à la capacité (37 136 lignes, 27 %) ⭐ prioritaire
 
@@ -51,7 +51,7 @@ La capacité horaire correspond au ≈ 73ᵉ percentile de la production, sur le
 
 **Que représente `max_hourly_capacity_pieces` ?**
 
-- [ ] Une **cadence nominale** (dépasser est normal) **(probable d'après les données)**
+- [x] Une **cadence nominale** (dépasser est normal) **(probable d'après les données)**
 - [ ] Un **maximum** physique (les dépassements sont des erreurs)
 - [ ] Une valeur **obsolète**, à mettre à jour → nouvelles valeurs fournies : ____
 - [ ] Ne sait pas
@@ -59,11 +59,11 @@ La capacité horaire correspond au ≈ 73ᵉ percentile de la production, sur le
 **Traitement des dépassements :**
 
 - [ ] Drapeau seulement, ligne conservée **(actuel)**
-- [ ] Supprimer la règle du contrat (ce n'est pas une anomalie)
+- [x] Supprimer la règle du contrat (ce n'est pas une anomalie)
 - [ ] Quarantaine des lignes au-delà de ____ × capacité
 - [ ] Autre : ____
 
-Répondu par : ____ — Commentaire : ____
+Répondu par : Formateur (rôle client) — Commentaire : ____
 
 ### Q07 — Fuseau horaire des dates ⭐ prioritaire
 
@@ -71,96 +71,96 @@ Télémétrie et incidents sans fuseau ; maintenance en `+00` (UTC).
 
 - [ ] Heure de Paris (`Europe/Paris`), avec changement d'heure été / hiver
 - [ ] Heure de Paris, **sans** changement d'heure
-- [ ] UTC, comme la maintenance
+- [x] UTC, comme la maintenance
 - [ ] Ne sait pas → garder l'heure locale naïve **(actuel)**
 - [ ] Autre : ____
 
-Répondu par : ____ — Commentaire : ____
+Répondu par : Formateur (rôle client) — Commentaire : ____
 
 ### Q11 — Seuils de détection des valeurs atypiques ⭐ prioritaire
 
 Aujourd'hui : MAD 3,5 ; IQR 1,5 ; LOF 20 voisins / 1,5 ; saturation ≥ 10 → 7 260 heures signalées (5,5 %).
 
-- [ ] Garder les seuils standards **(actuel)**
+- [x] Garder les seuils standards **(actuel)**
 - [ ] Plus stricts, moins de signalements (ex. MAD 5 ; IQR 3 ; LOF 2)
 - [ ] Plus larges, plus de signalements (ex. MAD 3 ; IQR 1,5 ; LOF 1,3)
 - [ ] Ajouter des bornes physiques par modèle de machine → fournies : ____
 - [ ] Autre : ____
 
-**Niveau de comparaison** :  [ ] par machine **(actuel)**  [ ] par modèle  [ ] toutes machines ensemble
+**Niveau de comparaison** :  [x] par machine **(actuel)**  [ ] par modèle  [ ] toutes machines ensemble
 
-Répondu par : ____ — Commentaire : ____
+Répondu par : Formateur (rôle client) — Commentaire : Les machines sont utilisées différemment, donc, par machine
 
 ### Q02 — Mesures absentes (≈ 0,7 % par mesure)
 
 **Cause principale** (plusieurs choix possibles) :
 
-- [ ] Capteur muet ou défaillant
-- [ ] Machine à l'arrêt
+- [x] Capteur muet ou défaillant
+- [x] Machine à l'arrêt
 - [ ] Perte de transmission (réseau)
 - [ ] Ne sait pas
 
 **Traitement :**
 
-- [ ] Laisser vide, aucune estimation **(actuel, recommandé en Silver)**
+- [x] Laisser vide, aucune estimation **(actuel, recommandé en Silver)**
 - [ ] Reprendre la dernière valeur connue, sur au plus ____ h
 - [ ] Interpoler entre les mesures voisines (usage rétrospectif uniquement)
 - [ ] Médiane de la machine
 - [ ] Autre : ____
 
-Répondu par : ____ — Commentaire : ____
+Répondu par : Formateur (rôle client) — Commentaire : ____
 
 ### Q04 — Valeurs répétées (80 °C, 160 bar, 242 V, 1 100 et 1 900 tr/min)
 
 - [ ] Limites de mesure du capteur (saturation) : la vraie valeur peut être au-delà
-- [ ] Limites physiques réelles de la machine
+- [x] Limites physiques réelles de la machine
 - [ ] Valeurs de remplacement en cas d'erreur
 - [ ] Ne sait pas
 
 Plages physiques réelles (si connues) : température ____ ; pression ____ ; tension ____ ; rotation ____
 
-**Traitement :**  [ ] Drapeau « saturation » **(actuel)**  [ ] Quarantaine  [ ] Autre : ____
+**Traitement :**  [x] Drapeau « saturation » **(actuel)**  [ ] Quarantaine  [ ] Autre : ____
 
-Répondu par : ____ — Commentaire : ____
+Répondu par : Formateur (rôle client) — Commentaire : ____
 
 ### Q06 — Badge porté par plusieurs noms (698 incidents)
 
-- [ ] Badge **personnel** : l'association avec plusieurs noms est une erreur de saisie
+- [x] Badge **personnel** : l'association avec plusieurs noms est une erreur de saisie
 - [ ] Badge **partagé** (équipe, poste)
 - [ ] Badge **réattribué** dans le temps
 - [ ] Ne sait pas
 
-**Identifiant à retenir pour l'opérateur :**  [ ] le nom  [ ] le badge  [ ] aucun (pas d'analyse par opérateur) **(actuel)**
+**Identifiant à retenir pour l'opérateur :**  [x] le nom  [x] le badge  [ ] aucun (pas d'analyse par opérateur) **(actuel)**
 
-Répondu par : ____ — Commentaire : ____
+Répondu par : Formateur (rôle client) — Commentaire : Dans la production du silver, les données sont conservées mais déjà hachées, le gold n'utilise pas ces données
 
 ### Q08 — Unités, agrégation et cadence de la télémétrie
 
-**Unités** (°C, bar, V, tr/min, pièces) :  [ ] Confirmées  [ ] À corriger : ____
+**Unités** (°C, bar, V, tr/min, pièces) :  [x] Confirmées  [ ] À corriger : ____
 
 **Valeurs horaires :**
 
-- [ ] Moyenne sur l'heure
+- [x] Moyenne sur l'heure
 - [ ] Valeur instantanée en début d'heure
 - [ ] Autre : ____
 
-**Cadence :**  [ ] une mesure par heure **(constaté)**  [ ] autre : ____
+**Cadence :**  [x] une mesure par heure **(constaté)**  [ ] autre : ____
 
-Répondu par : ____ — Commentaire : ____
+Répondu par : Formateur (rôle client) — Commentaire : ____
 
 ### Q10 — Heures à très faible production (1 407 heures de 0 à 9 pièces, dont 238 à 0)
 
 Plusieurs choix possibles.
 
-- [ ] Arrêts planifiés (pauses, week-ends)
+- [x] Arrêts planifiés (pauses, week-ends)
 - [ ] Pannes
-- [ ] Changements de série / réglages
-- [ ] Ralentissements volontaires
+- [x] Changements de série / réglages
+- [x] Ralentissements volontaires
 - [ ] Ne sait pas
 
-**Un état machine (marche / arrêt) existe-t-il ?**  [ ] Oui → source : ____  [ ] Non  [ ] Ne sait pas
+**Un état machine (marche / arrêt) existe-t-il ?**  [x] Oui → source : machine.sql (maintenance)  [ ] Non  [ ] Ne sait pas
 
-Répondu par : ____ — Commentaire : ____
+Répondu par : Formateur (rôle client) — Commentaire : ____
 
 ---
 
@@ -168,7 +168,7 @@ Répondu par : ____ — Commentaire : ____
 
 ### C1 — Groupes en conflit (choix 28)
 
-- [ ] Écarter tout le groupe en attendant la règle métier **(actuel)**
+- [x] Écarter tout le groupe en attendant la règle métier **(actuel)**
 - [ ] Garder une ligne par groupe dès maintenant
 - [ ] Autre : ____
 
@@ -176,7 +176,7 @@ Commentaire : ____
 
 ### C2 — Sévérités des règles des contrats (choix 31)
 
-- [ ] `warning` → drapeau, `error` → quarantaine **(actuel)**
+- [x] `warning` → drapeau, `error` → quarantaine **(actuel)**
 - [ ] Passer certains `warning` en `error` → lesquels : ____
 - [ ] Autre : ____
 
@@ -184,7 +184,7 @@ Commentaire : ____
 
 ### C3 — Niveau de comparaison des valeurs atypiques (choix 32)
 
-- [ ] Par machine **(actuel)**
+- [x] Par machine **(actuel)**
 - [ ] Par modèle de machine
 - [ ] Toutes machines ensemble
 - [ ] Autre : ____
@@ -193,7 +193,7 @@ Commentaire : ____
 
 ### C4 — Traitement des valeurs atypiques (choix 35)
 
-- [ ] Drapeau seulement, ligne conservée **(actuel, recommandé** : 64 à 100 % sont suivies d'un incident**)**
+- [x] Drapeau seulement, ligne conservée **(actuel, recommandé** : 64 à 100 % sont suivies d'un incident**)**
 - [ ] Quarantaine des lignes signalées par plusieurs méthodes
 - [ ] Suppression
 - [ ] Autre : ____
@@ -203,19 +203,19 @@ Commentaire : ____
 ### C5 — Colonnes jamais alimentées (`is_active`, `created_at`, `updated_at`) (choix 21)
 
 - [ ] Non reprises en Silver, motif documenté **(actuel)**
-- [ ] Reprises avec la valeur `NULL`
+- [x] Reprises avec la valeur `NULL`
 - [ ] Reprises avec la valeur par défaut du script SQL (`TRUE`, `NOW()`)
 - [ ] Autre : ____
 
-Commentaire : ____
+Commentaire : C'est la règle on conserve et on normalise.... donc conservées, mais avec une valeur nulle (vérifier NULL AUTO en SQL)
 
 ### C6 — Rechargement du Silver (choix 38)
 
-- [ ] Rechargement complet, historique dans les rapports datés **(actuel)**
+- [x] Rechargement complet, historique dans les rapports datés **(actuel)**
 - [ ] Historisation en base (une version par exécution)
 - [ ] Autre : ____
 
-Commentaire : ____
+Commentaire : Si des choses doivent faire l'objet de modifications, alors, il faut repartir du Gold, pour jouer les transformations qui elles peuvent être ajustées mais il s'agit d'un autre jeu de données. Donc rechargement si aucune règle n'a changé sinon, règle numéro 2 à partir du Bronze
 
 ---
 
@@ -223,34 +223,34 @@ Commentaire : ____
 
 ### D1 — Relecture des choix Silver (colonne Avis de `CHOIX_SILVER.md`)
 
-- [ ] Je les remplis maintenant
+- [x] Je les remplis maintenant
 - [ ] Après les réponses du formateur
 - [ ] Pas nécessaire
 
 ### D3 — Sévérités des avertissements des contrats (badge, doublons, capacité)
 
-- [ ] Laisser en `warning` **(actuel)**
+- [x] Laisser en `warning` **(actuel)**
 - [ ] Ajuster selon les réponses à Q03, Q05, Q06
 - [ ] Autre : ____
 
 ### D4 — Pull request `feature/silver` → `main`
 
 - [ ] Ouvrir maintenant
-- [ ] Après validation du formateur
+- [x] Après validation du formateur
 - [ ] Plus tard
 
 ### D5 — Étape Gold
 
-**Quand ?**  [ ] Maintenant  [ ] Après les réponses aux questions prioritaires  [ ] Plus tard
+**Quand ?**  [ ] Maintenant  [x] Après les réponses aux questions prioritaires  [ ] Plus tard
 
 **Indicateurs souhaités** (plusieurs choix possibles) :
 
-- [ ] Incidents par machine et par mois (nombre, sévérité, types)
-- [ ] Télémétrie journalière par machine (moyenne, min, max, pièces produites)
-- [ ] Taux d'utilisation (production / capacité)
+- [x] Incidents par machine et par mois (nombre, sévérité, types)
+- [x] Télémétrie journalière par machine (moyenne, min, max, pièces produites)
+- [x] Taux d'utilisation (production / capacité)
 - [ ] Synthèse maintenance (durées, proactive / réactive, temps moyen entre pannes)
-- [ ] Jeu de données pour la prédiction de panne (fenêtres de mesures avant incident + label)
-- [ ] Autre : ____
+- [x] Jeu de données pour la prédiction de panne (fenêtres de mesures avant incident + label)
+- [ ] Autre : On veut inférer les arrêts non planifiés, donc, seulement les maintenances réactives doivent être utilisées
 
 ---
 

@@ -7,11 +7,12 @@
 # - Toute modification d'une règle => incrémenter `version` et noter la raison dans `changelog`.
 # Documentation lisible générée : docs/DICTIONNAIRE_SILVER.md (IA_Silver.ipynb, phase 2).
 
-version: 1.0.0
-date: 2026-11-27
-status: brouillon — questions ouvertes (docs/QUESTIONS_METIER.md)
+version: 1.1.0
+date: 2026-11-30
+status: validé — réponses du formateur (rôle client) du 30/11/2026 (docs/QUESTIONS_METIER.md)
 changelog:
   - { version: 1.0.0, date: 2026-11-27, change: "Création (phase 2)." }
+  - { version: 1.1.0, date: 2026-11-30, change: "Réponses du formateur : Q03 doubles transmissions (1re ligne gardée), Q07 horodatages en UTC, Q08 unités confirmées, Q05 capacité = cadence nominale, C5 is_active / created_at / updated_at repris NULL." }
 
 # Textes signifiant « absent » (en plus de NULL). 'nan' : vides des sources stockés ainsi en Bronze (Q01, décidé).
 absent_texts: ["", "nan", "NaN", "NULL", "null", "NA", "N/A"]
@@ -24,10 +25,11 @@ conversions:
   integer:         "Entier ; refus des décimales non nulles."
   decimal:         "Nombre décimal, séparateur « . » (aucune virgule constatée en phase 1)."
   boolean_01:      "« 1 » -> vrai, « 0 » -> faux, autre -> échec."
+  boolean_text:    "« true » / « t » -> vrai, « false » / « f » -> faux, autre -> échec."
   date:            "Date au format indiqué par `format`."
-  timestamp:       "Date-heure locale sans fuseau, format indiqué par `format`."
+  timestamp:       "Date-heure, format indiqué par `format` ; fuseau donné par `timezone` (sinon sans fuseau)."
   timestamptz:     "Date-heure avec fuseau (ISO 8601), conservée en UTC."
-  datetime_concat: "Date + heure issues de deux colonnes sources (`source` = liste), format indiqué par `format`."
+  datetime_concat: "Date + heure issues de deux colonnes sources (`source` = liste), format indiqué par `format` ; fuseau donné par `timezone`."
   pseudonym:       "Pseudonyme SHA-256 déjà calculé en Bronze : recopié tel quel, jamais affiché."
 
 # Colonnes ajoutées à toutes les tables Silver (lien vers le Bronze et qualité).
@@ -47,8 +49,11 @@ tables:
     meaning: "Mesures agrégées d'une machine sur une heure."
     grain: "1 ligne = 1 machine × 1 heure (début de l'heure)."
     key: [machine_code, measured_at]
-    key_status: "à confirmer — 1 340 conflits sur cette clé (Q03)"
+    key_status: "validée (Q03, 30/11) — les doublons de clé sont des doubles transmissions : 1re ligne gardée, les autres tracées dans silver._copies"
     key_questions: [Q03]
+    # Règle pour les lignes de même clé au contenu différent (geste 3). keep_first : 1re ligne source gardée,
+    # les autres tracées comme copies (motif « double transmission »). Sans règle : groupe entier en conflit.
+    duplicate_rule: { rule: keep_first, reason: "double transmission d'un même relevé (Q03)" }
     columns:
       machine_code:
         source: machine_id
@@ -59,43 +64,44 @@ tables:
         source: timestamp
         convert: timestamp
         format: "%d/%m/%Y %H:%M"
-        type: "TIMESTAMP"
-        meaning: "Début de l'heure de mesure (instant de l'événement, distinct de l'ingestion)."
+        timezone: UTC
+        type: "TIMESTAMPTZ"
+        meaning: "Début de l'heure de mesure, en UTC (Q07) — instant de l'événement, distinct de l'ingestion."
         questions: [Q07]
       temperature_c:
         source: temperature_c
         convert: decimal
         type: "DOUBLE PRECISION"
         unit: "°C"
-        meaning: "Température moyenne sur l'heure."
+        meaning: "Température moyenne sur l'heure (Q08 confirmé)."
         questions: [Q02, Q04, Q08]
       pressure_bar:
         source: pressure_bar
         convert: decimal
         type: "DOUBLE PRECISION"
         unit: "bar"
-        meaning: "Pression moyenne sur l'heure."
+        meaning: "Pression moyenne sur l'heure (Q08 confirmé)."
         questions: [Q02, Q08]
       voltage_mean_v:
         source: voltage_mean_v
         convert: decimal
         type: "DOUBLE PRECISION"
         unit: "V"
-        meaning: "Tension moyenne sur l'heure."
+        meaning: "Tension moyenne sur l'heure (Q08 confirmé)."
         questions: [Q04, Q08]
       rotation_mean_rpm:
         source: rotation_mean_rpm
         convert: decimal
         type: "DOUBLE PRECISION"
         unit: "tr/min"
-        meaning: "Vitesse de rotation moyenne sur l'heure."
+        meaning: "Vitesse de rotation moyenne sur l'heure (Q08 confirmé)."
         questions: [Q02, Q04, Q08]
       pieces_produced:
         source: pieces_produced
         convert: integer
         type: "INTEGER"
         unit: "pièces / heure"
-        meaning: "Pièces produites pendant l'heure."
+        meaning: "Pièces produites pendant l'heure (peut dépasser la cadence nominale, Q05)."
         questions: [Q05, Q08]
 
   releves_incidents:
@@ -115,8 +121,9 @@ tables:
         source: [date, time]
         convert: datetime_concat
         format: "%d/%m/%Y %H:%M"
-        type: "TIMESTAMP"
-        meaning: "Instant de l'incident (date + heure sources réunies)."
+        timezone: UTC
+        type: "TIMESTAMPTZ"
+        meaning: "Instant de l'incident (date + heure sources réunies), en UTC (Q07)."
         questions: [Q07]
       operator_pseudo:
         source: operator_name
@@ -170,19 +177,20 @@ tables:
     grain: "1 ligne = 1 machine."
     key: [machine_code]
     key_status: "validée"
-    excluded:
-      is_active:  "Jamais alimentée par le script (défaut SQL TRUE non appliqué) : aucune information."
-      created_at: "Jamais alimentée (défaut SQL NOW()) : horodatage technique sans valeur."
-      updated_at: "Jamais alimentée (défaut SQL NOW()) : horodatage technique sans valeur."
     columns:
       machine_code:               { source: machine_code,               convert: code,    type: "TEXT",    meaning: "Identifiant de la machine." }
       commissioning_date:         { source: commissioning_date,         convert: date,    format: "%Y-%m-%d", type: "DATE", meaning: "Date de mise en service." }
       max_daily_capacity:         { source: max_daily_capacity,         convert: integer, type: "INTEGER", unit: "pièces / jour",  meaning: "Capacité journalière déclarée.", questions: [Q05] }
-      max_hourly_capacity_pieces: { source: max_hourly_capacity_pieces, convert: integer, type: "INTEGER", unit: "pièces / heure", meaning: "Capacité horaire déclarée (maximum ou cadence nominale ?).", questions: [Q05] }
+      max_hourly_capacity_pieces: { source: max_hourly_capacity_pieces, convert: integer, type: "INTEGER", unit: "pièces / heure", meaning: "Cadence horaire nominale (Q05) : la production peut la dépasser.", questions: [Q05] }
       model:                      { source: model,                      convert: code,    type: "TEXT",    meaning: "Modèle de machine (groupe de comparaison des mesures)." }
       production_line:            { source: production_line,            convert: code,    type: "TEXT",    meaning: "Ligne de production." }
       location:                   { source: location,                   convert: code,    type: "TEXT",    meaning: "Atelier." }
       criticality:                { source: criticality,                convert: code,    type: "TEXT",    meaning: "Criticité : LOW, MEDIUM, HIGH." }
+      # C5 (30/11) : colonnes reprises même vides (« on conserve et on normalise ») ; NULL, sans contrainte NOT NULL
+      # (le script source les déclare NOT NULL avec un défaut TRUE / NOW() jamais appliqué au fichier).
+      is_active:                  { source: is_active,                  convert: boolean_text, type: "BOOLEAN",     meaning: "Machine active — non fourni par la source : NULL (C5)." }
+      created_at:                 { source: created_at,                 convert: timestamptz,  type: "TIMESTAMPTZ", meaning: "Création de l'enregistrement — non fourni par la source : NULL (C5)." }
+      updated_at:                 { source: updated_at,                 convert: timestamptz,  type: "TIMESTAMPTZ", meaning: "Mise à jour de l'enregistrement — non fourni par la source : NULL (C5)." }
 
   maintenance:
     source: bronze.maintenance
@@ -191,16 +199,15 @@ tables:
     grain: "1 ligne = 1 intervention."
     key: [maintenance_id]
     key_status: "validée"
-    excluded:
-      created_at: "Jamais alimentée (défaut SQL NOW()) : horodatage technique sans valeur."
-      updated_at: "Jamais alimentée (défaut SQL NOW()) : horodatage technique sans valeur."
     columns:
       maintenance_id:      { source: maintenance_id,      convert: integer,     type: "INTEGER",     meaning: "Identifiant de l'intervention." }
       machine_code:        { source: machine_code,        convert: code,        type: "TEXT",        meaning: "Machine concernée." }
-      maintenance_at:      { source: maintenance_at,      convert: timestamptz, type: "TIMESTAMPTZ", meaning: "Début de l'intervention (fuseau +00 dans la source).", questions: [Q07] }
+      maintenance_at:      { source: maintenance_at,      convert: timestamptz, type: "TIMESTAMPTZ", meaning: "Début de l'intervention, en UTC (fuseau +00 dans la source, Q07).", questions: [Q07] }
       maintenance_type:    { source: maintenance_type,    convert: code,        type: "TEXT",        meaning: "proactive (planifiée) ou reactive (suite à incident)." }
       action_type:         { source: action_type,         convert: code,        type: "TEXT",        meaning: "Type d'action." }
       component:           { source: component,           convert: text,        type: "TEXT",        meaning: "Composant concerné." }
       description:         { source: description,         convert: text,        type: "TEXT",        meaning: "Description de l'intervention." }
       related_incident_id: { source: related_incident_id, convert: code,        type: "TEXT",        meaning: "Incident à l'origine (vide attendu si proactive)." }
       duration_hours:      { source: duration_hours,      convert: decimal,     type: "NUMERIC(5,2)", unit: "heures", meaning: "Durée de l'intervention." }
+      created_at:          { source: created_at,          convert: timestamptz, type: "TIMESTAMPTZ", meaning: "Création de l'enregistrement — non fourni par la source : NULL (C5)." }
+      updated_at:          { source: updated_at,          convert: timestamptz, type: "TIMESTAMPTZ", meaning: "Mise à jour de l'enregistrement — non fourni par la source : NULL (C5)." }

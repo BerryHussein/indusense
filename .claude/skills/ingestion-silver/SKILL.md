@@ -76,7 +76,7 @@ Pièges connus : pandas 3 stocke les vides en `'nan'` (texte) ; `itertuples` ren
 |-------|----------------|--------|
 | 1. Convertir | `convert_values` selon le dictionnaire ; échec = NULL + valeur + motif | `_conversion_failures`, `_transformations` |
 | 2. Harmoniser | renommages, colonnes exclues | `_transformations` |
-| 3. Copies / conflits | même clé + même hash = copie (1re ligne gardée) ; contenu différent = conflit (groupe entier, colonnes qui diffèrent) | `_copies`, `_conflicts` |
+| 3. Copies / conflits | même clé + même hash = copie (1re ligne gardée) ; contenu différent = règle `duplicate_rule` du dictionnaire si le métier l'a fixée (telemetry : 1re ligne gardée, Q03), sinon conflit (groupe entier, colonnes qui diffèrent) | `_copies`, `_conflicts` |
 | 4. Qualifier | règles des contrats sur valeurs typées (`error` → quarantaine, `warning` → drapeau) ; valeurs atypiques par machine | `_quarantine`, `_anomalies`, `_quality_flags` |
 | 5. Manquants | aucune imputation, `_missing` | `_transformations` |
 | 6. Contrôler | rapprochement exclusif par lot, clés uniques, pseudonymes, chargement `DROP`/`CREATE`/`COPY`, `PRIMARY KEY` | rapport, `_run_log` |
