@@ -328,6 +328,14 @@ def contract_violations(name: str, df: pd.DataFrame, dic: dict, contracts: dict,
             limit = df[k].map(tables[ref_table].set_index(ref_key)[ref_col])
             out.append((c, f"{c} <= {ref_table}.{ref_col}", sev, (df[c] > limit).fillna(False).astype(bool),
                         q["description"]))
+        elif rule == "equalsReference":
+            c, k = col_of(impl["column"]), col_of(impl["key"])
+            ref_model, ref_src = impl["reference"].split(".")
+            ref_table, ref_col = index[(ref_model, ref_src)]
+            ref_key = index[(ref_model, impl["referenceKey"])][1]
+            expected = df[k].map(tables[ref_table].set_index(ref_key)[ref_col])
+            bad = (df[k].notna() & expected.notna() & (df[c].astype(str) != expected.astype(str))).fillna(False)
+            out.append((c, f"{c} = {ref_table}.{ref_col}", sev, bad.astype(bool), q["description"]))
         elif rule == "lessOrEqualColumn":
             c, o = col_of(impl["column"]), col_of(impl["otherColumn"])
             bad = (df[c] > df[o] * impl.get("factor", 1)).fillna(False).astype(bool)

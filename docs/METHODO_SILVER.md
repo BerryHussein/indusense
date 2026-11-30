@@ -121,7 +121,7 @@ les colonnes qui diffèrent et le contenu des deux lignes.
 ### Geste 4 — Qualifier
 
 **Règles des data contracts**, évaluées sur les valeurs typées : `required`, `pattern`, `enum`, `maxLength`, bornes,
-`references`, `atLeastOneTrue`, `functionalDependency`, `lessOrEqualReference`, `lessOrEqualColumn`, `requiredIf`,
+`references`, `atLeastOneTrue`, `functionalDependency`, `lessOrEqualReference`, `equalsReference` (ajoutée le 30/11, G-Q3), `lessOrEqualColumn`, `requiredIf`,
 `nullIf`. Sévérité `error` → quarantaine ; `warning` → drapeau `contrat:<règle>`.
 
 **Valeurs atypiques** (télémétrie, lignes retenues, **par machine**) :

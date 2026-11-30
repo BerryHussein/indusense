@@ -62,6 +62,7 @@ Colonne **Avis** à remplir : ✅ d'accord, ❌ à changer, ❓ à discuter.
 | 50 | Révision 30/11 | Q07 : horodatages telemetry / incidents en UTC (`timezone: UTC`, `TIMESTAMPTZ`) | Guide | |
 | 51 | Révision 30/11 | C5 : `is_active`, `created_at`, `updated_at` repris `NULL`, sans contrainte `NOT NULL` ; décrits dans le contrat `machine` 1.1.0 | Interprété | |
 | 52 | Révision 30/11 | Q05 : règle « pièces ≤ capacité horaire » retirée du contrat `telemetry` 1.1.0 (cadence nominale) | Guide | |
+| 53 | Révision 30/11 | G-Q3 : règle de contrat `equalsReference` (`warning`) — machine de la maintenance = machine de l'incident lié ; contrat `machine` 1.2.0 ; 24 maintenances signalées | Ajouté | |
 
 ## 1. Bibliothèques (phase 0)
 

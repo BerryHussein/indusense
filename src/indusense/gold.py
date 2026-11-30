@@ -6,6 +6,8 @@ maturité des labels, couverture de la télémétrie, état des questions, déci
 
 Décisions de cadrage (client, 30/11/2026 — `docs/FORMULAIRE_SILVER.md`, sections D et E) :
 - cible  : arrêt non planifié = incident lié à une maintenance **réactive**, daté par l'incident (D5, G-Q2) ;
+- lien   : le **dernier incident de la même machine** au plus 24 h avant la maintenance réactive (G-Q3) — le lien
+  `related_incident_id` de la source est incohérent (24 / 25 sur une autre machine) et n'est gardé qu'en comparaison ;
 - horizon : 7 jours ; une prédiction par jour et par machine (G-Q1) ;
 - un label dont l'horizon n'est pas entièrement observé est **inconnu**, jamais 0 (règle 2 du plan).
 """
@@ -34,12 +36,18 @@ MEASURES = ["temperature_c", "pressure_bar", "voltage_mean_v", "rotation_mean_rp
 TARGET_MAINTENANCE_TYPE = "reactive"
 HORIZON_DAYS = 7
 PREDICTION_GRAIN = "jour"            # une prédiction par jour et par machine, en fin de journée (00:00 UTC du lendemain)
+LINK_MAX_DELAY_HOURS = 24            # G-Q3 : incident de la même machine au plus 24 h avant la maintenance réactive
 DECISIONS = [
     {"Id": "D5", "Sujet": "Cible", "Décision": "arrêts non planifiés = maintenances réactives uniquement"},
     {"Id": "G-Q1", "Sujet": "Horizon, grain, cible", "Décision": "7 jours ; une prédiction par jour et par machine ; "
                                                                  "cible gardée malgré le faible nombre d'arrêts"},
-    {"Id": "G-Q2", "Sujet": "Instant de l'arrêt", "Décision": "l'incident lié (`occurred_at`) ; délai de plusieurs "
-                                                              "semaines jusqu'à la maintenance jugé normal"},
+    {"Id": "G-Q2", "Sujet": "Instant de l'arrêt", "Décision": "l'incident lié (`occurred_at`) — la mention « délai de "
+                                                              "plusieurs semaines normal » reposait sur le lien erroné, "
+                                                              "remplacée par G-Q3"},
+    {"Id": "G-Q3", "Sujet": "Lien incident ↔ maintenance", "Décision": "dernier incident de la même machine, au plus "
+                                                                     f"{LINK_MAX_DELAY_HOURS} h avant la maintenance "
+                                                                     "réactive ; incohérence signalée dans le Silver "
+                                                                     "(règle de contrat `warning`)"},
 ]
 
 # Palette de référence (skill dataviz, mode clair) : identité par série, texte en encres neutres
@@ -144,9 +152,19 @@ def checks(d: dict) -> pd.DataFrame:
     ]
     linked = link_consistency(mnt, inc)
     bad = int((~linked["Same Machine"]).sum())
-    rows.append((LINK_CHECK, bad == 0, f"{bad} / {len(linked)} maintenances réactives sur une autre machine que "
-                                       "l'incident lié (G-Q3)"))
-    return pd.DataFrame([{"Check": c, "Status": "OK" if ok else "KO", "Detail": det} for c, ok, det in rows])
+    out = pd.DataFrame([{"Check": c, "Status": "OK" if ok else "KO", "Detail": det} for c, ok, det in rows])
+    matched = int(linked["Nearest Delay (h)"].le(LINK_MAX_DELAY_HOURS).sum())
+    link = pd.DataFrame([
+        # Incohérence de la source : connue et contournée par la règle G-Q3 -> avertissement, pas un blocage
+        {"Check": LINK_CHECK, "Status": "WARN" if bad else "OK",
+         "Detail": f"{bad} / {len(linked)} maintenances réactives sur une autre machine que l'incident lié "
+                   "(`related_incident_id` non utilisé, G-Q3)"},
+        {"Check": f"Maintenance réactive précédée d'un incident de la même machine (≤ {LINK_MAX_DELAY_HOURS} h, G-Q3)",
+         "Status": "OK" if matched == len(linked) else "KO",
+         "Detail": f"{matched} / {len(linked)} ; délai {linked['Nearest Delay (h)'].min()} à "
+                   f"{linked['Nearest Delay (h)'].max()} h"},
+    ])
+    return pd.concat([out, link], ignore_index=True)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -158,7 +176,7 @@ LINK_CHECK = "Machine de la maintenance réactive = machine de l'incident lié"
 
 def link_consistency(maintenance: pd.DataFrame, incidents: pd.DataFrame) -> pd.DataFrame:
     """Compare, pour chaque maintenance réactive, l'incident désigné par `related_incident_id` et le dernier incident
-    de la **même machine** avant la maintenance. Constat, aucune correction : le choix du lien revient au client."""
+    de la **même machine** avant la maintenance (lien retenu par le client, G-Q3)."""
     m = maintenance[maintenance["maintenance_type"] == TARGET_MAINTENANCE_TYPE].sort_values("maintenance_at")
     inc = incidents.sort_values("occurred_at")
     linked = m.merge(inc.rename(columns={"incident_id": "related_incident_id", "machine_code": "incident_machine",
@@ -198,8 +216,8 @@ def link_summary(linked: pd.DataFrame) -> pd.DataFrame:
 # ---------------------------------------------------------------------------------------------
 
 
-def unplanned_stops(maintenance: pd.DataFrame, incidents: pd.DataFrame) -> pd.DataFrame:
-    """Arrêts non planifiés : incident lié à une maintenance réactive, daté par l'incident (G-Q2)."""
+def unplanned_stops_source_link(maintenance: pd.DataFrame, incidents: pd.DataFrame) -> pd.DataFrame:
+    """Comparaison seulement : arrêts selon `related_incident_id` (lien de la source, écarté par G-Q3)."""
     reactive = maintenance[maintenance["maintenance_type"] == TARGET_MAINTENANCE_TYPE]
     ev = reactive.merge(incidents, left_on="related_incident_id", right_on="incident_id", how="inner",
                         suffixes=("_maintenance", ""))
@@ -210,12 +228,16 @@ def unplanned_stops(maintenance: pd.DataFrame, incidents: pd.DataFrame) -> pd.Da
     return ev[cols].sort_values("stop_at").reset_index(drop=True)
 
 
-def unplanned_stops_same_machine(maintenance: pd.DataFrame, incidents: pd.DataFrame) -> pd.DataFrame:
-    """Variante à faire valider (G-Q3) : arrêt = dernier incident de la **même machine** avant la maintenance réactive."""
+def unplanned_stops(maintenance: pd.DataFrame, incidents: pd.DataFrame,
+                    max_delay_hours: float = LINK_MAX_DELAY_HOURS) -> pd.DataFrame:
+    """Arrêts non planifiés (G-Q3) : pour chaque maintenance réactive, le **dernier incident de la même machine** au
+    plus `max_delay_hours` avant elle ; l'arrêt est daté par cet incident (G-Q2). Une maintenance réactive sans
+    incident dans ce délai ne donne pas d'arrêt daté (comptée dans le rapport)."""
     m = maintenance[maintenance["maintenance_type"] == TARGET_MAINTENANCE_TYPE].sort_values("maintenance_at")
     inc = incidents.sort_values("occurred_at")
     ev = pd.merge_asof(m, inc, left_on="maintenance_at", right_on="occurred_at", by="machine_code",
-                       direction="backward").rename(columns={"occurred_at": "stop_at"})
+                       direction="backward", tolerance=pd.Timedelta(hours=max_delay_hours)) \
+        .rename(columns={"occurred_at": "stop_at"}).dropna(subset=["stop_at"])
     ev["maintenance_machine"] = ev["machine_code"]
     ev["delay_days"] = (ev["maintenance_at"] - ev["stop_at"]).dt.total_seconds() / 86400
     cols = ["machine_code", "incident_id", "stop_at", "severity", "maintenance_id", "maintenance_machine",
@@ -223,16 +245,17 @@ def unplanned_stops_same_machine(maintenance: pd.DataFrame, incidents: pd.DataFr
     return ev[cols].sort_values("stop_at").reset_index(drop=True)
 
 
-def label_maturity(stops: pd.DataFrame, maintenance: pd.DataFrame, incidents: pd.DataFrame) -> dict:
+def label_maturity(stops: pd.DataFrame, maintenance: pd.DataFrame, incidents: pd.DataFrame,
+                   max_delay: pd.Timedelta | None = None) -> dict:
     """Jusqu'où un label est-il connu ?
 
-    Un incident ne devient « arrêt non planifié » qu'une fois la maintenance réactive enregistrée, parfois des
-    semaines plus tard. La maintenance est connue jusqu'à `maintenance_end` ; le délai le plus long observé est
-    `max_delay`. Au-delà de `cutoff = maintenance_end - max_delay`, un incident peut encore devenir un arrêt : le
-    label y est inconnu. Limite : le délai maximal est lui-même observé sur des données tronquées (borne prudente,
-    recalculée à chaque version)."""
+    Un incident ne devient « arrêt non planifié » qu'une fois la maintenance réactive enregistrée. La maintenance est
+    connue jusqu'à `maintenance_end`. Au-delà de `cutoff = maintenance_end - max_delay`, un incident peut encore
+    devenir un arrêt : le label y est inconnu. `max_delay` = délai maximal de la règle de lien (G-Q3 : 24 h) ; à
+    défaut, le délai le plus long observé (comparaison du lien de la source)."""
     maintenance_end = maintenance["maintenance_at"].max()
-    max_delay = pd.Timedelta(days=float(stops["delay_days"].max()))
+    if max_delay is None:
+        max_delay = pd.Timedelta(days=float(stops["delay_days"].max()))
     cutoff = maintenance_end - max_delay
     return {
         "maintenance_end": maintenance_end, "max_delay_days": round(max_delay.total_seconds() / 86400, 1),
@@ -343,15 +366,14 @@ def reception_decision(chk: pd.DataFrame, maturity: dict, preview: pd.DataFrame,
         {"Point": "Jours-machine exclus (label non mûr)", "Result": str(int((~preview['mature']).sum()))},
     ])
     ko = chk[chk["Status"] == "KO"]["Check"].tolist()
-    if ko == [LINK_CHECK]:
-        return balance, ("EN ATTENTE (G-Q3) — Silver conforme, mais le lien incident ↔ maintenance réactive de la "
-                         "source est incohérent : la date des arrêts, la maturité des labels et le split en dépendent")
     if ko:
         return balance, "NO-GO — un contrôle préalable est en échec"
     if open_q:
         return balance, "GO GOLD AVEC RÉSERVES — questions métier encore ouvertes"
+    warn = chk[chk["Status"] == "WARN"]["Check"].tolist()
     return balance, ("GO GOLD — Silver conforme et questions décidées ; réserves : peu d'arrêts non planifiés "
-                     f"({maturity.get('n_stops', '?')}), labels non mûrs après le {maturity['cutoff']:%d/%m/%Y}")
+                     f"({maturity.get('n_stops', '?')}), labels non mûrs après le {maturity['cutoff']:%d/%m/%Y}"
+                     + (f" ; avertissement : {', '.join(warn)} (contourné par G-Q3)" if warn else ""))
 
 
 # ---------------------------------------------------------------------------------------------
@@ -434,7 +456,7 @@ def plot_delays(stops: pd.DataFrame, maturity: dict, out_dir: Path) -> Path:
     ax.set_xlabel("jours entre l'incident et la maintenance réactive", fontsize=8, color=INK_2)
     ax.spines["left"].set_visible(False)
     ax.grid(axis="x", color=GRID, lw=0.6)
-    ax.set_title(f"Lien de la source : délai incident → maintenance réactive ({len(d)} arrêts), base de la limite de maturité",
+    ax.set_title(f"Lien de la source (écarté, G-Q3) : délai incident → maintenance réactive ({len(d)} arrêts)",
                  loc="left", fontsize=10)
     return _save(fig, out_dir, "G02_delai_incident_maintenance.png")
 
@@ -466,6 +488,7 @@ def write_report(r: dict, begin: datetime, end: datetime, project_root: Path = P
         f"- ProcessBeginAt: {begin:%d/%m/%Y %H:%M:%S}",
         f"- ProcessEndAt: {end:%d/%m/%Y %H:%M:%S}",
         f"- Target: arrêt non planifié = incident lié à une maintenance `{TARGET_MAINTENANCE_TYPE}`, daté par l'incident",
+        f"- Link (G-Q3): dernier incident de la même machine, au plus {LINK_MAX_DELAY_HOURS} h avant la maintenance",
         f"- Horizon: {HORIZON_DAYS} jours — Grain: une prédiction par {PREDICTION_GRAIN} et par machine",
         f"- Decision: **{r['decision']}**", "",
         "## 1. Manifeste Silver → Gold", "",
@@ -476,38 +499,39 @@ def write_report(r: dict, begin: datetime, end: datetime, project_root: Path = P
         "elles ne sont jamais reprises dans le Gold.", "",
         "## 3. Contrôles préalables", "",
         *_md(r["checks"]), "",
-        "## 4. Lien incident ↔ maintenance réactive : incohérence de la source (G-Q3)", "",
-        "La cible (arrêt non planifié = incident lié à une maintenance réactive, daté par l'incident) repose sur "
-        "`maintenance.related_incident_id`. Contrôle : la maintenance et l'incident lié sont-ils sur la **même machine** ?",
-        "",
+        "## 4. Lien incident ↔ maintenance réactive (G-Q3)", "",
+        "Le lien de la source `maintenance.related_incident_id` est incohérent : la maintenance réactive est presque "
+        "toujours sur une autre machine que l'incident lié, et le délai croît régulièrement avec le n° de maintenance "
+        "(identifiants liés ≈ 0,7 × l'incident de la même machine : lien probablement décalé à la génération). "
+        f"**Décision du client (G-Q3, 30/11)** : l'arrêt est le **dernier incident de la même machine**, au plus "
+        f"{LINK_MAX_DELAY_HOURS} h avant la maintenance réactive ; `related_incident_id` n'est pas utilisé. "
+        "L'incohérence est signalée dans le Silver (règle de contrat `equalsReference`, `warning`).", "",
         *_md(r["link_summary"]), "",
-        "Détail (aucune correction appliquée) :", "",
+        "Détail par maintenance réactive :", "",
         *_md(r["linked"]), "",
-        "**Lecture** : avec le lien de la source, la maintenance est presque toujours sur une autre machine que "
-        "l'incident et le délai croît régulièrement avec le n° de maintenance (identifiants liés ≈ 0,7 × l'incident de "
-        "la même machine) — signe d'un lien décalé à la génération. Avec le dernier incident de la même machine, chaque "
-        "maintenance réactive suit un incident de sévérité 4–5 de 0,1 à 3,9 h : lecture cohérente d'un arrêt "
-        "non planifié. Le choix revient au client (G-Q3) ; il change la date des arrêts, la maturité et le split :", "",
+        "Conséquences des deux liens sur la cible :", "",
         *_md(r["scenarios"]), "",
-        f"![Lien de la source]({fig.get('G01_arrets_non_planifies', '')})", "",
-        f"![Variante même machine]({fig.get('G03_arrets_meme_machine', '')})", "",
-        "## 4 bis. Événements cibles selon le lien de la source (en attente de G-Q3)", "",
+        f"![Lien retenu]({fig.get('G01_arrets_non_planifies', '')})", "",
+        f"![Lien de la source, écarté]({fig.get('G03_lien_source_ecarte', '')})", "",
+        "## 4 bis. Événements cibles (lien retenu)", "",
         f"**{len(r['stops'])} arrêts** sur {int((r['by_machine']['Stops'] > 0).sum())} machines "
-        f"(maintenances réactives liées à un incident). Maintenances proactives (arrêts planifiés) : "
-        f"{int((r['maintenance_types'].get('proactive', 0)))} — ce ne sont **pas** des positifs.", "",
+        f"(maintenances réactives précédées d'un incident de la même machine). Maintenances proactives (arrêts "
+        f"planifiés) : {int((r['maintenance_types'].get('proactive', 0)))} — ce ne sont **pas** des positifs.", "",
         *_md(r["by_machine"]), "",
         *_md(r["by_month"]), "",
         "## 5. Maturité des labels", "",
         f"- Maintenance connue jusqu'au **{m['maintenance_end']:%d/%m/%Y %H:%M}** (UTC).",
-        f"- Délai incident → maintenance réactive : {m['min_delay_days']} j au minimum, **{m['median_delay_days']} j "
-        f"en médiane**, **{m['max_delay_days']} j au maximum**.",
-        f"- Limite de maturité = fin de la maintenance − délai maximal = **{m['cutoff']:%d/%m/%Y %H:%M}** ; dernier "
-        f"arrêt connu : {m['last_stop']:%d/%m/%Y %H:%M} ; arrêts après la limite : {m['stops_after_cutoff']}.",
-        f"- **{m['incidents_after_cutoff']} incidents** postérieurs à la limite peuvent encore devenir des arrêts : "
-        "leur label est **inconnu** (pas 0). Un jour de prédiction `t` est mûr si `t + horizon` ≤ limite.",
-        "- Limite de la méthode : le délai maximal est lui-même observé sur des données tronquées ; la limite est "
-        "recalculée à chaque version du Gold.", "",
-        f"![Délais]({fig.get('G02_delai_incident_maintenance', '')})", "",
+        f"- Délai incident → maintenance réactive (lien retenu) : {round(m['min_delay_days'] * 24, 1)} h au minimum, "
+        f"**{round(m['median_delay_days'] * 24, 1)} h en médiane** ; délai maximal de la règle : "
+        f"**{LINK_MAX_DELAY_HOURS} h** (G-Q3).",
+        f"- Limite de maturité = fin de la maintenance − {LINK_MAX_DELAY_HOURS} h = **{m['cutoff']:%d/%m/%Y %H:%M}** ; "
+        f"dernier arrêt connu : {m['last_stop']:%d/%m/%Y %H:%M} ; arrêts après la limite : {m['stops_after_cutoff']}.",
+        f"- **{m['incidents_after_cutoff']} incidents** postérieurs à la limite pourraient encore être suivis d'une "
+        "maintenance réactive non enregistrée : leur label est **inconnu** (pas 0). Un jour de prédiction `t` est mûr "
+        "si `t + horizon` ≤ limite.", "",
+        "Pour mémoire, avec le lien de la source (écarté), les délais allaient de 2 à 103 jours et la limite tombait au "
+        "17/02/2026 :", "",
+        f"![Délais du lien de la source]({fig.get('G02_delai_incident_maintenance', '')})", "",
         "Aperçu des labels (définition de la phase 2, calculée ici pour vérifier la faisabilité) :", "",
         *_md(r["preview_summary"]), "",
         "## 6. Couverture de la télémétrie (base des fenêtres glissantes)", "",
@@ -526,9 +550,9 @@ def write_report(r: dict, begin: datetime, end: datetime, project_root: Path = P
     return path
 
 
-def link_scenario(name: str, stops: pd.DataFrame, d: dict) -> dict:
+def link_scenario(name: str, stops: pd.DataFrame, d: dict, max_delay: pd.Timedelta | None = None) -> dict:
     """Conséquences d'une règle de lien sur la cible : maturité, jours mûrs, positifs, arrêts par mois."""
-    mat = label_maturity(stops, d["maintenance"], d["incidents"])
+    mat = label_maturity(stops, d["maintenance"], d["incidents"], max_delay)
     pv = label_preview(mature_days(d["telemetry"], mat["cutoff"]), stops)
     mature = pv[pv["mature"]]
     months = stops["stop_at"].dt.tz_localize(None).dt.to_period("M").value_counts().sort_index()
@@ -550,9 +574,10 @@ def run(engine: Engine, project_root: Path = PROJECT_ROOT) -> tuple[dict, Path]:
     begin = datetime.now()
     d = read_silver(engine)
     linked = link_consistency(d["maintenance"], d["incidents"])
-    stops_same = unplanned_stops_same_machine(d["maintenance"], d["incidents"])
-    stops = unplanned_stops(d["maintenance"], d["incidents"])
-    maturity = label_maturity(stops, d["maintenance"], d["incidents"])
+    rule_delay = pd.Timedelta(hours=LINK_MAX_DELAY_HOURS)
+    stops = unplanned_stops(d["maintenance"], d["incidents"])                  # règle G-Q3 (retenue)
+    stops_source = unplanned_stops_source_link(d["maintenance"], d["incidents"])  # comparaison
+    maturity = label_maturity(stops, d["maintenance"], d["incidents"], rule_delay)
     maturity["n_stops"] = len(stops)
     days = mature_days(d["telemetry"], maturity["cutoff"])
     preview = label_preview(days, stops)
@@ -566,9 +591,11 @@ def run(engine: Engine, project_root: Path = PROJECT_ROOT) -> tuple[dict, Path]:
         "maintenance_types": d["maintenance"]["maintenance_type"].value_counts().to_dict(),
         "coverage": telemetry_coverage(d["telemetry"]),
         "questions": questions_state(),
-        "linked": linked, "link_summary": link_summary(linked), "stops_same": stops_same,
-        "scenarios": pd.DataFrame([link_scenario("`related_incident_id` (source)", stops, d),
-                                   link_scenario("dernier incident de la même machine", stops_same, d)]),
+        "linked": linked, "link_summary": link_summary(linked), "stops_source": stops_source,
+        "scenarios": pd.DataFrame([
+            link_scenario(f"**dernier incident de la même machine (≤ {LINK_MAX_DELAY_HOURS} h) — retenu (G-Q3)**",
+                          stops, d, rule_delay),
+            link_scenario("`related_incident_id` (source) — écarté", stops_source, d)]),
         "preview_summary": pd.DataFrame([
             {"Population": "jours-machine possibles", "Rows": len(preview), "Positive": "-", "Rate %": "-"},
             {"Population": "jours-machine mûrs", "Rows": len(mature), "Positive": int(mature["label"].sum()),
@@ -581,12 +608,13 @@ def run(engine: Engine, project_root: Path = PROJECT_ROOT) -> tuple[dict, Path]:
     fig_dir = project_root / "artifacts" / "gold" / f"{begin:%Y-%m-%d}" / f"figures_{begin:%H%M%S}"
     r["figures"] = [
         plot_stops_timeline(stops, d["incidents"], maturity, d["machine"]["machine_code"].tolist(), fig_dir,
-                            "Lien de la source (`related_incident_id`) : incident → maintenance réactive (trait)"),
-        plot_delays(stops, maturity, fig_dir),
-        plot_stops_timeline(stops_same, d["incidents"],
-                            label_maturity(stops_same, d["maintenance"], d["incidents"]),
+                            f"Lien retenu (G-Q3) : dernier incident de la même machine ≤ {LINK_MAX_DELAY_HOURS} h → "
+                            "maintenance réactive (points superposés)"),
+        plot_delays(stops_source, label_maturity(stops_source, d["maintenance"], d["incidents"]), fig_dir),
+        plot_stops_timeline(stops_source, d["incidents"],
+                            label_maturity(stops_source, d["maintenance"], d["incidents"]),
                             d["machine"]["machine_code"].tolist(), fig_dir,
-                            "Variante G-Q3 : dernier incident de la même machine → maintenance réactive (moins de 4 h : points superposés)",
-                            "G03_arrets_meme_machine.png"),
+                            "Lien de la source `related_incident_id` (écarté, G-Q3) : incident → maintenance réactive",
+                            "G03_lien_source_ecarte.png"),
     ]
     return r, write_report(r, begin, datetime.now(), project_root)

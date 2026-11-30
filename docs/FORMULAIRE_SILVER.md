@@ -325,19 +325,19 @@ Constat de la réception du Silver (`artifacts/gold/2026-11-30/reception_165438.
 
 **Quel lien utiliser pour dater l'arrêt non planifié ?**
 
-- [ ] Le **dernier incident de la même machine** avant la maintenance réactive **(recommandé** : même machine, délai de
+- [x] Le **dernier incident de la même machine** avant la maintenance réactive **(recommandé** : même machine, délai de
       quelques heures, toute la période exploitable**)**
 - [ ] `related_incident_id` tel quel (lien de la source, malgré les machines différentes)
 - [ ] La **maintenance réactive** elle-même (`maintenance_at`, machine de la maintenance), sans passer par l'incident
 - [ ] Autre : ____
 
 **Délai maximal entre l'incident et la maintenance réactive** (pour lier un incident à une maintenance) :
-[ ] 4 h  [ ] 24 h  [ ] Autre : ____
+[ ] 4 h  [x] 24 h  [ ] Autre : ____
 
 **Faut-il signaler l'incohérence dans le Silver** (règle de contrat `warning` : machine de la maintenance = machine de
-l'incident lié) ?  [ ] Oui **(recommandé)**  [ ] Non
+l'incident lié) ?  [x] Oui **(recommandé)**  [ ] Non
 
-Répondu par : ____ — Commentaire : ____
+Répondu par : Client (formateur) — non signé dans le formulaire, attribué comme G-Q1 / G-Q2 — Commentaire : ____
 
 ---
 

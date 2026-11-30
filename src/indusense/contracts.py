@@ -6,7 +6,7 @@ Chaque contrat YAML de `contracts/` décrit une source (`servers.local`) et un o
 - règles de champ : required, type, unique, pattern, enum, minimum/maximum, exclusiveMinimum/Maximum,
   minLength/maxLength, references (clé étrangère vers `modele.colonne` d'un autre contrat) ;
 - règles de qualité `type: custom, engine: indusense` : rowCount, noDuplicates, maxNullRatio,
-  atLeastOneTrue, functionalDependency, requiredIf, nullIf, lessOrEqualColumn, lessOrEqualReference.
+  atLeastOneTrue, functionalDependency, requiredIf, nullIf, lessOrEqualColumn, lessOrEqualReference, equalsReference.
 
 Un rapport Markdown est écrit par contrat dans `artifacts/contracts/<AAAA-MM-JJ>/<nom>_HHMMSS.md`.
 """
@@ -335,6 +335,20 @@ def check_quality(model: str, df: pd.DataFrame, spec: dict, data: dict[str, dict
             limit = df[key].map(dict(zip(ref_df[ref_key], _number(ref_df, ref_col))))
             mask = (_number(df, col) > limit).fillna(False)
             add(col, f"{col} <= {impl['reference']}", mask, total, [key, col])
+        elif rule == "equalsReference":
+            # La valeur doit être égale à celle de la ligne référencée (ex. machine de la maintenance = machine de
+            # l'incident lié). Évaluée seulement quand la clé de liaison est renseignée.
+            col, key = impl["column"], impl["key"]
+            ref_model, ref_col = impl["reference"].split(".")
+            ref_key = impl["referenceKey"]
+            ref_df = next((m[ref_model] for m in data.values() if ref_model in m), None)
+            if ref_df is None:
+                results.append(RuleResult(model, col, rule, "error", 1, 1, ["référence introuvable"], desc))
+                continue
+            linked = df[key].astype(str).str.strip().ne("") & df[key].isin(ref_df[ref_key])
+            expected = df[key].map(dict(zip(ref_df[ref_key], ref_df[ref_col].astype(str))))
+            mask = linked & df[col].astype(str).ne(expected)
+            add(col, f"{col} = {impl['reference']}", mask, int(linked.sum()), [key, col])
         else:
             results.append(RuleResult(model, "*", rule, "error", 1, 1, ["règle inconnue"], desc))
     return results

@@ -7,7 +7,7 @@ dataContractSpecification: 1.1.0
 id: indusense-machine
 info:
   title: Référentiel machines et interventions de maintenance
-  version: 1.1.0   # 30/11/2026 : created_at / updated_at décrits (réponse C5 du formateur)
+  version: 1.2.0   # 30/11/2026 : created_at / updated_at décrits (C5) ; règle equalsReference maintenance / incident (G-Q3)
   status: active
   owner: Équipe maintenance InduSense
   description: >
@@ -164,4 +164,16 @@ models:
           column: related_incident_id
           ifColumn: maintenance_type
           ifValue: proactive
+          severity: warning
+      - type: custom
+        engine: indusense
+        description: >
+          Une maintenance liée à un incident porte sur la même machine que cet incident (G-Q3, 30/11/2026 :
+          24 maintenances réactives sur 25 sont sur une autre machine que l'incident lié — lien de la source douteux).
+        implementation:
+          rule: equalsReference
+          column: machine_code
+          key: related_incident_id
+          reference: releves_incidents.machine_id
+          referenceKey: incident_id
           severity: warning

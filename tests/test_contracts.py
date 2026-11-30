@@ -49,7 +49,8 @@ def test_defauts_detectes(projet_corrompu: Path):
     assert (m, "incident_id", "unique") in ko
     assert (m, "shift", "enum") in ko
     # la référence incident cassée par le doublon ne concerne pas les autres contrats
-    assert results["machine"].status == "CONFORME"
+    # (avertissement attendu depuis le 30/11 : maintenance réactive / incident lié sur des machines différentes, G-Q3)
+    assert results["machine"].status in ("CONFORME", "CONFORME AVEC AVERTISSEMENTS")
 
 
 def test_main_code_retour(projet_corrompu: Path):

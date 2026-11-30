@@ -29,10 +29,12 @@ variables calculées sans fuite temporelle, labels confirmés, split préparé, 
 | Commandes du document | Écrites pour macOS / Linux : à adapter à Windows + uv (`uv add`, Git Bash) |
 | Lieu de l'atelier | Le document travaille dans un **dossier séparé** et n'initialise pas DVC dans indusense ; la consigne demande de versionner **notre** Gold |
 | Cible (réponse D5 du 30/11) | « On veut inférer les **arrêts non planifiés** : seules les **maintenances réactives** doivent être utilisées » |
-| Taux de positifs attendu | **25 maintenances réactives** (90 proactives), 13 machines concernées. Réponse G-Q1 (horizon 7 jours, une prédiction par jour) : sur la période mûre, **160 jours-machine positifs sur 3 810, soit 4,2 %** (au lieu de ≈ 0,5 % par heure à 24 h) |
-| Délai incident → maintenance réactive | 40 h minimum, **36 jours en médiane**, 103 jours au maximum (UTC), jugé normal (G-Q2) ; l'arrêt est daté par **l'incident lié** |
-| Maturité des labels | Maintenance connue jusqu'au 30/05/2026, délai jusqu'à 103 jours → dernier arrêt connu le **17/02/2026** ; au-delà, label **inconnu** (370 incidents en attente). Période utilisable : 01/06/2025 → 17/02/2026 |
-| Répartition des arrêts | 2025-06 : 3, 07 : 4, 08 : 4, 09 : 4, 10 : 3, 11 : 1, 12 : 0, 2026-01 : 3, 02 : 3 — un split 70 / 15 / 15 de toute la période mettrait **0 arrêt dans le test** |
+| Lien incident ↔ maintenance (G-Q3) | `related_incident_id` de la source incohérent (24 / 25 maintenances réactives sur une autre machine que l'incident lié). **Décision** : arrêt = **dernier incident de la même machine au plus 24 h avant** la maintenance réactive ; incohérence signalée dans le Silver (contrat `machine` 1.2.0, `warning`) |
+| Taux de positifs attendu | **25 arrêts non planifiés** (90 maintenances proactives), 13 machines. Horizon 7 jours, une prédiction par jour (G-Q1) : **157 jours-machine positifs sur 5 325 mûrs, soit 2,9 %** |
+| Délai incident → maintenance réactive | 0,1 à 3,9 h (médiane 2,7 h) avec le lien retenu ; l'arrêt est daté par **l'incident** (G-Q2) |
+| Maturité des labels | Maintenance connue jusqu'au 30/05/2026 22:00 ; règle G-Q3 (24 h) → limite **29/05/2026 22:00** ; 270 jours-machine exclus (label non mûr) |
+| Répartition des arrêts | 2025-06 : 3, 07 : 3, 08 : 1, 09 : 3, 10 : 3, 11 : 3, 12 : 2, 2026-01 : 1, 02 : 0, 03 : 0, 04 : 3, 05 : 3 — des arrêts sur toute la période |
+| Avant G-Q3 (pour mémoire) | Avec `related_incident_id` : délais 2 à 103 jours, limite 17/02/2026, 3 810 jours mûrs, 0 arrêt dans un test 70 / 15 / 15 — **écarté** |
 | Questions Silver | Toutes décidées le 30/11 (formateur, rôle client) : Silver régénéré (`20261130_160807`) — doublons Q03 résolus, horodatages en UTC (Q07), capacité = cadence nominale (Q05) |
 
 ## Une contradiction à arbitrer : consigne et document 18
@@ -52,7 +54,7 @@ Réponse retenue (recommandation G5) : **deux niveaux**, tous deux versionnés p
 
 | # | Décision | Recommandation retenue | Alternatives |
 |---|---|---|---|
-| G1 | Cible | **Décidé 30/11 (D5, G-Q1, G-Q2)** : binaire — au moins un **arrêt non planifié** sur la même machine dans l'horizon ; arrêt = incident lié à une maintenance réactive, daté par l'**incident** (`occurred_at`). Cible gardée malgré 25 arrêts ; évaluation aussi **par arrêt** | Tout incident ; incidents graves (écartés par le client) |
+| G1 | Cible | **Décidé 30/11 (D5, G-Q1, G-Q2, G-Q3)** : binaire — au moins un **arrêt non planifié** sur la machine dans l'horizon ; arrêt = **dernier incident de la même machine au plus 24 h avant une maintenance réactive**, daté par l'**incident** (`occurred_at`). Cible gardée malgré 25 arrêts ; évaluation aussi **par arrêt** | Tout incident ; incidents graves ; lien `related_incident_id` (écartés par le client) |
 | G2 | Horizon et fenêtres | **Décidé 30/11 (G-Q1)** : horizon **7 jours** ; variables sur fenêtres **24 h, 72 h et 7 jours** (agrégats des mesures horaires) | 24 h / 48 h (écartés) |
 | G3 | Instant de prédiction | **Décidé 30/11 (G-Q1)** : **une prédiction par jour et par machine**, en fin de journée (00:00 UTC du lendemain) — ≈ 3 800 lignes mûres | Une par heure (écartée) |
 | G4 | Atelier DVC | D'abord dans un **dossier séparé** `../atelier_dvc_gold` (comme le demande le document), puis DVC dans indusense pour le vrai Gold | Directement dans indusense |
@@ -110,7 +112,12 @@ Les versions réellement obtenues sont consignées (`uv.lock`, rapport de phase 
       (Q02), faible production ≠ panne (Q10), aucune donnée opérateur (Q06)
 - [x] Événements cibles, maturité des labels, couverture de la télémétrie, aperçu des labels
 
-> **Résultat phase 1 (30/11)** — **EN ATTENTE (G-Q3)**, rapport `artifacts/gold/2026-11-30/reception_165438.md`, notebook `IA_Gold.ipynb` (partie 1),
+> **Résultat phase 1 après G-Q3 (30/11)** — **GO GOLD**, rapport `artifacts/gold/2026-11-30/reception_172634.md`, Silver régénéré `20261130_172539`
+> (règle de contrat `equalsReference` : 24 maintenances signalées) : lien retenu = dernier incident de la même machine
+> ≤ 24 h ; 25 arrêts, limite de maturité 29/05/2026 22:00, **5 325 jours-machine mûrs, 157 positifs (2,9 %)** ;
+> 270 jours exclus (label non mûr) ; 34 tests OK.
+>
+> **Première exécution (30/11)** — EN ATTENTE (G-Q3), rapport `artifacts/gold/2026-11-30/reception_165438.md`, notebook `IA_Gold.ipynb` (partie 1),
 > module `src/indusense/gold.py`, tests `tests/test_gold.py` (4) :
 > Silver conforme (exécution `20261130_160807`, 134 280 heures retenues, 0 conflit, UTC, couverture 100 %,
 > ≈ 2 % d'heures incomplètes par machine). **Constat bloquant** : avec `related_incident_id`, 24 / 25 maintenances
@@ -122,11 +129,12 @@ Les versions réellement obtenues sont consignées (`uv.lock`, rapport de phase 
 ## Phase 2 — Définir la cible
 
 - [ ] Instant de prédiction `t` = fin de chaque journée (00:00 UTC du lendemain), par machine (G3)
-- [ ] Label = 1 si au moins un **incident lié à une maintenance réactive** survient sur la même machine dans
-      `]t ; t + 7 jours]` (G1, G2) ; 0 si l'absence est observée ; les maintenances proactives (arrêts planifiés) ne sont
-      **pas** des positifs
-- [ ] **Maturité** : label connu seulement si `t + 7 jours` ≤ 30/05/2026 − 103 jours (délai maximal constaté) =
-      **17/02/2026** ; au-delà, lignes exclues avec motif « label non mûr » (borne recalculée à chaque version)
+- [ ] Label = 1 si au moins un **arrêt non planifié** (dernier incident de la même machine au plus 24 h avant une
+      maintenance réactive, G-Q3) survient sur la machine dans `]t ; t + 7 jours]` (G1, G2) ; 0 si l'absence est
+      observée ; les maintenances proactives (arrêts planifiés) ne sont **pas** des positifs
+- [ ] **Maturité** : label connu seulement si `t + 7 jours` ≤ fin de la maintenance − 24 h (délai maximal de la règle
+      G-Q3) = **29/05/2026 22:00** ; au-delà, lignes exclues avec motif « label non mûr » (borne recalculée à chaque
+      version)
 - [ ] **Maturité** : les heures dont l'horizon n'est pas entièrement observé (fin des données, trous) sont **exclues
       avec motif, jamais forcées à 0**
 - [ ] Comptes de labels par classe, par machine et par mois
@@ -157,9 +165,9 @@ Le Silver est volontairement sans imputation (choix Silver) : on comble ici, de 
 
 ## Phase 5 — Split
 
-- [ ] **Split temporel** sur la période mûre (01/06/2025 → 17/02/2026), commun à toutes les machines, bornes choisies
-      pour placer des arrêts dans chaque partie (ordre de grandeur 15 / 5 / 5 arrêts) ; un 70 / 15 / 15 de toute la
-      période donnerait 0 arrêt dans le test
+- [ ] **Split temporel** sur la période mûre (02/06/2025 → 22/05/2026), commun à toutes les machines, bornes choisies
+      pour placer des arrêts dans chaque partie (ordre de grandeur 15 / 5 / 5 arrêts ; attention : aucun arrêt en
+      février et mars 2026)
 - [ ] **Écart de purge égal à l'horizon (7 jours)** entre les parties : retrait des jours dont la fenêtre de label
       chevaucherait la partie suivante
 - [ ] Pas de split aléatoire (autocorrélation horaire → fuite)

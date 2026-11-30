@@ -17,7 +17,7 @@ réponses, décisions) reste dans les registres d'origine : [QUESTIONS_METIER.md
 | B. Questions métier | Métier | 0 (1 complément facultatif) |
 | C. Choix Silver à valider | Formateur | 0 |
 | D. Décisions en attente de ta part | Toi | 3 |
-| E. Nouvelles questions (préparation du Gold) | Formateur (rôle client) | **1 bloquante** (G-Q3) ; G-Q2 à confirmer |
+| E. Nouvelles questions (préparation du Gold) | Formateur (rôle client) | 0 (G-Q1 à G-Q3 décidées le 30/11) |
 
 ---
 
@@ -66,15 +66,21 @@ Réponses du client (formateur) dans [FORMULAIRE_SILVER.md](FORMULAIRE_SILVER.md
 | G-Q1 | Seulement 25 maintenances réactives (90 proactives) pour 15 machines | Horizon **7 jours** ; **une prédiction par jour et par machine** ; **garder la cible** « maintenance réactive » (évaluation par arrêt) | 160 jours-machine positifs sur 3 810 mûrs (4,2 %) au lieu de ≈ 0,5 % |
 | G-Q2 | Délai incident → maintenance réactive : 40 h à 103 jours (médiane 36 jours) | Instant de l'arrêt = **l'incident lié** (`occurred_at`) ; un délai de plusieurs semaines est **normal** | Le label se place sur l'incident, au plus près des mesures qui le précèdent |
 
-### ⭐ G-Q3 — ouverte, bloquante (phase 1 du Gold, `artifacts/gold/2026-11-30/reception_165438.md`)
+### G-Q3 — décidée le 30/11 (constat : `artifacts/gold/2026-11-30/reception_165438.md`)
+
+**Réponse du client** : l'arrêt est le **dernier incident de la même machine**, au plus **24 h** avant la maintenance
+réactive ; `related_incident_id` n'est pas utilisé ; l'incohérence est **signalée dans le Silver** (contrat `machine`
+1.2.0, règle `equalsReference`, `warning` : 24 maintenances). Effet (`artifacts/gold/2026-11-30/reception_172634.md`) : limite de maturité 29/05/2026,
+5 325 jours-machine mûrs, 157 positifs (2,9 %), arrêts répartis sur toute la période. La mention « délai de
+plusieurs semaines normal » de G-Q2 reposait sur le lien erroné : **sans objet** (délai réel 0,1 à 3,9 h).
+
+Constat d'origine :
 
 | Id | Constat | Question | Impact |
 |----|---------|----------|--------|
 | G-Q3 | Avec `related_incident_id`, **24 / 25** maintenances réactives sont sur une autre machine que l'incident lié ; délai croissant avec le n° de maintenance (2 → 103 j). Chaque maintenance réactive suit un incident de la **même machine** de 0,1 à 3,9 h | Quel lien dater l'arrêt : dernier incident de la même machine (recommandé), `related_incident_id`, ou la maintenance elle-même ? | Date des arrêts, maturité (17/02 ou 30/05/2026), split, réponse G-Q2 (le délai de 36 jours venait de ce lien) |
 
-À remplir dans [FORMULAIRE_SILVER.md](FORMULAIRE_SILVER.md), section E (G-Q3).
-
-### Conséquence constatée en appliquant les réponses : maturité des labels (lien de la source — à revoir selon G-Q3)
+### Pour mémoire — maturité des labels avec le lien de la source (écarté par G-Q3)
 
 - La maintenance est connue jusqu'au **30/05/2026** et le délai incident → maintenance réactive atteint **103 jours**.
 - Le dernier incident suivi d'une maintenance réactive date du **17/02/2026** ; les 370 incidents postérieurs n'ont

@@ -23,12 +23,21 @@ def frames():
     return incidents, maintenance
 
 
-def test_unplanned_stops_are_reactive_only_and_dated_by_incident():
+def test_source_link_stops_are_reactive_only_and_keep_the_inconsistent_machine():
     incidents, maintenance = frames()
-    stops = gold.unplanned_stops(maintenance, incidents)
+    stops = gold.unplanned_stops_source_link(maintenance, incidents)
     assert stops["maintenance_id"].tolist() == [1, 3]                       # la proactive n'est pas un arrêt
     assert stops["stop_at"].tolist() == [T("2025-06-01 10:00"), T("2025-06-03 08:00")]
     assert stops.loc[1, "machine_code"] == "M2" and stops.loc[1, "maintenance_machine"] == "M1"
+
+
+def test_unplanned_stops_use_same_machine_incident_within_max_delay():
+    """G-Q3 : dernier incident de la même machine au plus 24 h avant la maintenance réactive."""
+    incidents, maintenance = frames()
+    stops = gold.unplanned_stops(maintenance, incidents)
+    assert stops["incident_id"].tolist() == ["INC-1", "INC-3"]
+    assert (stops["machine_code"] == stops["maintenance_machine"]).all()
+    assert gold.unplanned_stops(maintenance, incidents, max_delay_hours=1).empty   # délais de 2 h > 1 h
 
 
 def test_link_consistency_flags_other_machine_and_finds_same_machine_incident():
@@ -36,17 +45,17 @@ def test_link_consistency_flags_other_machine_and_finds_same_machine_incident():
     linked = gold.link_consistency(maintenance, incidents).set_index("Maintenance")
     assert bool(linked.loc[1, "Same Machine"]) and not bool(linked.loc[3, "Same Machine"])
     assert linked.loc[3, "Nearest Same-Machine Incident"] == "INC-3" and linked.loc[3, "Nearest Delay (h)"] == 2.0
-    alt = gold.unplanned_stops_same_machine(maintenance, incidents)
-    assert alt["incident_id"].tolist() == ["INC-1", "INC-3"] and (alt["machine_code"] == alt["maintenance_machine"]).all()
 
 
 def test_label_maturity_cutoff_is_maintenance_end_minus_max_delay():
     incidents, maintenance = frames()
-    stops = gold.unplanned_stops_same_machine(maintenance, incidents)      # délais 2 h et 2 h
-    m = gold.label_maturity(stops, maintenance, incidents)
+    stops = gold.unplanned_stops(maintenance, incidents)                     # délais 2 h et 2 h
+    m = gold.label_maturity(stops, maintenance, incidents)                  # délai maximal observé
     assert m["maintenance_end"] == T("2025-06-10 00:00")
     assert m["cutoff"] == T("2025-06-09 22:00")
     assert m["incidents_after_cutoff"] == 1                                 # INC-4 : label inconnu
+    m = gold.label_maturity(stops, maintenance, incidents, pd.Timedelta(hours=24))   # délai de la règle G-Q3
+    assert m["cutoff"] == T("2025-06-09 00:00")
 
 
 def test_label_preview_window_is_open_closed_and_immature_is_unknown():
