@@ -24,7 +24,8 @@ indusense/
 │   │       └── machine_HHMMSS.md
 │   ├── contracts/<AAAA-MM-JJ>/    # rapports de contrôle des contrats
 │   ├── bronze/<AAAA-MM-JJ>/       # rapports d'ingestion Bronze
-│   └── silver/<AAAA-MM-JJ>/       # rapports Silver (réception…) + figures_HHMMSS/
+│   ├── silver/<AAAA-MM-JJ>/       # rapports Silver (réception…) + figures_HHMMSS/
+│   └── gold/<AAAA-MM-JJ>/         # rapports Gold (réception, cible, variables, split, export, DVC)
 ├── src/indusense/                 # package Python du projet
 │   ├── contracts.py               # validateur des data contracts
 │   ├── db.py                      # connexion PostgreSQL, schémas
@@ -32,14 +33,20 @@ indusense/
 │   ├── reception.py               # Silver phase 1 : réception du Bronze
 │   ├── dictionary.py              # Silver phase 2 : dictionnaire
 │   ├── silver.py                  # Silver phase 3 : les 6 gestes, chargement
-│   └── visuals.py                 # Silver phase 4 : graphiques
+│   ├── visuals.py                 # Silver phase 4 : graphiques
+│   └── gold.py                    # Gold : cible, variables, manquants, split, encodage, export, versions
 ├── tests/                         # tests pytest (contrats, bronze, réception)
 ├── dictionary/silver.yaml         # dictionnaire Silver (règles de transformation)
+├── dictionary/gold.yaml           # dictionnaire Gold (généré depuis gold.py)
+├── contracts/gold/gold.yaml       # contrat du Gold (contrôlé à l'export)
+├── data/gold/                     # Gold parquet — octets suivis par DVC, seuls les *.dvc sont dans Git
+├── .dvc/                          # configuration DVC (réserve locale dans .dvc/config.local, non versionné)
 ├── docs/                          # plans, méthodologies, registres de choix, questions au métier
 ├── IA_Ident_files.ipynb           # notebook d'identification des fichiers
 ├── IA_Contracts.ipynb             # notebook de contrôle des data contracts
 ├── IA_Bronze.ipynb                # notebook d'ingestion Bronze
 ├── IA_Silver.ipynb                # notebook Silver (réception, dictionnaire, 6 gestes, graphiques)
+├── IA_Gold.ipynb                  # notebook Gold (parties 1 à 7)
 ├── pyproject.toml / uv.lock       # dépendances (gérées avec uv)
 └── README.md
 ```
@@ -150,6 +157,30 @@ rapport `artifacts/silver/<AAAA-MM-JJ>/silver_HHMMSS.md`.
 Phase 4 (graphiques, lecture seule) : courbes par machine avec incidents et maintenances, boîtes et histogrammes par
 modèle, MAD vs LOF, corrélations Pearson / Spearman, avant / après ; rapport
 `artifacts/silver/<AAAA-MM-JJ>/graphiques_HHMMSS.md`.
+
+## Étape 5 quinquies — Gold (parquet versionné avec DVC)
+
+Méthodologie : [docs/METHODO_GOLD.md](docs/METHODO_GOLD.md) — plan : [docs/PLAN_GOLD.md](docs/PLAN_GOLD.md) — choix :
+[docs/CHOIX_GOLD.md](docs/CHOIX_GOLD.md) — versions : [docs/GOLD_VERSIONS.md](docs/GOLD_VERSIONS.md) — dictionnaire :
+[docs/DICTIONNAIRE_GOLD.md](docs/DICTIONNAIRE_GOLD.md).
+
+Jeu de données de prédiction : **arrêt non planifié dans les 7 jours**, une ligne par machine et par jour. Base
+démarrée et Silver chargé, puis `IA_Gold.ipynb` → **Run All** : réception du Silver, cible, 122 variables (sans fuite
+temporelle, prouvé), manquants, split temporel avec purge, encodage / mise à l'échelle ajustés sur le train, export :
+
+- `data/gold/gold.parquet` — canonique (variables brutes, label, `split`, motifs d'exclusion) ;
+- `data/gold/model/{train,valid,test}.parquet` + `preprocessing.json` — prêt pour le modèle.
+
+Versioning DVC (réserve locale `../dvc_gold_store`, à déclarer une fois par machine) :
+
+```
+uv run dvc remote add --local -d reserve_locale "<chemin absolu de ../dvc_gold_store>"
+uv run dvc pull                                    # récupérer les données de la version courante
+git switch --detach gold-v1 ; uv run dvc checkout  # revenir à une version
+```
+
+Publier une nouvelle version : `uv run dvc add data/gold/gold.parquet data/gold/model`, `uv run dvc push`, fiche
+dans `docs/GOLD_VERSIONS.md`, commit des `.dvc`, tag `gold-vN`.
 
 ## Étape 6 — Versionner avec Git
 

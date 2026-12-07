@@ -83,15 +83,19 @@ Plan détaillé : [`PLAN_SILVER.md`](PLAN_SILVER.md) (d'après le guide du forma
       `_transformations`, `_run_log` (remplacent l'ancien `silver._rejects` : rien n'est supprimé sans motif)
 - [x] Graphiques (`visuals.py`) ; notebook `IA_Silver.ipynb` ; questions ouvertes `QUESTIONS_METIER.md`
 
-## Étape 4 — Gold (métier)
+## Étape 4 — Gold — ✅ réalisée le 07/12 (gold-v1)
 
-Propositions d'indicateurs (à valider avec la formation) :
+Consigne de la formation : jeu de données Gold (encodage, scaling, feature engineering, split) exporté en **parquet**
+et versionné avec **DVC** (document du formateur `../18_DVC_GOLD_PARQUET_VERSIONING_LOCAL.md`). Plan :
+[`PLAN_GOLD.md`](PLAN_GOLD.md) ; méthodologie : [`METHODO_GOLD.md`](METHODO_GOLD.md) ; skill `gold-dvc`.
 
-- [ ] `gold.incidents_par_machine_mois` : nombre d'incidents, sévérité moyenne, répartition par type
-- [ ] `gold.telemetry_journaliere` : moyennes / min / max par machine et par jour, pièces produites
-- [ ] `gold.taux_utilisation` : pièces produites vs `max_daily_capacity`
-- [ ] `gold.maintenance_synthese` : durée cumulée, proactif vs réactif, temps moyen entre pannes (MTBF)
-- [ ] (optionnel) modèle en étoile : `dim_machine`, `dim_date`, `fact_incident`, `fact_telemetry`
+- [x] Cible décidée avec le client : arrêt non planifié (maintenance réactive) dans les 7 jours, une ligne par machine
+      et par jour (D5, G-Q1–G-Q3)
+- [x] 122 variables sans fuite temporelle (preuve par recalcul), manquants expliqués, split temporel avec purge
+- [x] Encodage / mise à l'échelle ajustés sur le train ; parquet canonique + prêt pour le modèle ; contrat Gold
+- [x] DVC : `data/gold/*.dvc`, réserve `../dvc_gold_store`, tag `gold-v1`, fiche [`GOLD_VERSIONS.md`](GOLD_VERSIONS.md)
+- [ ] (si souhaité) indicateurs métier D5 : incidents par machine et par mois, télémétrie journalière, taux
+      d'utilisation — dérivables du canonique ; tables `gold.*` PostgreSQL non créées (hors périmètre de gold-v1)
 
 ## Étape 5 — Orchestration
 

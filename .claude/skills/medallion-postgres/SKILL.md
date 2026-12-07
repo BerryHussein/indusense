@@ -67,14 +67,11 @@ inventée (questions dans `docs/QUESTIONS_METIER.md`).
 
 ## Étape 4 — Gold
 
-Valider la liste avec l'utilisateur avant d'écrire. Propositions par défaut (`sql/gold/*.sql`) :
-
-- `gold.incidents_par_machine_mois` (nombre, sévérité moyenne, répartition par type)
-- `gold.telemetry_journaliere` (moy/min/max par machine et jour, pièces produites)
-- `gold.taux_utilisation` (pièces produites / `max_daily_capacity`)
-- `gold.maintenance_synthese` (durée cumulée, proactif vs réactif, MTBF)
-
-Joindre systématiquement le référentiel `silver.machine` (ligne, atelier, criticité).
+**Déjà réalisé (gold-v1)** — pour le refaire de bout en bout, utiliser le skill `gold-dvc`. Suivre
+`docs/METHODO_GOLD.md` (référence, prioritaire), `docs/PLAN_GOLD.md`, notebook `IA_Gold.ipynb`, module
+`src/indusense/gold.py`. Livrable : parquet (canonique + prêt pour le modèle) versionné avec DVC, pas de tables
+`gold.*` en base. Principes : aucune fuite temporelle, aucun label inventé, réglages appris sur le train seulement,
+le parquet jamais dans Git.
 
 ## Étape 5 — Orchestration et rapport
 

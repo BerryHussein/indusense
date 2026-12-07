@@ -279,11 +279,13 @@ Le Silver est volontairement sans imputation (choix Silver) : on comble ici, de 
 
 ## Phase 9 — Documentation et sauvegarde
 
-- [ ] `docs/METHODO_GOLD.md`, `docs/CHOIX_GOLD.md`, rapports
-- [ ] Tests `tests/test_gold.py` : non-fuite temporelle, maturité des labels, split sans chevauchement, ajustement sur
-      le train uniquement, clé unique, relecture du parquet
-- [ ] Journal de bord, `CONTEXTE.md`, README, `PLAN_MEDALLION.md` (étape 4)
-- [ ] Commit sur `feature/gold` (push et tags avec accord) ; skill `gold-dvc`
+- [x] `docs/METHODO_GOLD.md`, `docs/CHOIX_GOLD.md` (36 choix, colonne Avis), rapports des phases 0 à 8
+- [x] Tests `tests/test_gold.py` (13, 42 au total) : non-fuite temporelle, maturité des labels, split sans
+      chevauchement, ajustement sur le train uniquement, clé unique, relecture du parquet, fiche de version
+- [x] Journal de bord, `CONTEXTE.md`, README (étape 5 quinquies), `PLAN_MEDALLION.md` (étape 4)
+- [x] Commit sur `feature/gold` (branche et tag `gold-v1` poussés le 07/12) ; skill `gold-dvc`
+
+> **Résultat phase 9 (07/12)** — documentation complète ; Gold **terminé en version gold-v1**.
 
 ## Règles du process
 

@@ -11,7 +11,7 @@ référentiel machines/maintenance).
    dans `artifacts/ingestion/identities/<AAAA-MM-JJ>/<nom>_HHMMSS.md`.
 2. **Data contracts** (26/11) : `contracts/*.yaml` définissent ce que chaque source doit contenir ;
    `IA_Contracts.ipynb` / `src/indusense/contracts.py` les contrôlent.
-3. **Médaillon** (en cours) : PostgreSQL sous Docker, couches `bronze` ✅ → `silver` ✅ → `gold` (phases 0 à 8 sur 9 ; version **gold-v1**).
+3. **Médaillon** (en cours) : PostgreSQL sous Docker, couches `bronze` ✅ → `silver` ✅ → `gold` ✅ (version **gold-v1**, 07/12).
 
 ## État actuel
 
@@ -32,7 +32,7 @@ référentiel machines/maintenance).
   contrats `machine` / `telemetry` 1.1.0 (règle de capacité retirée, Q05), horodatages en UTC (Q07), C5 colonnes
   reprises `NULL`. G-Q3 (30/11) : `related_incident_id` incohérent (24 / 25 maintenances réactives sur une autre
   machine) → règle de contrat `equalsReference` (`warning`, contrat `machine` 1.2.0). Silver actuel : `20261130_172540`.
-- **Gold en cours** (branche `feature/gold`) : plan `docs/PLAN_GOLD.md`, module `src/indusense/gold.py`, notebook
+- **Gold terminé** (branche `feature/gold`, méthodologie `docs/METHODO_GOLD.md`, choix `docs/CHOIX_GOLD.md`, skill `gold-dvc`) : plan `docs/PLAN_GOLD.md`, module `src/indusense/gold.py`, notebook
   `IA_Gold.ipynb` (parties 1 à 6), rapports `artifacts/gold/2026-11-30/` et `2026-12-07/`, dictionnaire `dictionary/gold.yaml` +
   `docs/DICTIONNAIRE_GOLD.md` (générés depuis le code). Cible : arrêt non planifié = dernier incident de la même
   machine ≤ 24 h avant une maintenance réactive (D5, G-Q1–G-Q3) ; label à 7 jours, une ligne par machine et par jour.
@@ -46,8 +46,8 @@ référentiel machines/maintenance).
   pointeurs `data/gold/*.dvc` dans Git, octets dans le cache et `../dvc_gold_store` ; fiche `docs/GOLD_VERSIONS.md` ;
   tag `gold-v1`. Retrouver une version : `git switch --detach gold-vN` + `uv run dvc checkout` (ou `dvc pull`).
 - Tests : 42 OK (`uv run pytest`).
-- Git : `feature/bronze`, `feature/silver` poussées ; `feature/gold` poussée jusqu'à la phase 4 (`4d14205`),
-  phases 5 à 8 commitées localement ; tag `gold-v1` local. Pas de PR (après validation du formateur).
+- Git : `feature/bronze`, `feature/silver`, `feature/gold` poussées ; tag `gold-v1` poussé (`813e43d`).
+  Pas de PR (après validation du formateur).
 
 ## Règles et décisions en vigueur
 
@@ -104,8 +104,9 @@ référentiel machines/maintenance).
 
 ## Prochaines étapes
 
-- Gold, phase 9 : `docs/METHODO_GOLD.md`, `docs/CHOIX_GOLD.md`, README, `PLAN_MEDALLION.md` (étape 4), skill
-  `gold-dvc` ; pousser `feature/gold` et le tag `gold-v1` (avec accord).
+- Relire `docs/CHOIX_GOLD.md` (colonne Avis) ; PR `feature/gold` → `main` après validation du formateur.
+- (si souhaité) indicateurs métier D5 (incidents par mois, télémétrie journalière, taux d'utilisation) → gold-v2.
+- README : adresse e-mail personnelle dans « Étape 6 — Versionner avec Git » (antérieure) — décision de l'utilisateur.
 - Pousser `feature/gold` (avec accord) ; PR après validation du formateur.
 - Relire `docs/CHOIX_BRONZE.md` et `docs/CHOIX_SILVER.md` (colonne Avis) ; Bronze : A5 non répondue.
 - Corriger le bug de la fiche d'identité (`maintenance_at` max) quand l'utilisateur le décidera.
@@ -116,4 +117,4 @@ référentiel machines/maintenance).
 - [2026-11-26](2026-11-26.md) — plan médaillon, data contracts, Docker/PostgreSQL, ingestion Bronze (méthodologie, notebook, anonymisation, hash).
 - [2026-11-27](2026-11-27.md) — choix Bronze, retrait des données personnelles, Silver complet (plan, réception, dictionnaire, 6 gestes, graphiques, méthodologie, skill ingestion-silver).
 - [2026-11-30](2026-11-30.md) — formulaires de questions, réponses du formateur appliquées au Silver (Q03, Q05, Q07, C5, G-Q3), plan Gold (DVC), Gold phases 0 à 4.
-- [2026-12-07](2026-12-07.md) — Gold phases 5 (split temporel, purge 7 jours), 6 (encodage / mise à l'échelle ajustés sur le train) 7 (export parquet, contrat Gold) et 8 (DVC, gold-v1).
+- [2026-12-07](2026-12-07.md) — Gold phases 5 (split temporel, purge 7 jours), 6 (encodage / mise à l'échelle ajustés sur le train) 7 (export parquet, contrat Gold), 8 (DVC, gold-v1) et 9 (documentation : méthodologie, choix, skill gold-dvc).
