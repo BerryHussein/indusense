@@ -1,0 +1,67 @@
+# Data contract — Gold InduSense (jeu de données de prédiction des arrêts non planifiés)
+# Standard : Data Contract Specification 1.1.0 (https://datacontract.com)
+# Contrôlé par src/indusense/gold.py (check_gold_contract) à chaque export (phase 7) — pas par contracts.py, qui
+# valide les fichiers sources (d'où ce sous-dossier).
+# Les variables sont décrites une par une dans dictionary/gold.yaml (généré depuis le code).
+
+dataContractSpecification: 1.1.0
+id: indusense-gold
+info:
+  title: Gold — arrêts non planifiés à 7 jours, une ligne par machine et par jour
+  version: 1.0.0
+  status: active
+  owner: Équipe data InduSense
+  description: >
+    Cible : au moins un arrêt non planifié (dernier incident de la même machine au plus 24 h avant une maintenance
+    réactive) dans ]t ; t + 7 jours], t = 00:00 UTC du lendemain. Variables calculées sur des données strictement
+    antérieures à t. Deux niveaux : canonique (variables brutes + split) et prêt pour le modèle (encodé et mis à
+    l'échelle avec les réglages du train).
+
+servers:
+  canonical:
+    type: local
+    path: data/gold/gold.parquet
+    format: parquet
+  model:
+    type: local
+    path: data/gold/model/{train,valid,test}.parquet
+    format: parquet
+
+models:
+  gold_canonical:
+    type: table
+    description: Toutes les lignes (machine × jour), utilisables ou non, avec le motif d'exclusion.
+    primaryKey: [machine_code, day]
+    fields:
+      machine_code: { type: string, required: true, pattern: "^MACH-\\d{2}$" }
+      day: { type: date, required: true }
+      predicted_at: { type: timestamp, required: true, description: "00:00 UTC du lendemain de day" }
+      split: { type: string, required: false, enum: [train, valid, test], description: "vide si non utilisable" }
+      usable: { type: boolean, required: true, description: "label mûr, historique ≥ 8 jours, hors purge" }
+      observed_days: { type: integer, required: true, minimum: 1 }
+      label: { type: integer, required: false, enum: [0, 1], description: "vide si label non mûr" }
+      label_status: { type: string, required: true, enum: ["mûr", "non mûr"] }
+      exclusion_reason: { type: string, required: false }
+      next_stop_incident_id: { type: string, required: false, description: "explication du label — interdite comme variable" }
+      next_stop_at: { type: timestamp, required: false, description: "explication du label — interdite comme variable" }
+      hours_to_next_stop: { type: number, required: false, description: "explication du label — interdite comme variable" }
+    quality:
+      - { type: custom, engine: indusense-gold, description: "Clé (machine, jour) unique.", implementation: { rule: unique, columns: [machine_code, day] } }
+      - { type: custom, engine: indusense-gold, description: "Lignes utilisables : label 0 / 1 et partie renseignés.", implementation: { rule: usableComplete } }
+      - { type: custom, engine: indusense-gold, description: "Lignes utilisables : aucune variable vide.", implementation: { rule: usableNoMissingFeature } }
+      - { type: custom, engine: indusense-gold, description: "Lignes non utilisables : motif renseigné.", implementation: { rule: excludedHaveReason } }
+      - { type: custom, engine: indusense-gold, description: "Aucune colonne de données personnelles.", implementation: { rule: noPersonalData } }
+
+  gold_model_ready:
+    type: table
+    description: Une table par partie ; variables encodées et mises à l'échelle avec les réglages du train (preprocessing.json).
+    fields:
+      machine: { type: string, required: true }
+      day: { type: date, required: true }
+      predicted_at: { type: timestamp, required: true }
+      label: { type: integer, required: true, enum: [0, 1] }
+    quality:
+      - { type: custom, engine: indusense-gold, description: "Mêmes colonnes, même ordre dans les trois parties.", implementation: { rule: sameColumns } }
+      - { type: custom, engine: indusense-gold, description: "Aucune valeur vide.", implementation: { rule: noMissing } }
+      - { type: custom, engine: indusense-gold, description: "Aucune colonne d'explication du label.", implementation: { rule: noLeakageColumn } }
+      - { type: custom, engine: indusense-gold, description: "Colonnes = sortie du préprocesseur (preprocessing.json).", implementation: { rule: matchesPreprocessing } }

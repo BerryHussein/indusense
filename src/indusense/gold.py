@@ -1781,3 +1781,184 @@ def run_preprocessing(engine: Engine, project_root: Path = PROJECT_ROOT) -> tupl
     fig_dir = project_root / "artifacts" / "gold" / f"{begin:%Y-%m-%d}" / f"figures_{begin:%H%M%S}"
     r["figures"] = [plot_scaled_by_split(ready, top, fig_dir)]
     return r, write_preprocessing_report(r, begin, datetime.now(), project_root)
+
+
+
+# =============================================================================================
+# Phase 7 — Export parquet (canonique + prêt pour le modèle + réglages), relecture, contrat Gold
+# =============================================================================================
+
+GOLD_DIR = Path("data") / "gold"
+CANONICAL_FILE = GOLD_DIR / "gold.parquet"
+MODEL_DIR = GOLD_DIR / "model"
+GOLD_CONTRACT = Path("contracts") / "gold" / "gold.yaml"
+
+
+def all_features() -> list[str]:
+    return [*feature_catalog()["feature"], *imputation_catalog()["feature"]]
+
+
+def canonical_frame(g: pd.DataFrame) -> pd.DataFrame:
+    """Niveau canonique : toutes les lignes, types explicites, ordre stable (t, machine)."""
+    feats = [f for f in all_features() if f != "machine_code"]
+    cols = [*KEY_COLUMNS, "split", "usable", "observed_days", *TARGET_COLUMNS, *LEAKAGE_COLUMNS, *feats]
+    out = g[cols].copy()
+    for c in ("machine_code", "split", "label_status", "exclusion_reason", "next_stop_incident_id",
+              "model", "production_line", "criticality"):
+        out[c] = out[c].astype("string")
+    out["usable"] = out["usable"].astype(bool)
+    out["observed_days"] = out["observed_days"].astype("int32")
+    out["label"] = out["label"].astype("Int8")
+    for c in BINARY_FEATURES:
+        out[c] = out[c].astype("int8")
+    num = [c for c in feats if c not in {"model", "production_line", "criticality", *BINARY_FEATURES}]
+    out[num] = out[num].astype("float64")
+    return out.sort_values(["predicted_at", "machine_code"]).reset_index(drop=True)
+
+
+def write_parquet(df: pd.DataFrame, path: Path) -> dict:
+    """Écrit (pyarrow, sans index), relit et compare. Retourne la fiche du fichier (lignes, colonnes, md5, taille)."""
+    import hashlib
+    path.parent.mkdir(parents=True, exist_ok=True)
+    df.to_parquet(path, engine="pyarrow", index=False)
+    back = pd.read_parquet(path, engine="pyarrow")
+    same = back.shape == df.shape and back.columns.tolist() == df.columns.tolist() \
+        and back.dtypes.astype(str).tolist() == df.dtypes.astype(str).tolist() and back.equals(df)
+    return {"File": path.as_posix(), "Rows": len(back), "Columns": back.shape[1],
+            "Size KB": round(path.stat().st_size / 1024, 1),
+            "MD5": hashlib.md5(path.read_bytes()).hexdigest(), "Re-read Identical": bool(same)}
+
+
+def export_gold(g: pd.DataFrame, ready: dict, params: dict, project_root: Path = PROJECT_ROOT) -> pd.DataFrame:
+    import json
+    rows = [write_parquet(canonical_frame(g), project_root / CANONICAL_FILE)]
+    for s in SPLITS:
+        df = ready[s].sort_values(["predicted_at", "machine"]).reset_index(drop=True)
+        rows.append(write_parquet(df, project_root / MODEL_DIR / f"{s}.parquet"))
+    pj = project_root / MODEL_DIR / "preprocessing.json"
+    pj.write_text(json.dumps(params, ensure_ascii=False, indent=1, sort_keys=False), encoding="utf-8")
+    rows.append({"File": pj.as_posix(), "Rows": "-", "Columns": len(params["output_columns"]),
+                 "Size KB": round(pj.stat().st_size / 1024, 1), "MD5": __import__("hashlib").md5(pj.read_bytes())
+                 .hexdigest(), "Re-read Identical": json.loads(pj.read_text(encoding="utf-8")) == params})
+    out = pd.DataFrame(rows)
+    out["File"] = out["File"].str.replace(project_root.as_posix() + "/", "", regex=False)
+    return out
+
+
+def check_gold_contract(project_root: Path = PROJECT_ROOT) -> pd.DataFrame:
+    """Contrôle les fichiers exportés contre contracts/gold/gold.yaml (relus depuis le disque)."""
+    import json
+
+    import yaml
+    spec = yaml.safe_load((project_root / GOLD_CONTRACT).read_text(encoding="utf-8"))
+    can = pd.read_parquet(project_root / CANONICAL_FILE)
+    parts = {s: pd.read_parquet(project_root / MODEL_DIR / f"{s}.parquet") for s in SPLITS}
+    params = json.loads((project_root / MODEL_DIR / "preprocessing.json").read_text(encoding="utf-8"))
+    feats = [f for f in all_features() if f != "machine_code"]
+    u = can[can["usable"]]
+    rows = []
+
+    def add(model: str, rule: str, ok: bool, detail: str = "-") -> None:
+        rows.append({"Model": model, "Rule": rule, "Status": "OK" if ok else "KO", "Detail": detail})
+
+    for name, f in spec["models"]["gold_canonical"]["fields"].items():
+        present = name in can.columns
+        add("gold_canonical", f"champ `{name}` présent", present)
+        if present and f.get("required"):
+            add("gold_canonical", f"`{name}` obligatoire", bool(can[name].notna().all()))
+        if present and "enum" in f:
+            v = can[name].dropna()
+            add("gold_canonical", f"`{name}` dans {f['enum']}", bool(v[v.astype(str) != ""].astype(str)
+                                                                    .isin([str(e) for e in f["enum"]]).all()))
+        if present and "pattern" in f:
+            add("gold_canonical", f"`{name}` motif", bool(can[name].astype(str).str.fullmatch(f["pattern"]).all()))
+    add("gold_canonical", "unique (machine_code, day)", not can.duplicated(["machine_code", "day"]).any(),
+        f"{len(can)} lignes")
+    add("gold_canonical", "usableComplete", bool(u["label"].isin([0, 1]).all() and u["split"].isin(SPLITS).all()),
+        f"{len(u)} lignes utilisables")
+    add("gold_canonical", "usableNoMissingFeature", int(u[feats].isna().sum().sum()) == 0)
+    add("gold_canonical", "excludedHaveReason", bool((can.loc[~can["usable"], "exclusion_reason"].fillna("") != "")
+                                                     .all()))
+    add("gold_canonical", "noPersonalData", not [c for c in can.columns if "operator" in c or "badge" in c])
+    cols = {s: list(p.columns) for s, p in parts.items()}
+    add("gold_model_ready", "sameColumns", cols["train"] == cols["valid"] == cols["test"], f"{len(cols['train'])}")
+    add("gold_model_ready", "noMissing", all(int(p.isna().sum().sum()) == 0 for p in parts.values()))
+    add("gold_model_ready", "noLeakageColumn", not set(LEAKAGE_COLUMNS) & set(cols["train"]))
+    add("gold_model_ready", "matchesPreprocessing", cols["train"][4:] == params["output_columns"])
+    add("gold_model_ready", "label dans [0, 1]", all(p["label"].isin([0, 1]).all() for p in parts.values()))
+    add("gold_model_ready", "lignes = lignes utilisables par partie",
+        all(len(parts[s]) == int((can["split"] == s).sum()) for s in SPLITS))
+    return pd.DataFrame(rows)
+
+
+def determinism_check(g: pd.DataFrame, project_root: Path = PROJECT_ROOT) -> pd.DataFrame:
+    """Deux écritures de la même table donnent-elles le même fichier (même empreinte DVC) ?"""
+    import hashlib
+    import tempfile
+    df = canonical_frame(g)
+    digests = []
+    with tempfile.TemporaryDirectory() as tmp:
+        for i in range(2):
+            p = Path(tmp) / f"g{i}.parquet"
+            df.to_parquet(p, engine="pyarrow", index=False)
+            digests.append(hashlib.md5(p.read_bytes()).hexdigest())
+    return pd.DataFrame([{"Check": "Deux écritures identiques → même empreinte (md5)",
+                          "Status": "OK" if digests[0] == digests[1] else "KO", "Detail": digests[0]}])
+
+
+def write_export_report(r: dict, begin: datetime, end: datetime, project_root: Path = PROJECT_ROOT) -> Path:
+    out_dir = project_root / "artifacts" / "gold" / f"{begin:%Y-%m-%d}"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    can = r["canonical"]
+    lines = [
+        "# Gold — Phase 7 : export parquet", "",
+        f"- ProcessBeginAt: {begin:%d/%m/%Y %H:%M:%S}",
+        f"- ProcessEndAt: {end:%d/%m/%Y %H:%M:%S}",
+        f"- Silver Run: {r['silver_run']} — Bornes du split : {r['b1']:%d/%m/%Y} / {r['b2']:%d/%m/%Y}",
+        f"- Status: **{r['status']}**", "",
+        "## 1. Fichiers", "",
+        *_md(r["files"]), "",
+        "Écriture `pandas.to_parquet(engine=\"pyarrow\", index=False)`, ordre stable (`predicted_at`, machine), "
+        "types explicites ; chaque fichier est **relu et comparé** (forme, colonnes, types, valeurs). Les fichiers "
+        "`data/gold/` ne sont **pas** versionnés par Git : ils le seront par DVC (phase 8).", "",
+        "## 2. Contrat Gold (`contracts/gold/gold.yaml`)", "",
+        *_md(r["contract"]), "",
+        "## 3. Reproductibilité", "",
+        *_md(r["determinism"]), "",
+        "## 4. Contenu du niveau canonique", "",
+        *_md(pd.DataFrame([
+            {"Population": "lignes (machine × jour)", "Rows": len(can)},
+            {"Population": "utilisables", "Rows": int(can["usable"].sum())},
+            *[{"Population": f"  dont {s}", "Rows": int((can["split"] == s).sum())} for s in SPLITS],
+            {"Population": "non utilisables (motif renseigné)", "Rows": int((~can["usable"]).sum())},
+        ])), "",
+        "Types :", "",
+        *_md(can.dtypes.astype(str).value_counts().rename_axis("Type").reset_index(name="Columns")), "",
+        "## 5. Relire le Gold", "",
+        "```python",
+        "import pandas as pd",
+        "gold = pd.read_parquet(\"data/gold/gold.parquet\")                 # canonique",
+        "train = pd.read_parquet(\"data/gold/model/train.parquet\")         # prêt pour le modèle",
+        "X, y = train.drop(columns=[\"machine\", \"day\", \"predicted_at\", \"label\"]), train[\"label\"]",
+        "```", "",
+    ]
+    path = out_dir / f"export_{begin:%H%M%S}.md"
+    path.write_text("\n".join(lines), encoding="utf-8")
+    return path
+
+
+def run_export(engine: Engine, project_root: Path = PROJECT_ROOT) -> tuple[dict, Path]:
+    """Phase 7 : phases 2 à 6 enchaînées, export parquet, relecture, contrat Gold, reproductibilité, rapport."""
+    begin = datetime.now()
+    d = read_silver(engine)
+    g, ctx = build_split(d)
+    ready, pre = model_ready(g)
+    params = preprocessing_params(pre, int((g["split"] == "train").sum()))
+    files = export_gold(g, ready, params, project_root)
+    contract = check_gold_contract(project_root)
+    det = determinism_check(g, project_root)
+    r = {"files": files, "contract": contract, "determinism": det, "canonical": canonical_frame(g),
+         "silver_run": d["run"]["run_id"].iloc[0], "b1": ctx["b1"], "b2": ctx["b2"]}
+    ok = files["Re-read Identical"].all() and (contract["Status"] == "OK").all() and (det["Status"] == "OK").all()
+    r["status"] = "OK" if ok else "KO"
+    return r, write_export_report(r, begin, datetime.now(), project_root)

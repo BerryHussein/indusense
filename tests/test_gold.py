@@ -195,3 +195,27 @@ def test_preprocessing_is_fitted_on_train_only():
     assert params["fitted_rows"] == len(ready["train"]) and params["one_hot"]["machine_code"] == ["M1"]
     assert not set(gold.LEAKAGE_COLUMNS) & set(ready["test"].columns)
     assert ready["valid"]["criticality"].eq(0).all()                                    # LOW = 0 (ordre métier)
+
+
+def test_export_parquet_rereads_identically_and_respects_contract(tmp_path):
+    """Phase 7 : parquet relu à l'identique, contrat Gold respecté, écriture reproductible (même md5)."""
+    import shutil
+    d = synthetic_silver(days=40)
+    for k in ("telemetry", "incidents", "maintenance", "machine"):        # code conforme au contrat (MACH-NN)
+        d[k]["machine_code"] = "MACH-01"
+    stops = pd.DataFrame({"machine_code": pd.Series([], dtype="str"), "incident_id": pd.Series([], dtype="str"),
+                          "stop_at": pd.Series([], dtype="datetime64[us, UTC]")})
+    targets = gold.target_table(d["telemetry"], stops, T("2025-07-15 00:00"), horizon_days=1)
+    g, _ = gold.fill_structural(gold.history_rule(gold.build_features(d, targets)))
+    g = gold.assign_split(g, T("2025-06-25"), T("2025-07-03"))
+    ready, pre = gold.model_ready(g)
+    params = gold.preprocessing_params(pre, int((g["split"] == "train").sum()))
+    (tmp_path / "contracts" / "gold").mkdir(parents=True)
+    shutil.copy(gold.PROJECT_ROOT / gold.GOLD_CONTRACT, tmp_path / gold.GOLD_CONTRACT)
+    files = gold.export_gold(g, ready, params, tmp_path)
+    assert files["Re-read Identical"].all()
+    contract = gold.check_gold_contract(tmp_path)
+    assert (contract["Status"] == "OK").all(), contract[contract["Status"] != "OK"]
+    assert (gold.determinism_check(g)["Status"] == "OK").all()
+    can = pd.read_parquet(tmp_path / gold.CANONICAL_FILE)
+    assert str(can["label"].dtype) == "Int8" and str(can["predicted_at"].dtype).endswith("UTC]")

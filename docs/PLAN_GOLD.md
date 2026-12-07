@@ -81,7 +81,7 @@ Les versions réellement obtenues sont consignées (`uv.lock`, rapport de phase 
 | Méthodologie | `docs/METHODO_GOLD.md` |
 | Registre des choix (colonne « Avis ») | `docs/CHOIX_GOLD.md` |
 | Dictionnaire Gold (une colonne = une formule = une fenêtre) | `dictionary/gold.yaml` |
-| Contrat Gold (schéma, clé, labels 0 / 1) | `contracts/gold.yaml` |
+| Contrat Gold (schéma, clé, labels 0 / 1) | `contracts/gold/gold.yaml` |
 | Module | `src/indusense/gold.py` |
 | Notebook | `IA_Gold.ipynb` |
 | Tests | `tests/test_gold.py` |
@@ -239,9 +239,26 @@ Le Silver est volontairement sans imputation (choix Silver) : on comble ici, de 
 
 ## Phase 7 — Export parquet
 
-- [ ] Types explicites, ordre stable (`predicted_at`, `machine_code`), clé unique, `index=False`, `engine="pyarrow"`
-- [ ] Relecture contrôlée (forme, colonnes, types) ; contrat `contracts/gold.yaml` contrôlé
-- [ ] Rapport de contrôles et graphiques (labels par partie, distributions train / test, corrélations variables / label)
+- [x] Types explicites, ordre stable (`predicted_at`, `machine_code`), clé unique, `index=False`, `engine="pyarrow"`
+- [x] Relecture contrôlée (forme, colonnes, types, valeurs) ; contrat **`contracts/gold/gold.yaml`** contrôlé
+      (`check_gold_contract`, 33 règles) — sous-dossier pour ne pas être lu par le validateur des sources
+- [x] Reproductibilité : deux écritures de la même table → même md5 (une nouvelle version DVC n'apparaît que si les
+      données changent)
+- [x] Rapports et graphiques : labels par partie (phase 5, G07), distributions train / valid / test (phase 6, G08),
+      lecture variables / label (phase 3, G06)
+
+> **Résultat phase 7 (07/12)** — statut **OK**, rapport `artifacts/gold/2026-12-07/export_105326.md`,
+> `IA_Gold.ipynb` (partie 7), 41 tests OK.
+>
+> | Fichier | Lignes | Colonnes | Taille |
+> |---------|--------|----------|--------|
+> | `data/gold/gold.parquet` (canonique) | 5 595 | 133 | 3,0 Mo |
+> | `data/gold/model/train.parquet` | 2 685 | 145 | 1,7 Mo |
+> | `data/gold/model/valid.parquet` | 765 | 145 | 0,6 Mo |
+> | `data/gold/model/test.parquet` | 1 590 | 145 | 1,0 Mo |
+> | `data/gold/model/preprocessing.json` | — | 141 | 23 Ko |
+>
+> md5 du canonique `d415e3c3…` identique sur deux exécutions. Fichiers **hors Git** : versionnés par DVC en phase 8.
 
 ## Phase 8 — Versionner avec DVC
 
