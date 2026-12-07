@@ -154,3 +154,22 @@ def test_missing_phase_history_rule_and_structural_fill():
     assert later["never_incident"] == 0 and later["days_since_incident"] == before.loc[later.name, "days_since_incident"]
     assert (registry["Learned From Data"] == "non").all()
     assert after["label"].equals(before["label"])
+
+
+def test_split_boundaries_avoid_stop_windows_and_purge_horizon():
+    """Phase 5 : borne interdite à moins de 7 jours d'un arrêt ; purge des 7 jours avant chaque borne."""
+    days = pd.Series(pd.date_range("2025-06-02", periods=60, freq="D", tz="UTC"))
+    stops = pd.Series([pd.Timestamp("2025-06-20 10:00")])               # instants naïfs (UTC)
+    allowed = gold.allowed_boundaries(days, stops)
+    assert T("2025-06-14") not in allowed and T("2025-06-27") not in allowed     # 20/06 ± 7 j
+    assert T("2025-06-13") in allowed and T("2025-06-28") in allowed
+    df = pd.DataFrame({"machine_code": "M1", "day": days.dt.date, "predicted_at": days, "label": 0,
+                       "usable": True, "exclusion_reason": ""})
+    out = gold.assign_split(df, T("2025-07-01"), T("2025-07-15"))
+    purged = out[out["split"] == ""]
+    assert purged["predicted_at"].between(T("2025-06-24 00:01"), T("2025-06-30")).sum() + \
+        purged["predicted_at"].between(T("2025-07-08 00:01"), T("2025-07-14")).sum() == len(purged) == 12
+    assert purged["exclusion_reason"].str.startswith("purge").all() and not purged["usable"].any()
+    tr, va, te = (out[out["split"] == s]["predicted_at"] for s in gold.SPLITS)
+    assert tr.max() + pd.Timedelta(days=7) <= T("2025-07-01") and va.min() == T("2025-07-01")
+    assert va.max() + pd.Timedelta(days=7) <= T("2025-07-15") and te.min() == T("2025-07-15")

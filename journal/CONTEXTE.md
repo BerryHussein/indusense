@@ -11,7 +11,7 @@ référentiel machines/maintenance).
    dans `artifacts/ingestion/identities/<AAAA-MM-JJ>/<nom>_HHMMSS.md`.
 2. **Data contracts** (26/11) : `contracts/*.yaml` définissent ce que chaque source doit contenir ;
    `IA_Contracts.ipynb` / `src/indusense/contracts.py` les contrôlent.
-3. **Médaillon** (en cours) : PostgreSQL sous Docker, couches `bronze` ✅ → `silver` ✅ → `gold` (phases 0 à 4 sur 9).
+3. **Médaillon** (en cours) : PostgreSQL sous Docker, couches `bronze` ✅ → `silver` ✅ → `gold` (phases 0 à 5 sur 9).
 
 ## État actuel
 
@@ -37,9 +37,10 @@ référentiel machines/maintenance).
   `docs/DICTIONNAIRE_GOLD.md` (générés depuis le code). Cible : arrêt non planifié = dernier incident de la même
   machine ≤ 24 h avant une maintenance réactive (D5, G-Q1–G-Q3) ; label à 7 jours, une ligne par machine et par jour.
   5 595 jours-machine, **5 220 utilisables, 157 positifs (3,0 %)**, 118 variables + 4 indicateurs `never_*`,
-  non-fuite prouvée, 0 manquant. DVC initialisé (réserve `../dvc_gold_store`, chemin dans `.dvc/config.local`) ;
+  non-fuite prouvée, 0 manquant. Split (07/12) : bornes 11/12/2025 et 06/02/2026, train 2 685 / valid 765 /
+  test 1 590 lignes, 16 / 3 / 5 arrêts, purge 7 jours (180 lignes, 0 positif). DVC initialisé (réserve `../dvc_gold_store`, chemin dans `.dvc/config.local`) ;
   atelier du document 18 dans `../atelier_dvc_gold`.
-- Tests : 38 OK (`uv run pytest`).
+- Tests : 39 OK (`uv run pytest`).
 - Git : `feature/bronze`, `feature/silver` poussées ; `feature/gold` poussée jusqu'à la phase 1 (`ac342fa`),
   commits suivants locaux. Pas de PR (après validation du formateur).
 
@@ -98,8 +99,6 @@ référentiel machines/maintenance).
 
 ## Prochaines étapes
 
-- **Gold, phase 5 — split** : temporel sur la période utilisable, bornes choisies pour avoir des arrêts dans chaque
-  partie (aucun arrêt en février et mars 2026), purge de 7 jours entre les parties.
 - Gold, phases 6 à 9 : encodage / scaling ajustés sur le train (niveau « prêt pour le modèle »), export parquet,
   `dvc add` + `dvc push` + tag `gold-v1`, fiche `docs/GOLD_VERSIONS.md`, méthodologie, skill `gold-dvc`.
 - Pousser `feature/gold` (avec accord) ; PR après validation du formateur.
@@ -112,3 +111,4 @@ référentiel machines/maintenance).
 - [2026-11-26](2026-11-26.md) — plan médaillon, data contracts, Docker/PostgreSQL, ingestion Bronze (méthodologie, notebook, anonymisation, hash).
 - [2026-11-27](2026-11-27.md) — choix Bronze, retrait des données personnelles, Silver complet (plan, réception, dictionnaire, 6 gestes, graphiques, méthodologie, skill ingestion-silver).
 - [2026-11-30](2026-11-30.md) — formulaires de questions, réponses du formateur appliquées au Silver (Q03, Q05, Q07, C5, G-Q3), plan Gold (DVC), Gold phases 0 à 4.
+- [2026-12-07](2026-12-07.md) — Gold phase 5 (split temporel : bornes sans couper la fenêtre d'un arrêt, purge 7 jours).

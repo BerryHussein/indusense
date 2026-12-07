@@ -1353,3 +1353,230 @@ def run_missing(engine: Engine, project_root: Path = PROJECT_ROOT) -> tuple[dict
          .query("`Missing (usable rows)` > 0"),
          "missing_after": missing_after(filled), "status": "OK" if (chk["Status"] == "OK").all() else "KO"}
     return r, write_missing_report(r, begin, datetime.now(), project_root)
+
+
+
+# =============================================================================================
+# Phase 5 — Split temporel (bornes choisies sans couper la fenêtre d'un arrêt, purge = horizon)
+# =============================================================================================
+
+SPLITS = ("train", "valid", "test")
+SPLIT_TARGET = (0.70, 0.15, 0.15)       # parts cibles des lignes utilisables
+MIN_STOPS_PER_SPLIT = 3                 # au moins 3 arrêts non planifiés dans chaque partie
+SPLIT_COLORS = {"train": BLUE, "valid": ORANGE, "test": "#00b894"}   # palette de référence, ordre fixe
+
+
+def allowed_boundaries(days: pd.Series, stops: pd.Series, horizon_days: int = HORIZON_DAYS) -> pd.DatetimeIndex:
+    """Bornes possibles b (instant de prédiction, 00:00 UTC) : aucun arrêt dans ]b − horizon ; b + horizon[.
+    Ainsi, les jours positifs d'un arrêt sont tous d'un même côté de la borne (aucun positif purgé ni coupé)."""
+    h = pd.Timedelta(days=horizon_days)
+    cand = pd.DatetimeIndex(sorted(days.unique()))
+    s = np.sort(stops.to_numpy("datetime64[ns]")) if len(stops) else np.array([], dtype="datetime64[ns]")
+    lo = np.searchsorted(s, (cand - h).tz_convert(None).to_numpy("datetime64[ns]"), side="right")
+    hi = np.searchsorted(s, (cand + h).tz_convert(None).to_numpy("datetime64[ns]"), side="left")
+    return cand[hi == lo]
+
+
+def assign_split(df: pd.DataFrame, b1: pd.Timestamp, b2: pd.Timestamp,
+                 horizon_days: int = HORIZON_DAYS) -> pd.DataFrame:
+    """train : t ≤ b1 − h ; valid : b1 ≤ t ≤ b2 − h ; test : t ≥ b2. Les lignes entre b − h et b sont purgées
+    (leur fenêtre de label déborderait sur la partie suivante). Lignes non utilisables : pas de partie."""
+    out = df.copy()
+    h = pd.Timedelta(days=horizon_days)
+    t = out["predicted_at"]
+    part = np.select([t < b1, t < b2], ["train", "valid"], default="test")
+    purge = ((t > b1 - h) & (t < b1)) | ((t > b2 - h) & (t < b2))
+    out["split"] = np.where(out["usable"] & ~purge, part, "")
+    reason = f"purge : fenêtre de label de {horizon_days} j débordant sur la partie suivante"
+    hit = out["usable"] & purge
+    out.loc[hit, "exclusion_reason"] = reason
+    out["usable"] = out["usable"] & ~purge
+    return out
+
+
+def split_summary(df: pd.DataFrame) -> pd.DataFrame:
+    u = df[df["split"] != ""]
+    rows = []
+    for s in SPLITS:
+        p = u[u["split"] == s]
+        rows.append({"Split": s, "From (t)": f"{p['predicted_at'].min():%d/%m/%Y}",
+                     "To (t)": f"{p['predicted_at'].max():%d/%m/%Y}", "Days": p["day"].nunique(),
+                     "Rows": len(p), "Rows %": round(100 * len(p) / len(u), 1),
+                     "Label 1": int(p["label"].sum()), "Positive %": round(100 * float(p["label"].mean()), 2),
+                     "Stops": int(p["next_stop_incident_id"].nunique()), "Machines": p["machine_code"].nunique(),
+                     "Machines With Stop": int(p.loc[p["label"] == 1, "machine_code"].nunique())})
+    return pd.DataFrame(rows)
+
+
+def choose_split(df: pd.DataFrame, stops: pd.DataFrame, target: tuple = SPLIT_TARGET,
+                 min_stops: int = MIN_STOPS_PER_SPLIT, horizon_days: int = HORIZON_DAYS
+                 ) -> tuple[pd.Timestamp, pd.Timestamp, pd.DataFrame]:
+    """Bornes (b1, b2) parmi les bornes autorisées : au moins `min_stops` arrêts par partie, puis parts de lignes les
+    plus proches de `target` (somme des écarts absolus). Déterministe ; candidats évalués dans un tableau."""
+    u = df[df["usable"]]
+    t = u["predicted_at"].to_numpy("datetime64[ns]")
+    pos_stop = u["next_stop_incident_id"].where(u["label"] == 1)
+    cand = allowed_boundaries(u["predicted_at"], stops["stop_at"].dt.tz_convert(None), horizon_days)
+    cand = cand[(cand > u["predicted_at"].min()) & (cand < u["predicted_at"].max())]
+    c = cand.tz_convert(None).to_numpy("datetime64[ns]")
+    h = np.timedelta64(horizon_days, "D")
+    order = np.argsort(t)
+    ts = t[order]
+    n_before = np.searchsorted(ts, c, side="left")                 # lignes t < b
+    n_purge_end = np.searchsorted(ts, c - h, side="right")          # lignes t <= b − h
+    stop_first = u.loc[u["label"] == 1].groupby("next_stop_incident_id")["predicted_at"].min() \
+        .dt.tz_convert(None).to_numpy("datetime64[ns]")
+    stop_first.sort()
+    s_before = np.searchsorted(stop_first, c, side="left")         # arrêts dont les positifs commencent avant b
+    total, total_stops = len(ts), len(stop_first)
+    best, rows = None, []
+    for i in range(len(c)):
+        for j in range(i + 1, len(c)):
+            n_train = n_purge_end[i]
+            n_valid = n_purge_end[j] - n_before[i]
+            n_test = total - n_before[j]
+            st = (s_before[i], s_before[j] - s_before[i], total_stops - s_before[j])
+            if min(st) < min_stops or n_valid <= 0:
+                continue
+            kept = n_train + n_valid + n_test
+            shares = (n_train / kept, n_valid / kept, n_test / kept)
+            score = sum(abs(a - b) for a, b in zip(shares, target))
+            if best is None or score < best[0]:
+                best = (score, i, j, shares, st)
+    if best is None:
+        raise ValueError("aucune paire de bornes ne respecte les contraintes (arrêts par partie)")
+    score, i, j, shares, st = best
+    b1, b2 = cand[i], cand[j]
+    info = pd.DataFrame([
+        {"Item": "Bornes autorisées (aucun arrêt à moins de 7 jours)", "Value": f"{len(cand)} jours"},
+        {"Item": "Borne train → valid (b1)", "Value": f"{b1:%d/%m/%Y %H:%M} UTC"},
+        {"Item": "Borne valid → test (b2)", "Value": f"{b2:%d/%m/%Y %H:%M} UTC"},
+        {"Item": "Parts de lignes obtenues (cible 70 / 15 / 15)",
+         "Value": " / ".join(f"{100 * s:.1f} %" for s in shares)},
+        {"Item": f"Arrêts par partie (minimum {min_stops})", "Value": " / ".join(str(int(x)) for x in st)},
+        {"Item": "Écart total à la cible", "Value": f"{score:.3f}"},
+    ])
+    return b1, b2, info
+
+
+def split_checks(df: pd.DataFrame, b1: pd.Timestamp, b2: pd.Timestamp, before_usable: pd.Series,
+                 horizon_days: int = HORIZON_DAYS) -> pd.DataFrame:
+    h = pd.Timedelta(days=horizon_days)
+    u = df[df["split"] != ""]
+    g = {s: u[u["split"] == s] for s in SPLITS}
+    stop_parts = u[u["label"] == 1].groupby("next_stop_incident_id")["split"].nunique()
+    lost_pos = int(((df["label"] == 1) & before_usable & (df["split"] == "")).sum())
+    rows = [
+        ("Ordre chronologique : train < valid < test",
+         g["train"]["predicted_at"].max() < g["valid"]["predicted_at"].min()
+         and g["valid"]["predicted_at"].max() < g["test"]["predicted_at"].min(), "-"),
+        (f"Aucune fenêtre de label ne déborde sur la partie suivante (purge {horizon_days} j)",
+         bool((g["train"]["predicted_at"] + h <= b1).all() and (g["valid"]["predicted_at"] + h <= b2).all()),
+         f"b1 = {b1:%d/%m/%Y}, b2 = {b2:%d/%m/%Y}"),
+        ("Chaque arrêt est dans une seule partie", bool((stop_parts == 1).all()), f"{len(stop_parts)} arrêts"),
+        ("Aucun positif perdu par la purge", lost_pos == 0, f"{lost_pos} positif(s) purgé(s)"),
+        (f"Au moins {MIN_STOPS_PER_SPLIT} arrêts par partie",
+         all(g[s]["next_stop_incident_id"].nunique() >= MIN_STOPS_PER_SPLIT for s in SPLITS),
+         " / ".join(str(g[s]["next_stop_incident_id"].nunique()) for s in SPLITS)),
+        ("Toutes les machines présentes dans chaque partie",
+         all(g[s]["machine_code"].nunique() == df["machine_code"].nunique() for s in SPLITS), "-"),
+        ("Les lignes purgées ont un motif", bool((df.loc[before_usable & (df["split"] == ""), "exclusion_reason"]
+                                                   .str.startswith("purge")).all()), "-"),
+    ]
+    return pd.DataFrame([{"Check": c, "Status": "OK" if ok else "KO", "Detail": det} for c, ok, det in rows])
+
+
+def plot_split(df: pd.DataFrame, b1: pd.Timestamp, b2: pd.Timestamp, out_dir: Path) -> Path:
+    """G07 — jours-machine positifs par semaine, couleur = partie ; zones de purge grisées ; bornes."""
+    fig, ax = plt.subplots(figsize=(11, 3.6))
+    _style(ax)
+    u = df[df["split"] != ""].copy()
+    u["week"] = u["predicted_at"].dt.tz_convert(None).dt.to_period("W").dt.start_time
+    w = u.groupby(["week", "split"])["label"].sum().unstack(fill_value=0)
+    h = pd.Timedelta(days=HORIZON_DAYS)
+    for b in (b1, b2):
+        ax.axvspan((b - h).tz_convert(None), b.tz_convert(None), color=SURFACE_MUTED, zorder=0)
+        ax.axvline(b.tz_convert(None), color=INK_2, ls="--", lw=1, zorder=1)
+        ax.text(b.tz_convert(None), 1.0, f" {b:%d/%m/%Y}", transform=ax.get_xaxis_transform(), fontsize=7,
+                color=INK_2, va="top")
+    for s in SPLITS:
+        if s in w:
+            ax.bar(w.index, w[s], width=5.5, color=SPLIT_COLORS[s], edgecolor="white", lw=1, label=s, zorder=3)
+    ax.set_ylabel("jours-machine positifs / semaine", fontsize=8, color=INK_2)
+    ax.grid(axis="y", color=GRID, lw=0.6, zorder=0)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=3, frameon=False, fontsize=8)
+    ax.set_title("Split temporel : positifs par semaine et par partie (gris : purge de 7 jours avant chaque borne)",
+                 loc="left", fontsize=10)
+    return _save(fig, out_dir, "G07_split_temporel.png")
+
+
+def write_split_report(r: dict, begin: datetime, end: datetime, project_root: Path = PROJECT_ROOT) -> Path:
+    out_dir = project_root / "artifacts" / "gold" / f"{begin:%Y-%m-%d}"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    fig = {p.stem: p.relative_to(out_dir).as_posix() for p in r["figures"]}
+    lines = [
+        "# Gold — Phase 5 : split temporel", "",
+        f"- ProcessBeginAt: {begin:%d/%m/%Y %H:%M:%S}",
+        f"- ProcessEndAt: {end:%d/%m/%Y %H:%M:%S}",
+        f"- Status: **{r['status']}**", "",
+        "## 1. Règle", "",
+        "- **Temporel**, commun à toutes les machines : train, puis valid, puis test (jamais de mélange aléatoire : "
+        "les jours consécutifs d'une machine se ressemblent).",
+        f"- **Borne autorisée** : aucun arrêt non planifié à moins de {HORIZON_DAYS} jours de part et d'autre — les "
+        "jours positifs d'un arrêt restent tous dans la même partie.",
+        f"- **Choix des bornes** : au moins {MIN_STOPS_PER_SPLIT} arrêts par partie, puis parts de lignes les plus "
+        "proches de 70 / 15 / 15. Un découpage sur le seul calendrier laissait la validation sans arrêt (aucun arrêt "
+        "de mi-janvier à avril 2026).",
+        f"- **Purge** : les {HORIZON_DAYS} jours qui précèdent chaque borne sont retirés (leur fenêtre de label "
+        "déborderait sur la partie suivante) ; par construction ce sont des négatifs.",
+        "- Les variables d'une ligne peuvent utiliser des données de la partie précédente (passé) : ce n'est pas une "
+        "fuite, c'est ce qui sera disponible au moment de prédire.", "",
+        "## 2. Bornes retenues", "",
+        *_md(r["choice"]), "",
+        "## 3. Contrôles", "",
+        *_md(r["checks"]), "",
+        "## 4. Parties", "",
+        *_md(r["summary"]), "",
+        f"![Split]({fig.get('G07_split_temporel', '')})", "",
+        "Lignes non retenues pour l'apprentissage :", "",
+        *_md(r["excluded"]), "",
+        "## 5. Arrêts par partie", "",
+        *_md(r["stops_by_split"]), "",
+        "## 6. Lecture", "",
+        "- Peu d'arrêts en valid et en test : les métriques devront être lues **par arrêt** (combien d'arrêts "
+        "annoncés au moins un jour à l'avance) autant que par ligne, avec leur incertitude.",
+        "- Le déséquilibre se traite à l'entraînement (pondération, seuil), jamais en modifiant valid ou test.", "",
+    ]
+    path = out_dir / f"split_{begin:%H%M%S}.md"
+    path.write_text("\n".join(lines), encoding="utf-8")
+    return path
+
+
+def build_split(d: dict) -> tuple[pd.DataFrame, dict]:
+    """Phases 2 à 5 enchaînées."""
+    filled, ctx = build_gold(d)
+    stops = ctx["stops"][ctx["stops"]["stop_at"] <= ctx["maturity"]["cutoff"]]
+    b1, b2, choice = choose_split(filled, stops)
+    out = assign_split(filled, b1, b2)
+    ctx.update({"b1": b1, "b2": b2, "choice": choice, "before_usable": filled["usable"]})
+    return out, ctx
+
+
+def run_split(engine: Engine, project_root: Path = PROJECT_ROOT) -> tuple[dict, Path]:
+    begin = datetime.now()
+    d = read_silver(engine)
+    g, ctx = build_split(d)
+    chk = split_checks(g, ctx["b1"], ctx["b2"], ctx["before_usable"])
+    excl = g[g["split"] == ""].assign(Reason=lambda x: x["exclusion_reason"].str.split(" :").str[0]) \
+        .groupby("Reason").agg(Rows=("label", "size"), Positives=("label", lambda s: int((s == 1).sum()))) \
+        .reset_index()
+    st = g[(g["split"] != "") & (g["label"] == 1)].groupby("next_stop_incident_id") \
+        .agg(Split=("split", "first"), Machine=("machine_code", "first"), Stop_At=("next_stop_at", "first"),
+             Positive_Days=("label", "size")).reset_index().sort_values("Stop_At")
+    st["Stop_At"] = st["Stop_At"].dt.strftime("%d/%m/%Y %H:%M")
+    r = {"gold": g, "choice": ctx["choice"], "checks": chk, "summary": split_summary(g), "excluded": excl,
+         "stops_by_split": st.rename(columns={"next_stop_incident_id": "Stop (incident)"}),
+         "b1": ctx["b1"], "b2": ctx["b2"], "status": "OK" if (chk["Status"] == "OK").all() else "KO"}
+    fig_dir = project_root / "artifacts" / "gold" / f"{begin:%Y-%m-%d}" / f"figures_{begin:%H%M%S}"
+    r["figures"] = [plot_split(g, ctx["b1"], ctx["b2"], fig_dir)]
+    return r, write_split_report(r, begin, datetime.now(), project_root)

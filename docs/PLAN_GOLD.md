@@ -196,13 +196,27 @@ Le Silver est volontairement sans imputation (choix Silver) : on comble ici, de 
 
 ## Phase 5 — Split
 
-- [ ] **Split temporel** sur la période mûre (02/06/2025 → 22/05/2026), commun à toutes les machines, bornes choisies
-      pour placer des arrêts dans chaque partie (ordre de grandeur 15 / 5 / 5 arrêts ; attention : aucun arrêt en
-      février et mars 2026)
-- [ ] **Écart de purge égal à l'horizon (7 jours)** entre les parties : retrait des jours dont la fenêtre de label
-      chevaucherait la partie suivante
-- [ ] Pas de split aléatoire (autocorrélation horaire → fuite)
-- [ ] Preuves : dates de chaque partie, lignes et labels par partie, tests de non-chevauchement
+- [x] **Split temporel** sur les lignes utilisables (09/06/2025 → 22/05/2026), commun à toutes les machines
+- [x] **Borne autorisée** : aucun arrêt à moins de 7 jours de part et d'autre (les jours positifs d'un arrêt restent
+      dans une seule partie) ; choix : au moins 3 arrêts par partie, puis parts de lignes les plus proches de
+      70 / 15 / 15 (`choose_split`, déterministe)
+- [x] **Purge de 7 jours** (horizon) avant chaque borne : jours dont la fenêtre de label déborderait sur la partie
+      suivante, retirés avec motif (ce sont des négatifs par construction)
+- [x] Pas de split aléatoire (autocorrélation journalière → fuite)
+- [x] Preuves : dates de chaque partie, lignes et labels par partie, arrêts par partie, 7 contrôles, figure G07
+
+> **Résultat phase 5 (07/12)** — statut **OK** (7 / 7 contrôles), rapport `artifacts/gold/2026-12-07/split_092353.md`,
+> `IA_Gold.ipynb` (partie 5), 39 tests OK. Bornes : **b1 = 11/12/2025**, **b2 = 06/02/2026** (00:00 UTC).
+>
+> | Partie | Période (t) | Lignes | Positifs | Arrêts |
+> |--------|-------------|--------|----------|--------|
+> | train | 09/06/2025 → 04/12/2025 | 2 685 (53,3 %) | 112 (4,2 %) | 16 |
+> | valid | 11/12/2025 → 30/01/2026 | 765 (15,2 %) | 21 (2,7 %) | 3 |
+> | test | 06/02/2026 → 22/05/2026 | 1 590 (31,5 %) | 24 (1,5 %) | 5 |
+>
+> 180 lignes purgées (0 positif). Les parts s'écartent de 70 / 15 / 15 à cause des données : 3 arrêts en valid
+> imposent de finir le train avant décembre, et le test contient février–mars sans arrêt. Peu d'arrêts en valid / test :
+> métriques à lire **par arrêt** autant que par ligne.
 
 ## Phase 6 — Encodage et scaling (ajustés sur le train)
 
