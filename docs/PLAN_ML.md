@@ -1,0 +1,156 @@
+# Plan — Machine learning B5 : prédire la panne (régression logistique)
+
+_Projet `indusense` — plan du 07/12/2026, décisions du formulaire reportées le 07/12, phase 0 réalisée. Consigne : `../b5_maintenance_ml_regression.md`.
+Choix à faire : [FORMULAIRE_ML.md](FORMULAIRE_ML.md). Référence des algorithmes : [ALGORITHMES_ML.md](ALGORITHMES_ML.md)._
+
+## Objectif
+
+Construire un **premier modèle** qui répond à : « cette machine va-t-elle subir un arrêt non planifié dans les
+prochains jours ? ». C'est une **classification binaire supervisée** sur données tabulaires. Le modèle de référence
+est la **régression logistique**, malgré « régression » dans son nom (voir `ALGORITHMES_ML.md`).
+
+Deux pièges sont imposés par la consigne : la **fuite temporelle** et le **déséquilibre**, car les pannes sont rares.
+
+## Constats de départ (07/12)
+
+| Constat | Valeur | Conséquence |
+|---|---|---|
+| Gold disponible | gold-v1 : 5 595 lignes, une par machine et par jour, label `label` = arrêt dans les **7 jours** | Prêt, versionné DVC |
+| Lignes avec label connu | train 2 685 · valid 765 · test 1 590 (555 lignes exclues : début de série ou label non mûr) | Seules ces lignes entrent dans le modèle |
+| Taux de positifs | train **4,2 %** (112 lignes) · valid **2,7 %** (21) · test **1,5 %** (24) | Déséquilibre réel → pas d'accuracy |
+| Arrêts distincts | train 16 · valid 3 · test 5 | **Très peu d'événements** : métriques de valid / test instables |
+| Taux qui baisse dans le temps | 4,2 % → 1,5 % | Probabilités du train trop hautes sur le test : le seuil doit être choisi avec soin |
+
+## Une différence à arbitrer : consigne et Gold du projet
+
+La consigne décrit **un autre Gold**, celui du formateur sur Hugging Face (`dacodemaniak/indusense`, fichier
+`data/raw/indusense_gold.parquet`) :
+
+| | Consigne B5 (Gold du formateur) | Notre Gold (gold-v1) |
+|---|---|---|
+| Grain | machine × **heure** | machine × **jour** |
+| Label | `label_failure_next_24h` (plusieurs horizons) | `label` = arrêt dans **7 jours** (seul horizon, décidé G-Q1) |
+| Split | colonne `split_set` | colonne `split` (train < valid < test, purge de 7 jours) |
+| Colonnes de fuite | à exclure | déjà listées (`LEAKAGE_COLUMNS` : `next_stop_*`, `hours_to_next_stop`) |
+
+Le déroulé reste le même dans les deux cas. Il faut choisir le jeu de données (**M1**) et l'horizon (**M2**).
+**Recommandation** : notre gold-v1, qui est la suite logique du travail Bronze → Silver → Gold. On peut ajouter en
+option une passe de contrôle sur le Gold du formateur, pour comparer.
+
+## Décisions (formulaire rempli le 07/12/2026)
+
+Toutes les recommandations sont retenues, sauf M10 et M13 : une seule case cochée alors que plusieurs étaient
+possibles (à confirmer, voir plus bas).
+
+| # | Sujet | Décision |
+|---|---|---|
+| M1 | Jeu de données | gold-v1 du projet |
+| M2 | Horizon | 7 jours (celui de gold-v1) |
+| M3 | Entrée du modèle | canonique + `Pipeline` scikit-learn (imputation médiane → standardisation → logistique), ajusté sur le train |
+| M4 | Déséquilibre | `class_weight="balanced"` ; jamais de SMOTE |
+| M5 | Régularisation | L2, `C` choisi sur la validation (petite grille) |
+| M6 | Métrique principale | **PR-AUC** (`average_precision_score`) ; ROC-AUC, rappel et précision en complément |
+| M7 | Seuil | celui qui maximise le **F2** sur la validation (rappel favorisé) |
+| M8 | Unité d'évaluation | par ligne **et par arrêt** (arrêt détecté = au moins une alerte dans les 7 jours avant) |
+| M9 | Usage du test | une seule évaluation finale ; modèle ajusté sur le train seul |
+| M10 | Modèles de référence | **toujours 0** seulement (hasard stratifié et règle simple non cochés) ❓ |
+| M11 | XGBoost | pas dans B5 (prévu pour B7) |
+| M12 | Sauvegarde | modèle `joblib` dans `models/`, versionné avec DVC (comme le Gold), tag `model-v1` |
+| M13 | Livrables | **notebook `IA_ML.ipynb`** coché seul ; rapports `artifacts/ml/`, `METHODO_ML.md` / `CHOIX_ML.md`, tests non cochés ❓ |
+
+> **À confirmer** — M10 et M13 sont des questions à choix multiples où seule la première case est cochée. En attendant,
+> le plan applique la lettre du formulaire : référence « toujours 0 » seule, et le notebook comme livrable. Le journal
+> de bord et ce plan restent tenus (règles du projet). Si les autres cases étaient voulues, elles s'ajoutent sans rien
+> refaire.
+
+## Organisation des fichiers
+
+| Élément | Emplacement |
+|---|---|
+| Module | `src/indusense/ml.py` : une fonction `run_*` par phase |
+| Notebook | `IA_ML.ipynb` : une partie par phase |
+| Rapports | `artifacts/ml/<AAAA-MM-JJ>/` : un rapport par phase, plus les figures (PR, matrice de confusion) |
+| Modèle | `models/logreg_v1.joblib` + `models/logreg_v1.json` (paramètres, seuil, métriques, md5 du Gold) — DVC |
+| Docs | `docs/PLAN_ML.md` (ce fichier), `FORMULAIRE_ML.md`, `METHODO_ML.md`, `CHOIX_ML.md` |
+| Tests | `tests/test_ml.py` |
+| Branche | `feature/machine-learning` (existante) |
+
+## Phase 0 — Cadrage
+
+- [x] Formulaire rempli et réponses reportées ci-dessus (section « Décisions »)
+- [x] Environnement : Python 3.15.2, scikit-learn 1.9.1, matplotlib 3.11.2, pandas 3.1.1, numpy 2.5.5 ; `joblib`
+      1.6.0 déclaré explicitement (`uv add`, utilisé pour sauvegarder le modèle) ; `uv pip check` OK ; `xgboost`
+      non installé (M11 = non)
+- [x] Gold : `dvc status` « up to date », `dvc status -c` cache et réserve synchronisés ; md5 de
+      `data/gold/gold.parquet` = `d415e3c3…` = pointeur `gold.parquet.dvc` → c'est bien **gold-v1** (tag présent)
+- [x] Gold du formateur : sans objet (M1 = gold-v1 seul)
+
+> **Résultat phase 0 (07/12)** — GO : environnement prêt, données gold-v1 vérifiées. Prochaine étape : phase 1
+> (préparation des données).
+
+## Phase 1 — Préparer les données (`load_dataset`, `run_prepare`)
+
+- [ ] Charger le parquet et le trier par machine puis par `predicted_at`
+- [ ] Garder les lignes `usable` dont le label est connu (`label_status`) ; compter les lignes écartées et donner
+      leurs motifs
+- [ ] **Exclure des variables** :
+  - les identifiants (`machine_code`, `day`, `predicted_at`) ;
+  - le label et ses explications (`label`, `label_status`, `exclusion_reason`, `next_stop_*`, `hours_to_next_stop`) ;
+  - les colonnes techniques (`split`, `usable`, `observed_days`).
+- [ ] Construire `y` (0 / 1) et utiliser le **split fourni**, jamais un split aléatoire
+- [ ] Contrôles OK / KO :
+  - aucune colonne de fuite parmi les variables ;
+  - ordre temporel train < valid < test ;
+  - aucune ligne dans deux parties ;
+  - mêmes colonnes dans les trois parties.
+
+## Phase 2 — Déséquilibre (`imbalance_report`, `run_imbalance`)
+
+- [ ] Taux de positifs et nombre d'arrêts par partie, puis performance de référence de l'accuracy (toujours 0 →
+      environ 96 % sans rien détecter) pour montrer pourquoi on l'écarte
+- [ ] Poids calculés **sur le train** : `class_weight="balanced"` (≈ 1 / 0,042 pour les positifs) ;
+      `scale_pos_weight` calculé mais non utilisé si M11 = non
+
+## Phase 3 — Modèles de référence et régression logistique (`make_model`, `run_train`)
+
+- [ ] Modèles de référence (M10) : `DummyClassifier` (toujours 0, stratifié) et règle simple
+- [ ] `Pipeline` : `SimpleImputer(median)` → `StandardScaler` (ou le `ColumnTransformer` de `gold.make_preprocessor`,
+      selon M3) → `LogisticRegression(class_weight, C, max_iter)`
+- [ ] Ajustement sur le **train uniquement**
+
+## Phase 4 — Réglage sur la validation (`tune`, `run_tune`)
+
+- [ ] Grille de `C` (M5), choix sur la **PR-AUC de validation**
+- [ ] Avertissement : 3 arrêts en validation, donc un choix fragile. Les métriques sont données avec leur **intervalle
+      bootstrap**, en tirant les arrêts et non les lignes.
+
+## Phase 5 — Seuil et matrice de confusion (`choose_threshold`, `run_threshold`)
+
+- [ ] Courbe précision-rappel sur la validation ; seuil selon M7
+- [ ] Matrice de confusion sur la validation, lue en coût métier : un **faux négatif** est une panne non anticipée, un
+      **faux positif** une inspection inutile
+- [ ] Évaluation **par arrêt** (M8) : arrêts détectés, délai d'anticipation, fausses alertes par semaine
+
+## Phase 6 — Évaluation finale sur le test (`run_test`)
+
+- [ ] **Une seule fois**, avec le modèle et le seuil figés en phase 5
+- [ ] PR-AUC, ROC-AUC, rappel, précision, F2, matrice de confusion, résultats par arrêt, comparés aux références
+- [ ] Interprétation : coefficients standardisés les plus forts, sens physique (température, pression, cadence…)
+- [ ] Limites : 5 arrêts dans le test, taux de positifs différent du train, décalage saisonnier de la température
+      (déjà signalé dans le Gold)
+
+## Phase 7 — Sauvegarde, documentation, Git (`run_save`)
+
+- [ ] `models/logreg_v1.joblib` + fiche JSON (M12), `dvc add` / `dvc push`, tag `model-v1` (avec accord)
+- [ ] `docs/METHODO_ML.md`, `docs/CHOIX_ML.md`, tests (`tests/test_ml.py` : aucune fuite parmi les variables, fit sur le
+      train seulement, seuil reproductible, rechargement du modèle identique)
+- [ ] README, journal, `CONTEXTE.md`, commit sur `feature/machine-learning` (push avec accord)
+
+## Règles du process
+
+1. Une phase à la fois : rapport, contrôles OK / KO, partie du notebook, puis commit avec accord.
+2. Le **test n'est jamais regardé** avant la phase 6 ; tout réglage (C, seuil) se fait sur la validation.
+3. Aucun prétraitement ni aucun poids ajusté hors du train ; pas de SMOTE.
+4. Pas d'accuracy comme métrique de décision.
+5. Aucun secret, aucune donnée personnelle ; le Gold et le modèle n'entrent jamais dans Git, ils passent par DVC.
+6. Pas de push, de tag poussé ni de PR sans accord.
