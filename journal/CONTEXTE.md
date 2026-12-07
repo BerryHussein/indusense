@@ -11,7 +11,7 @@ référentiel machines/maintenance).
    dans `artifacts/ingestion/identities/<AAAA-MM-JJ>/<nom>_HHMMSS.md`.
 2. **Data contracts** (26/11) : `contracts/*.yaml` définissent ce que chaque source doit contenir ;
    `IA_Contracts.ipynb` / `src/indusense/contracts.py` les contrôlent.
-3. **Médaillon** (en cours) : PostgreSQL sous Docker, couches `bronze` ✅ → `silver` ✅ → `gold` (phases 0 à 5 sur 9).
+3. **Médaillon** (en cours) : PostgreSQL sous Docker, couches `bronze` ✅ → `silver` ✅ → `gold` (phases 0 à 6 sur 9).
 
 ## État actuel
 
@@ -33,16 +33,18 @@ référentiel machines/maintenance).
   reprises `NULL`. G-Q3 (30/11) : `related_incident_id` incohérent (24 / 25 maintenances réactives sur une autre
   machine) → règle de contrat `equalsReference` (`warning`, contrat `machine` 1.2.0). Silver actuel : `20261130_172539`.
 - **Gold en cours** (branche `feature/gold`) : plan `docs/PLAN_GOLD.md`, module `src/indusense/gold.py`, notebook
-  `IA_Gold.ipynb` (parties 1 à 4), rapports `artifacts/gold/2026-11-30/`, dictionnaire `dictionary/gold.yaml` +
+  `IA_Gold.ipynb` (parties 1 à 6), rapports `artifacts/gold/2026-11-30/` et `2026-12-07/`, dictionnaire `dictionary/gold.yaml` +
   `docs/DICTIONNAIRE_GOLD.md` (générés depuis le code). Cible : arrêt non planifié = dernier incident de la même
   machine ≤ 24 h avant une maintenance réactive (D5, G-Q1–G-Q3) ; label à 7 jours, une ligne par machine et par jour.
   5 595 jours-machine, **5 220 utilisables, 157 positifs (3,0 %)**, 118 variables + 4 indicateurs `never_*`,
   non-fuite prouvée, 0 manquant. Split (07/12) : bornes 11/12/2025 et 06/02/2026, train 2 685 / valid 765 /
-  test 1 590 lignes, 16 / 3 / 5 arrêts, purge 7 jours (180 lignes, 0 positif). DVC initialisé (réserve `../dvc_gold_store`, chemin dans `.dvc/config.local`) ;
-  atelier du document 18 dans `../atelier_dvc_gold`.
-- Tests : 39 OK (`uv run pytest`).
-- Git : `feature/bronze`, `feature/silver` poussées ; `feature/gold` poussée jusqu'à la phase 1 (`ac342fa`),
-  commits suivants locaux. Pas de PR (après validation du formateur).
+  test 1 590 lignes, 16 / 3 / 5 arrêts, purge 7 jours (180 lignes, 0 positif). Prétraitement (07/12) ajusté sur le
+  train : RobustScaler + one-hot + criticité ordinale → 141 variables ; décalage saisonnier de la température.
+  DVC initialisé (réserve `../dvc_gold_store`, chemin dans `.dvc/config.local`) ; atelier du document 18 dans
+  `../atelier_dvc_gold`. Pas encore de parquet ni de version DVC (phases 7 et 8).
+- Tests : 40 OK (`uv run pytest`).
+- Git : `feature/bronze`, `feature/silver` poussées ; `feature/gold` poussée jusqu'à la phase 4 (`4d14205`),
+  phases 5 et 6 commitées localement. Pas de PR (après validation du formateur).
 
 ## Règles et décisions en vigueur
 
@@ -99,8 +101,8 @@ référentiel machines/maintenance).
 
 ## Prochaines étapes
 
-- Gold, phases 6 à 9 : encodage / scaling ajustés sur le train (niveau « prêt pour le modèle »), export parquet,
-  `dvc add` + `dvc push` + tag `gold-v1`, fiche `docs/GOLD_VERSIONS.md`, méthodologie, skill `gold-dvc`.
+- Gold, phases 7 à 9 : export parquet (canonique + prêt pour le modèle + `preprocessing.json`), `dvc add` +
+  `dvc push` + tag `gold-v1`, fiche `docs/GOLD_VERSIONS.md`, méthodologie, skill `gold-dvc`.
 - Pousser `feature/gold` (avec accord) ; PR après validation du formateur.
 - Relire `docs/CHOIX_BRONZE.md` et `docs/CHOIX_SILVER.md` (colonne Avis) ; Bronze : A5 non répondue.
 - Corriger le bug de la fiche d'identité (`maintenance_at` max) quand l'utilisateur le décidera.
@@ -111,4 +113,4 @@ référentiel machines/maintenance).
 - [2026-11-26](2026-11-26.md) — plan médaillon, data contracts, Docker/PostgreSQL, ingestion Bronze (méthodologie, notebook, anonymisation, hash).
 - [2026-11-27](2026-11-27.md) — choix Bronze, retrait des données personnelles, Silver complet (plan, réception, dictionnaire, 6 gestes, graphiques, méthodologie, skill ingestion-silver).
 - [2026-11-30](2026-11-30.md) — formulaires de questions, réponses du formateur appliquées au Silver (Q03, Q05, Q07, C5, G-Q3), plan Gold (DVC), Gold phases 0 à 4.
-- [2026-12-07](2026-12-07.md) — Gold phase 5 (split temporel : bornes sans couper la fenêtre d'un arrêt, purge 7 jours).
+- [2026-12-07](2026-12-07.md) — Gold phases 5 (split temporel, purge 7 jours) et 6 (encodage / mise à l'échelle ajustés sur le train).

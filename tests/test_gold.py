@@ -173,3 +173,25 @@ def test_split_boundaries_avoid_stop_windows_and_purge_horizon():
     tr, va, te = (out[out["split"] == s]["predicted_at"] for s in gold.SPLITS)
     assert tr.max() + pd.Timedelta(days=7) <= T("2025-07-01") and va.min() == T("2025-07-01")
     assert va.max() + pd.Timedelta(days=7) <= T("2025-07-15") and te.min() == T("2025-07-15")
+
+
+def test_preprocessing_is_fitted_on_train_only():
+    """Phase 6 : médiane / IQR et catégories appris sur le train, appliqués tels quels à valid / test."""
+    d = synthetic_silver(days=40)
+    rng = np.random.default_rng(1)
+    d["telemetry"]["temperature_c"] = rng.normal(50, 5, len(d["telemetry"]))
+    stops = pd.DataFrame({"machine_code": pd.Series([], dtype="str"), "incident_id": pd.Series([], dtype="str"),
+                          "stop_at": pd.Series([], dtype="datetime64[us, UTC]")})
+    targets = gold.target_table(d["telemetry"], stops, T("2025-07-15 00:00"), horizon_days=1)
+    g, _ = gold.fill_structural(gold.history_rule(gold.build_features(d, targets)))
+    g = gold.assign_split(g, T("2025-06-25"), T("2025-07-03"))
+    ready, pre = gold.model_ready(g)
+    col = "temperature_c_mean_24h"
+    tr, va = g[g["split"] == "train"][col], g[g["split"] == "valid"][col]
+    med, iqr = tr.median(), tr.quantile(0.75) - tr.quantile(0.25)
+    assert abs(ready["train"][col].median()) < 1e-9
+    assert np.allclose(ready["valid"][col].to_numpy(), ((va - med) / iqr).to_numpy())    # réglages du train
+    params = gold.preprocessing_params(pre, int((g["split"] == "train").sum()))
+    assert params["fitted_rows"] == len(ready["train"]) and params["one_hot"]["machine_code"] == ["M1"]
+    assert not set(gold.LEAKAGE_COLUMNS) & set(ready["test"].columns)
+    assert ready["valid"]["criticality"].eq(0).all()                                    # LOW = 0 (ordre métier)

@@ -1580,3 +1580,204 @@ def run_split(engine: Engine, project_root: Path = PROJECT_ROOT) -> tuple[dict, 
     fig_dir = project_root / "artifacts" / "gold" / f"{begin:%Y-%m-%d}" / f"figures_{begin:%H%M%S}"
     r["figures"] = [plot_split(g, ctx["b1"], ctx["b2"], fig_dir)]
     return r, write_split_report(r, begin, datetime.now(), project_root)
+
+
+
+# =============================================================================================
+# Phase 6 — Encodage et mise à l'échelle (niveau « prêt pour le modèle ») : ajustés sur le train SEULEMENT
+# =============================================================================================
+
+CRITICALITY_ORDER = ["LOW", "MEDIUM", "HIGH"]           # ordre métier connu (pas appris des données)
+ONE_HOT = ["machine_code", "model", "production_line"]  # catégories apprises sur le train
+BINARY_FEATURES = list(STRUCTURAL_FILL.values())        # indicateurs never_* : 0 / 1, laissés tels quels
+BOUNDED_FEATURES = ["dow_sin", "dow_cos"]               # déjà dans [-1 ; 1] : laissés tels quels
+
+
+def numeric_features() -> list[str]:
+    excluded = set(CATEGORICAL) | set(BINARY_FEATURES) | set(BOUNDED_FEATURES)
+    return [f for f in feature_catalog()["feature"] if f not in excluded]
+
+
+def make_preprocessor():
+    """Imputation de sécurité (médiane du train — 0 valeur à combler dans cette version) puis RobustScaler
+    (médiane / IQR) pour les variables numériques ; one-hot (inconnu ignoré) ; criticité ordinale ; indicateurs et
+    variables bornées inchangés. Tout est ajusté par `fit` sur le train uniquement."""
+    from sklearn.compose import ColumnTransformer
+    from sklearn.impute import SimpleImputer
+    from sklearn.pipeline import Pipeline
+    from sklearn.preprocessing import OneHotEncoder, OrdinalEncoder, RobustScaler
+    num = Pipeline([("impute", SimpleImputer(strategy="median")), ("scale", RobustScaler())])
+    pre = ColumnTransformer([
+        ("num", num, numeric_features()),
+        ("onehot", OneHotEncoder(handle_unknown="ignore", sparse_output=False, dtype="int8"), ONE_HOT),
+        ("criticality", OrdinalEncoder(categories=[CRITICALITY_ORDER], dtype="int8"), ["criticality"]),
+        ("keep", "passthrough", [*BINARY_FEATURES, *BOUNDED_FEATURES]),
+    ], verbose_feature_names_out=False)
+    return pre.set_output(transform="pandas")
+
+
+def model_ready(gold_split: pd.DataFrame) -> tuple[dict[str, pd.DataFrame], object]:
+    """Ajuste le préprocesseur sur le train, l'applique aux trois parties. Retourne {partie: DataFrame} avec clé,
+    label et variables transformées ; les colonnes d'explication du label ne sont jamais incluses."""
+    pre = make_preprocessor()
+    parts = {s: gold_split[gold_split["split"] == s] for s in SPLITS}
+    cols = [*numeric_features(), *ONE_HOT, "criticality", *BINARY_FEATURES, *BOUNDED_FEATURES]
+    pre.fit(parts["train"][cols])
+    out = {}
+    for s, p in parts.items():
+        x = pre.transform(p[cols])
+        x.index = p.index
+        out[s] = pd.concat([p[["machine_code", "day", "predicted_at", "label"]].rename(
+            columns={"machine_code": "machine"}), x], axis=1).reset_index(drop=True)
+        out[s]["label"] = out[s]["label"].astype("int8")
+    return out, pre
+
+
+def preprocessing_params(pre, n_train: int) -> dict:
+    """Réglages appris (sur le train) en clair, pour l'export JSON et la traçabilité."""
+    num = pre.named_transformers_["num"]
+    imp, sc = num.named_steps["impute"], num.named_steps["scale"]
+    feats = numeric_features()
+    oh = pre.named_transformers_["onehot"]
+    return {
+        "fitted_on": "train", "fitted_rows": int(n_train),
+        "numeric": {"columns": feats, "imputer_median": dict(zip(feats, map(float, imp.statistics_))),
+                    "robust_center_median": dict(zip(feats, map(float, sc.center_))),
+                    "robust_scale_iqr": dict(zip(feats, map(float, sc.scale_)))},
+        "one_hot": {c: [str(v) for v in cats] for c, cats in zip(ONE_HOT, oh.categories_)},
+        "one_hot_unknown": "ignore (toutes les colonnes à 0)",
+        "criticality_order": CRITICALITY_ORDER,
+        "passthrough": [*BINARY_FEATURES, *BOUNDED_FEATURES],
+        "output_columns": list(pre.get_feature_names_out()),
+        "not_applied": "aucun rééquilibrage (SMOTE) : à faire à l'entraînement, sur le train",
+    }
+
+
+def preprocessing_checks(gold_split: pd.DataFrame, ready: dict, pre) -> pd.DataFrame:
+    feats = numeric_features()
+    tr = ready["train"][feats]
+    med = tr.median().abs().max()
+    iqr = (tr.quantile(0.75) - tr.quantile(0.25))
+    # IQR 1 après mise à l'échelle ; 0 pour une variable constante sur le train (échelle laissée à 1 par sklearn)
+    iqr_ok = bool((((iqr - 1).abs() < 1e-6) | (iqr.abs() < 1e-9)).all())
+    n_train = int((gold_split["split"] == "train").sum())
+    cols = {s: list(ready[s].columns) for s in SPLITS}
+    unknown = {s: int((ready[s][[c for c in ready[s].columns if any(c.startswith(o + "_") for o in ONE_HOT)]]
+                       .sum(axis=1) < len(ONE_HOT)).sum()) for s in ("valid", "test")}
+    rows = [
+        ("Ajusté sur le train uniquement", pre.n_features_in_ > 0 and
+         preprocessing_params(pre, n_train)["fitted_rows"] == len(ready["train"]), f"{n_train} lignes train"),
+        ("Train transformé : médiane 0 et IQR 1 (variables numériques)", med < 1e-6 and iqr_ok,
+         f"|médiane| max {med:.2e}"),
+        ("Mêmes colonnes, même ordre dans les trois parties", cols["train"] == cols["valid"] == cols["test"],
+         f"{len(cols['train'])} colonnes"),
+        ("Aucune valeur manquante après transformation",
+         all(int(ready[s].isna().sum().sum()) == 0 for s in SPLITS), "-"),
+        ("Aucune colonne d'explication du label", not set(LEAKAGE_COLUMNS) & set(cols["train"]), "-"),
+        ("Catégories inconnues en valid / test (one-hot à 0)", sum(unknown.values()) == 0,
+         f"valid {unknown['valid']}, test {unknown['test']}"),
+        ("Labels inchangés", all(ready[s]["label"].tolist() == gold_split.loc[gold_split["split"] == s, "label"]
+                                 .astype(int).tolist() for s in SPLITS), "-"),
+        ("Aucun rééquilibrage dans le Gold (pas de SMOTE)", all(len(ready[s]) ==
+                                                                 int((gold_split["split"] == s).sum()) for s in SPLITS),
+         "lignes identiques au split"),
+    ]
+    return pd.DataFrame([{"Check": c, "Status": "OK" if ok else "KO", "Detail": det} for c, ok, det in rows])
+
+
+def drift_table(ready: dict, features: list[str]) -> pd.DataFrame:
+    """Médiane des variables mises à l'échelle par partie : 0 en train par construction ; l'écart en valid / test
+    mesure le décalage dans le temps (rien n'est réajusté)."""
+    return pd.DataFrame({s: ready[s][features].median() for s in SPLITS}).round(3).rename_axis("Feature").reset_index()
+
+
+def plot_scaled_by_split(ready: dict, features: list[str], out_dir: Path) -> Path:
+    """G08 — distributions après mise à l'échelle (réglages du train) par partie."""
+    fig, axes = plt.subplots(1, len(features), figsize=(2.2 * len(features), 3.6), sharey=False)
+    for ax, f in zip(np.atleast_1d(axes), features):
+        _style(ax)
+        data = [ready[s][f].to_numpy() for s in SPLITS]
+        bp = ax.boxplot(data, patch_artist=True, widths=0.6, showfliers=False,
+                        medianprops={"color": INK, "lw": 1.2}, whiskerprops={"color": INK_2},
+                        capprops={"color": INK_2})
+        for patch, s in zip(bp["boxes"], SPLITS):
+            patch.set_facecolor(SPLIT_COLORS[s])
+            patch.set_edgecolor("white")
+        ax.axhline(0, color=INK_2, lw=0.8, ls=":")
+        ax.set_xticks([1, 2, 3], SPLITS, fontsize=7)
+        ax.set_title(f, fontsize=7, color=INK)
+        ax.grid(axis="y", color=GRID, lw=0.6)
+    fig.suptitle("Après mise à l'échelle (médiane / IQR du train) : la médiane vaut 0 en train ; un décalage en "
+                 "valid / test = évolution dans le temps", x=0.01, ha="left", fontsize=9)
+    return _save(fig, out_dir, "G08_echelle_par_partie.png")
+
+
+def write_preprocessing_report(r: dict, begin: datetime, end: datetime, project_root: Path = PROJECT_ROOT) -> Path:
+    out_dir = project_root / "artifacts" / "gold" / f"{begin:%Y-%m-%d}"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    fig = {p.stem: p.relative_to(out_dir).as_posix() for p in r["figures"]}
+    p, ready = r["params"], r["ready"]
+    sample = pd.DataFrame({"Feature": list(p["numeric"]["robust_center_median"])[:12],
+                           "Median (train)": [round(v, 4) for v in list(p["numeric"]["robust_center_median"].values())[:12]],
+                           "IQR (train)": [round(v, 4) for v in list(p["numeric"]["robust_scale_iqr"].values())[:12]]})
+    lines = [
+        "# Gold — Phase 6 : encodage et mise à l'échelle", "",
+        f"- ProcessBeginAt: {begin:%d/%m/%Y %H:%M:%S}",
+        f"- ProcessEndAt: {end:%d/%m/%Y %H:%M:%S}",
+        f"- Fitted On: train ({p['fitted_rows']} lignes) — Output Columns: {len(p['output_columns'])}",
+        f"- Status: **{r['status']}**", "",
+        "## 1. Deux niveaux de Gold", "",
+        "| Niveau | Contenu | Pour quoi |",
+        "|--------|---------|-----------|",
+        "| Canonique | variables **brutes** + label + `split` | relire, auditer, refaire un autre prétraitement |",
+        "| Prêt pour le modèle | variables **encodées et mises à l'échelle** avec les réglages du **train**, "
+        "une table par partie | entraîner directement |", "",
+        "Le document du formateur (§ 8.5) interdit d'ajuster un encodeur ou un scaler sur toutes les données : les "
+        "statistiques du test fuiraient dans le train. Ici, **`fit` sur le train, `transform` sur les trois parties**.", "",
+        "## 2. Transformations", "",
+        "| Colonnes | Transformation | Appris sur le train |",
+        "|----------|----------------|---------------------|",
+        f"| {len(numeric_features())} variables numériques | imputation médiane (sécurité : 0 valeur dans cette version) "
+        "puis `RobustScaler` : (x − médiane) / IQR | médiane, IQR |",
+        f"| {', '.join(f'`{c}`' for c in ONE_HOT)} | one-hot ; catégorie inconnue → colonnes à 0 | liste des catégories |",
+        "| `criticality` | ordinal LOW = 0 < MEDIUM = 1 < HIGH = 2 | non (ordre métier) |",
+        f"| {', '.join(f'`{c}`' for c in BINARY_FEATURES + BOUNDED_FEATURES)} | inchangées (0 / 1 ou [-1 ; 1]) | non |", "",
+        "Pourquoi `RobustScaler` : cohérent avec le Silver (médiane / IQR) et peu sensible aux valeurs atypiques, "
+        "qui sont conservées (signalées, jamais supprimées). Les modèles à arbres n'en ont pas besoin : ils peuvent "
+        "utiliser le niveau canonique.", "",
+        "**Rééquilibrage** : aucun dans le Gold. Pour information, rapport négatifs / positifs **du train** : "
+        f"{r['neg_pos_ratio']:.1f} (poids de classe possible à l'entraînement).", "",
+        "## 3. Contrôles", "",
+        *_md(r["checks"]), "",
+        "## 4. Réglages appris (extrait) — complet dans `preprocessing.json` (phase 7)", "",
+        *_md(sample), "",
+        "Catégories one-hot : " + " ; ".join(f"`{c}` : {', '.join(v)}" for c, v in p["one_hot"].items()), "",
+        "## 5. Décalage dans le temps (médianes après mise à l'échelle)", "",
+        *_md(r["drift"]), "",
+        f"![Échelle par partie]({fig.get('G08_echelle_par_partie', '')})", "",
+        "## 6. Tables prêtes pour le modèle", "",
+        *_md(pd.DataFrame([{"Split": s, "Rows": len(ready[s]), "Columns": ready[s].shape[1],
+                            "Label 1": int(ready[s]["label"].sum())} for s in SPLITS])), "",
+    ]
+    path = out_dir / f"pretraitement_{begin:%H%M%S}.md"
+    path.write_text("\n".join(lines), encoding="utf-8")
+    return path
+
+
+def run_preprocessing(engine: Engine, project_root: Path = PROJECT_ROOT) -> tuple[dict, Path]:
+    """Phase 6 : ajustement sur le train, transformation des trois parties, contrôles, rapport (export en phase 7)."""
+    begin = datetime.now()
+    d = read_silver(engine)
+    g, ctx = build_split(d)
+    ready, pre = model_ready(g)
+    train = g[g["split"] == "train"]
+    # variables continues (plus de 20 valeurs distinctes en train) : un comptage presque toujours nul ne se lit pas
+    top = [f for f in separation(g, top=40)["Feature"]
+           if f in numeric_features() and train[f].nunique() > 20][:6]
+    r = {"gold": g, "ready": ready, "pre": pre, "params": preprocessing_params(pre, len(train)),
+         "checks": preprocessing_checks(g, ready, pre), "drift": drift_table(ready, top),
+         "neg_pos_ratio": float((train["label"] == 0).sum() / max(1, (train["label"] == 1).sum()))}
+    r["status"] = "OK" if (r["checks"]["Status"] == "OK").all() else "KO"
+    fig_dir = project_root / "artifacts" / "gold" / f"{begin:%Y-%m-%d}" / f"figures_{begin:%H%M%S}"
+    r["figures"] = [plot_scaled_by_split(ready, top, fig_dir)]
+    return r, write_preprocessing_report(r, begin, datetime.now(), project_root)

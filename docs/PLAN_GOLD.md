@@ -220,11 +220,22 @@ Le Silver est volontairement sans imputation (choix Silver) : on comble ici, de 
 
 ## Phase 6 — Encodage et scaling (ajustés sur le train)
 
-- [ ] One-hot du code machine et du modèle
-- [ ] Scaling robuste (médiane / IQR, cohérent avec le Silver) — utile pour les modèles linéaires et les réseaux de
-      neurones, inutile pour les arbres : appliqué uniquement au niveau « prêt pour le modèle »
-- [ ] Ajustement **sur le train seulement**, application aux trois parties ; paramètres exportés
-- [ ] **Aucun rééquilibrage (SMOTE) dans le Gold** : à faire au moment de l'entraînement, sur le train
+- [x] One-hot de `machine_code`, `model`, `production_line` (catégories du train, inconnu → 0) ; `criticality` ordinale
+      LOW < MEDIUM < HIGH (ordre métier, non appris)
+- [x] Scaling robuste (médiane / IQR, cohérent avec le Silver) sur les 112 variables numériques, après une imputation
+      médiane de sécurité (0 valeur dans cette version) — niveau « prêt pour le modèle » uniquement ; indicateurs
+      `never_*` et `dow_sin` / `dow_cos` inchangés
+- [x] Ajustement **sur le train seulement** (`ColumnTransformer.fit`), application aux trois parties ; réglages
+      exportés en clair (`preprocessing_params` → `preprocessing.json` en phase 7)
+- [x] **Aucun rééquilibrage (SMOTE) dans le Gold** ; rapport négatifs / positifs du train donné pour information
+
+> **Résultat phase 6 (07/12)** — statut **OK** (8 / 8 contrôles), rapport
+> `artifacts/gold/2026-12-07/pretraitement_101417.md`, `IA_Gold.ipynb` (partie 6), 40 tests OK : 141 variables de
+> sortie (112 numériques mises à l'échelle, 22 one-hot, criticité, 4 indicateurs, 2 calendrier) + clé et label ;
+> train 2 685, valid 765, test 1 590 lignes ; 0 valeur manquante, 0 catégorie inconnue. Rapport négatifs / positifs
+> du train : 23,0. **Décalage saisonnier** : la température médiane baisse de 0,5 IQR en valid et de 0,9 IQR en test
+> (train = été-automne, test = hiver-printemps) ; pression, tension, rotation et production stables. À garder en tête
+> pour l'évaluation.
 
 ## Phase 7 — Export parquet
 
