@@ -112,7 +112,7 @@ Les versions réellement obtenues sont consignées (`uv.lock`, rapport de phase 
       (Q02), faible production ≠ panne (Q10), aucune donnée opérateur (Q06)
 - [x] Événements cibles, maturité des labels, couverture de la télémétrie, aperçu des labels
 
-> **Résultat phase 1 après G-Q3 (30/11)** — **GO GOLD**, rapport `artifacts/gold/2026-11-30/reception_172634.md`, Silver régénéré `20261130_172539`
+> **Résultat phase 1 après G-Q3 (30/11)** — **GO GOLD**, rapport `artifacts/gold/2026-11-30/reception_172634.md`, Silver régénéré `20261130_172540` (rapport `silver_172539.md`)
 > (règle de contrat `equalsReference` : 24 maintenances signalées) : lien retenu = dernier incident de la même machine
 > ≤ 24 h ; 25 arrêts, limite de maturité 29/05/2026 22:00, **5 325 jours-machine mûrs, 157 positifs (2,9 %)** ;
 > 270 jours exclus (label non mûr) ; 34 tests OK.
@@ -262,12 +262,20 @@ Le Silver est volontairement sans imputation (choix Silver) : on comble ici, de 
 
 ## Phase 8 — Versionner avec DVC
 
-- [ ] `dvc add data/gold/gold.parquet` et `dvc add data/gold/model` → `dvc push` vers `../dvc_gold_store`
-- [ ] Commit des pointeurs `.dvc`, des `.gitignore`, du code ; tag `gold-v1`
-- [ ] Fiche de version dans `docs/GOLD_VERSIONS.md` : dates couvertes, lignes, labels par classe et par partie,
-      commit du code, version du Silver, état des questions ouvertes, décision
-- [ ] Test de retour à `gold-v1` (`git switch --detach gold-v1` + `dvc checkout`)
-- [ ] À chaque nouvelle réponse (G-Q1, G-Q2, plages physiques Q04…) : reconstruction, `gold-v2` avec la raison du changement
+- [x] `dvc add data/gold/gold.parquet data/gold/model` → `dvc push` vers `../dvc_gold_store` (6 fichiers)
+- [x] Commit des pointeurs `.dvc`, de `data/gold/.gitignore`, du code ; tag `gold-v1` (local)
+- [x] Fiche de version `docs/GOLD_VERSIONS.md`, **générée depuis les fichiers** (`gold.version_card`) : dates
+      couvertes, lignes, labels par classe et par partie, commit du code, exécution Silver, versions des
+      dictionnaires et contrats, décisions intégrées, limites
+- [x] Restauration testée : fichiers supprimés → `dvc checkout` ; cache **et** fichiers supprimés → `dvc pull` ;
+      md5 identiques. Le retour v1 ↔ v2 par `git switch --detach` a été démontré dans l'atelier (phase 0) et sera
+      rejoué à la première `gold-v2`
+- [ ] À chaque nouvelle décision (plages physiques Q04, nouvelle donnée…) : reconstruction, `gold-v2` avec la raison
+      du changement
+
+> **Résultat phase 8 (07/12)** — statut **OK**, rapport `artifacts/gold/2026-12-07/dvc_versioning.md`, 42 tests OK.
+> md5 DVC : `gold.parquet` `d415e3c3…`, `model/` `f0361b0e….dir` ; `dvc status` et `dvc status -c` à jour ;
+> fiche `docs/GOLD_VERSIONS.md` (GOLD-V1).
 
 ## Phase 9 — Documentation et sauvegarde
 

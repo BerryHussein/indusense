@@ -1962,3 +1962,85 @@ def run_export(engine: Engine, project_root: Path = PROJECT_ROOT) -> tuple[dict,
     ok = files["Re-read Identical"].all() and (contract["Status"] == "OK").all() and (det["Status"] == "OK").all()
     r["status"] = "OK" if ok else "KO"
     return r, write_export_report(r, begin, datetime.now(), project_root)
+
+
+
+# =============================================================================================
+# Phase 8 — Versionner avec DVC : fiche de version (docs/GOLD_VERSIONS.md) générée depuis les fichiers
+# =============================================================================================
+
+VERSIONS_DOC = Path("docs") / "GOLD_VERSIONS.md"
+
+
+def _dvc_md5(path: Path) -> str:
+    import yaml
+    return yaml.safe_load(path.read_text(encoding="utf-8"))["outs"][0]["md5"]
+
+
+def _git(*args: str, project_root: Path = PROJECT_ROOT) -> str:
+    import subprocess
+    return subprocess.run(["git", *args], cwd=project_root, capture_output=True, text=True, check=True).stdout.strip()
+
+
+def version_card(version: str, decision: str, project_root: Path = PROJECT_ROOT, run: dict | None = None) -> str:
+    """Section Markdown d'une version du Gold, calculée à partir des fichiers versionnés (parquet, .dvc, JSON)."""
+    import json
+
+    import yaml
+    can = pd.read_parquet(project_root / CANONICAL_FILE)
+    params = json.loads((project_root / MODEL_DIR / "preprocessing.json").read_text(encoding="utf-8"))
+    sil = yaml.safe_load((project_root / "dictionary" / "silver.yaml").read_text(encoding="utf-8"))
+    gdic = yaml.safe_load((project_root / "dictionary" / "gold.yaml").read_text(encoding="utf-8"))
+    contracts = {p.stem: yaml.safe_load(p.read_text(encoding="utf-8"))["info"]["version"]
+                 for p in sorted((project_root / "contracts").glob("*.yaml"))}
+    gold_contract = yaml.safe_load((project_root / GOLD_CONTRACT).read_text(encoding="utf-8"))["info"]["version"]
+    u = can[can["usable"]]
+    parts = pd.DataFrame([{
+        "Partie": s, "Période (t)": f"{p['predicted_at'].min():%d/%m/%Y} → {p['predicted_at'].max():%d/%m/%Y}",
+        "Lignes": len(p), "Label 0": int((p["label"] == 0).sum()), "Label 1": int((p["label"] == 1).sum()),
+        "Positifs %": round(100 * float(p["label"].mean()), 2), "Arrêts": int(p["next_stop_incident_id"].nunique())}
+        for s in SPLITS for p in [u[u["split"] == s]]])
+    excl = can[~can["usable"]]["exclusion_reason"].str.split(" :").str[0].value_counts()
+    run = run or {}
+    lines = [
+        f"## {version} — {datetime.now():%d/%m/%Y}", "",
+        f"**Décision** : {decision}", "",
+        "| Élément | Valeur |", "|---------|--------|",
+        f"| Tag Git | `{version.lower()}` |",
+        f"| Code (commit qui a produit les données) | `{_git('rev-parse', '--short', 'HEAD', project_root=project_root)}` |",
+        f"| `data/gold/gold.parquet` (DVC md5) | `{_dvc_md5(project_root / GOLD_DIR / 'gold.parquet.dvc')}` |",
+        f"| `data/gold/model/` (DVC md5) | `{_dvc_md5(project_root / GOLD_DIR / 'model.dvc')}` |",
+        f"| Exécution Silver | `{run.get('silver_run', '?')}` |",
+        f"| Dictionnaire Silver / Gold | {sil['version']} / {gdic['version']} |",
+        "| Contrats | " + ", ".join(f"{k} {v}" for k, v in contracts.items()) + f", gold {gold_contract} |",
+        f"| Cible | arrêt non planifié (dernier incident de la même machine ≤ {LINK_MAX_DELAY_HOURS} h avant une "
+        f"maintenance réactive) dans les {HORIZON_DAYS} jours ; une ligne par machine et par jour |",
+        f"| Période couverte (t) | {can['predicted_at'].min():%d/%m/%Y} → {can['predicted_at'].max():%d/%m/%Y} |",
+        f"| Limite de maturité des labels | {run['cutoff']:%d/%m/%Y %H:%M} UTC |" if "cutoff" in run else
+        "| Limite de maturité des labels | voir rapport de phase 2 |",
+        f"| Bornes du split | {run['b1']:%d/%m/%Y} et {run['b2']:%d/%m/%Y} (purge {HORIZON_DAYS} j) |" if "b1" in run else
+        "| Bornes du split | voir rapport de phase 5 |",
+        f"| Lignes | {len(can)} dont {len(u)} utilisables ; exclues : "
+        + ", ".join(f"{k} {v}" for k, v in excl.items()) + " |",
+        f"| Variables | {len(all_features())} (canonique) ; {len(params['output_columns'])} après encodage "
+        f"(réglages appris sur {params['fitted_rows']} lignes de train) |", "",
+        *_md(parts), "",
+        "**Questions et décisions intégrées** : Q02–Q11 (Silver), D5, G-Q1, G-Q2, G-Q3 (client, 30/11/2026).", "",
+        "**Limites connues** : peu d'arrêts (16 / 3 / 5 par partie : métriques à lire par arrêt) ; décalage "
+        "saisonnier de la température entre le train (été-automne) et le test (hiver-printemps) ; limite de "
+        "maturité recalculée à chaque version ; une empreinte DVC prouve l'identité du contenu, pas sa justesse.", "",
+        "**Retrouver cette version** : `git switch --detach " + version.lower() + "` puis `uv run dvc checkout` "
+        "(ou `uv run dvc pull` si le cache est vide).", "",
+    ]
+    return "\n".join(lines)
+
+
+def write_versions_doc(card: str, project_root: Path = PROJECT_ROOT) -> Path:
+    """Ajoute la fiche en tête de docs/GOLD_VERSIONS.md (version la plus récente en premier)."""
+    path = project_root / VERSIONS_DOC
+    head = ("# Versions du Gold\n\n_Une section par version, la plus récente en premier. Chaque version = un commit "
+            "Git avec les pointeurs `data/gold/*.dvc` + un tag `gold-vN` ; les octets sont dans le cache DVC et la "
+            "réserve `../dvc_gold_store` (`dvc push`). Fiches générées par `gold.version_card`._\n\n")
+    old = path.read_text(encoding="utf-8")[len(head):] if path.exists() else ""
+    path.write_text(head + card + ("\n" + old if old else ""), encoding="utf-8")
+    return path

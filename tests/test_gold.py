@@ -219,3 +219,13 @@ def test_export_parquet_rereads_identically_and_respects_contract(tmp_path):
     assert (gold.determinism_check(g)["Status"] == "OK").all()
     can = pd.read_parquet(tmp_path / gold.CANONICAL_FILE)
     assert str(can["label"].dtype) == "Int8" and str(can["predicted_at"].dtype).endswith("UTC]")
+
+
+def test_versions_doc_puts_latest_version_first(tmp_path):
+    """Phase 8 : fiche de version ajoutée en tête de docs/GOLD_VERSIONS.md, anciennes fiches conservées."""
+    (tmp_path / "docs").mkdir()
+    gold.write_versions_doc("## GOLD-V1 — fiche 1\n", tmp_path)
+    path = gold.write_versions_doc("## GOLD-V2 — fiche 2\n", tmp_path)
+    text = path.read_text(encoding="utf-8")
+    assert text.startswith("# Versions du Gold")
+    assert text.index("GOLD-V2") < text.index("GOLD-V1") and text.count("# Versions du Gold") == 1
