@@ -47,6 +47,8 @@ référentiel machines/maintenance).
   tag `gold-v1`. Retrouver une version : `git switch --detach gold-vN` + `uv run dvc checkout` (ou `dvc pull`).
 - Tests : 42 OK (`uv run pytest`).
 - Git : `feature/bronze`, `feature/silver`, `feature/gold` poussées ; tag `gold-v1` poussé (`813e43d`).
+  Branche courante : **`feature/machine-learning`** (créée depuis `feature/gold`, poussée) — rapport de référence
+  `docs/ALGORITHMES_ML.md` (24 algorithmes : fonctionnement, type de problème, famille).
   Pas de PR (après validation du formateur).
 
 ## Règles et décisions en vigueur
@@ -104,6 +106,9 @@ référentiel machines/maintenance).
 
 ## Prochaines étapes
 
+- Machine learning (branche `feature/machine-learning`) : premier modèle sur gold-v1 si souhaité (pistes dans
+  `docs/ALGORITHMES_ML.md` § 5 : logistique de référence, puis forêt aléatoire / gradient boosting, évaluation par arrêt).
+
 - Relire `docs/CHOIX_GOLD.md` (colonne Avis) ; PR `feature/gold` → `main` après validation du formateur.
 - (si souhaité) indicateurs métier D5 (incidents par mois, télémétrie journalière, taux d'utilisation) → gold-v2.
 - README : adresse e-mail personnelle dans « Étape 6 — Versionner avec Git » (antérieure) — décision de l'utilisateur.
@@ -117,4 +122,4 @@ référentiel machines/maintenance).
 - [2026-11-26](2026-11-26.md) — plan médaillon, data contracts, Docker/PostgreSQL, ingestion Bronze (méthodologie, notebook, anonymisation, hash).
 - [2026-11-27](2026-11-27.md) — choix Bronze, retrait des données personnelles, Silver complet (plan, réception, dictionnaire, 6 gestes, graphiques, méthodologie, skill ingestion-silver).
 - [2026-11-30](2026-11-30.md) — formulaires de questions, réponses du formateur appliquées au Silver (Q03, Q05, Q07, C5, G-Q3), plan Gold (DVC), Gold phases 0 à 4.
-- [2026-12-07](2026-12-07.md) — Gold phases 5 (split temporel, purge 7 jours), 6 (encodage / mise à l'échelle ajustés sur le train) 7 (export parquet, contrat Gold), 8 (DVC, gold-v1) et 9 (documentation : méthodologie, choix, skill gold-dvc).
+- [2026-12-07](2026-12-07.md) — Gold phases 5 (split temporel, purge 7 jours), 6 (encodage / mise à l'échelle ajustés sur le train) 7 (export parquet, contrat Gold), 8 (DVC, gold-v1) et 9 (documentation : méthodologie, choix, skill gold-dvc) ; rapport des algorithmes de ML (branche `feature/machine-learning`).
