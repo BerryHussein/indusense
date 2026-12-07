@@ -88,21 +88,37 @@ possibles (à confirmer, voir plus bas).
 > **Résultat phase 0 (07/12)** — GO : environnement prêt, données gold-v1 vérifiées. Prochaine étape : phase 1
 > (préparation des données).
 
-## Phase 1 — Préparer les données (`load_dataset`, `run_prepare`)
+## Phase 1 — Préparer les données (`load_gold`, `prepare`, `run_prepare`) — ✅ 07/12
 
-- [ ] Charger le parquet et le trier par machine puis par `predicted_at`
-- [ ] Garder les lignes `usable` dont le label est connu (`label_status`) ; compter les lignes écartées et donner
-      leurs motifs
-- [ ] **Exclure des variables** :
-  - les identifiants (`machine_code`, `day`, `predicted_at`) ;
+- [x] Charger le parquet (version contrôlée par md5 = pointeur DVC) et le trier par machine puis par `predicted_at`
+- [x] Garder les lignes `usable` dont le label est connu : 5 040 lignes. 555 écartées, avec des motifs déjà décidés
+      dans le Gold : label non mûr 270, purge 180, historique < 8 jours 105.
+- [x] **Exclure des variables** :
+  - les identifiants temporels (`day`, `predicted_at`) ;
   - le label et ses explications (`label`, `label_status`, `exclusion_reason`, `next_stop_*`, `hours_to_next_stop`) ;
   - les colonnes techniques (`split`, `usable`, `observed_days`).
-- [ ] Construire `y` (0 / 1) et utiliser le **split fourni**, jamais un split aléatoire
-- [ ] Contrôles OK / KO :
-  - aucune colonne de fuite parmi les variables ;
-  - ordre temporel train < valid < test ;
-  - aucune ligne dans deux parties ;
-  - mêmes colonnes dans les trois parties.
+
+  Chaque colonne reçoit un rôle (`column_roles`). Résultat : **122 variables**.
+- [x] `machine_code` : identifiant **et** variable (one-hot, choix Gold n° 27). Ce n'est pas une fuite, mais le
+      risque d'« apprendre la machine » est à surveiller en phase 6.
+- [x] Construire `y` (0 / 1) et utiliser le **split fourni**, jamais un split aléatoire
+- [x] Contrôles OK / KO (11, tous OK) :
+  - version du Gold ;
+  - toutes les colonnes classées, aucune colonne interdite parmi les variables ;
+  - mêmes colonnes dans les trois parties, label binaire ;
+  - ordre temporel avec une fenêtre de 7 jours sans chevauchement, aucune ligne en double ;
+  - chaque arrêt dans une seule partie.
+- [x] Notebook `IA_ML.ipynb`, partie 1
+
+> **Résultat phase 1 (07/12)** — GO.
+>
+> | Partie | Lignes | Positifs | Arrêts distincts |
+> |---|---|---|---|
+> | Train | 2 685 | 112 (4,2 %) | 16 |
+> | Valid | 765 | 21 (2,7 %) | 3 |
+> | Test | 1 590 | 24 (1,5 %) | 5 |
+>
+> 15 machines par partie. Les 42 tests existants passent toujours.
 
 ## Phase 2 — Déséquilibre (`imbalance_report`, `run_imbalance`)
 
