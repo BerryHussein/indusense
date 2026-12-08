@@ -54,7 +54,7 @@ référentiel machines/maintenance).
   `docs/METRIQUES_ML.md` (29 métriques). Régression logistique pondérée sans one-hot machine (M14), `C` = 0,001,
   seuil F2 0,5957 ; test : PR-AUC 0,055 (3,6 fois le plancher), ROC-AUC 0,79, 3 / 5 arrêts annoncés (2 tronqués par la
   maturité), anticipation médiane 5,4 j, 6,7 fausses alertes / semaine. Modèle `models/logreg_v1/` (joblib + fiche
-  JSON) suivi par DVC, fiche `docs/MODEL_VERSIONS.md`, tag `model-v1` (local). M13 : notebook seul (pas de
+  JSON) suivi par DVC, fiche `docs/MODEL_VERSIONS.md`, tag `model-v1` (poussé avec la branche, 08/12). M13 : notebook seul (pas de
   `METHODO_ML.md` / `CHOIX_ML.md` / `tests/test_ml.py`).
   Pas de PR (après validation du formateur).
 
@@ -113,7 +113,7 @@ référentiel machines/maintenance).
 
 ## Prochaines étapes
 
-- Pousser `feature/machine-learning` et le tag `model-v1` (avec accord).
+- PR `feature/machine-learning` après validation du formateur.
 - B7 (optimisation) : arbres / XGBoost (`scale_pos_weight`), calibration, grille de `C` élargie, validation croisée
   temporelle, variables relatives à la machine ou à la saison (gold-v2). B8 : documentation.
 
