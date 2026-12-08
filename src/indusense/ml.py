@@ -743,3 +743,201 @@ def run_test(project_root: Path = PROJECT_ROOT, prepared: dict | None = None, fr
             "confusion": confusion_table(c), "per_stop": per_stop, "events": ev,
             "valid_events": f["events"], "coefficients": coefficient_reading(model), "drift": score_drift(model, data, thr),
             "checks": chk, "decision": "GO" if (chk["résultat"] == "OK").all() else "NO-GO"}
+
+
+# ---------------------------------------------------------------- phase 7 : sauvegarde du modèle (DVC)
+
+MODEL_VERSION = "model-v1"
+MODEL_DIR = Path("models") / "logreg_v1"          # dossier suivi par DVC (M12) : model.joblib + card.json
+MODEL_FILE = MODEL_DIR / "model.joblib"
+CARD_FILE = MODEL_DIR / "card.json"
+MODEL_VERSIONS_DOC = Path("docs") / "MODEL_VERSIONS.md"
+
+
+def _git_head(project_root: Path = PROJECT_ROOT) -> str:
+    import subprocess
+    return subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=project_root, capture_output=True,
+                          text=True, check=True).stdout.strip()
+
+
+def model_card(prepared: dict, tuned: dict, frozen: dict, tested: dict, project_root: Path = PROJECT_ROOT) -> dict:
+    """Fiche du modèle (JSON) : d'où il vient (code, Gold), comment il a été réglé, ce qu'il vaut, comment s'en servir."""
+    import platform
+
+    import sklearn
+
+    model = frozen["model"]
+    lr = model.named_steps["model"]
+    m = tested["metrics"].set_index(["modèle", "partie"])
+    perf = {s: {k: float(m.loc[("régression logistique", s), k]) for k in
+                ["PR-AUC", "IC 90 % bas", "IC 90 % haut", "plancher", "ROC-AUC", "précision", "rappel", "F2", "MCC"]}
+            for s in ("valid", "test")}
+    for s, ev in (("valid", frozen["events"]), ("test", tested["events"])):
+        perf[s].update({k: (float(v) if v is not None else None) for k, v in ev.items()})
+    return {
+        "version": MODEL_VERSION,
+        "task": f"classification binaire : arrêt non planifié dans les {gold.HORIZON_DAYS} jours, une prédiction par "
+                "machine et par jour (t = 00:00 UTC du lendemain)",
+        "code_commit": _git_head(project_root),
+        "gold": {"tag": "gold-v1", "file": GOLD_FILE.as_posix(), "md5": prepared["version"]["md5_file"]},
+        "training": {"fitted_on": "train", "rows": int(len(prepared["data"]["train"]["y"])),
+                     "positives": int(prepared["data"]["train"]["y"].sum())},
+        "pipeline": {"preprocessing": "gold.make_preprocessor(one_hot=MODEL_ONE_HOT) : médiane → RobustScaler, "
+                                      "one-hot modèle / ligne, criticité ordinale, indicateurs inchangés",
+                     "one_hot": MODEL_ONE_HOT, "machine_one_hot": False,
+                     "model": "LogisticRegression", "C": float(lr.C), "penalty": "l2", "class_weight": lr.class_weight,
+                     "solver": lr.solver, "max_iter": lr.max_iter},
+        "input_columns": list(model.named_steps["prep"].feature_names_in_),
+        "features_after_preprocessing": int(lr.coef_.shape[1]),
+        "decision_threshold": float(frozen["threshold"]),
+        "threshold_rule": "F2 maximal sur la validation (M7), à égalité le seuil le plus haut",
+        "c_rule": "PR-AUC de validation maximale (M5), à égalité à 0,001 près le C le plus petit",
+        "metrics": perf,
+        "environment": {"python": platform.python_version(), "scikit-learn": sklearn.__version__,
+                        "pandas": pd.__version__},
+        "usage": "proba = model.predict_proba(X)[:, 1] ; alerte si proba >= decision_threshold. X = colonnes "
+                 "input_columns du Gold canonique (lignes usable). Score non calibré (class_weight balanced) : ce n'est "
+                 "pas une probabilité réelle de panne. joblib = pickle : ne charger que des fichiers de confiance.",
+        "limits": ["24 arrêts au total (16 / 3 / 5) : larges intervalles", "alertes souvent fondées sur des incidents "
+                   "déjà survenus", "probabilités non calibrées", "C en bord de grille", "2 arrêts du test tronqués "
+                   "par la limite de maturité"],
+        "decisions": "docs/FORMULAIRE_ML.md (M1–M15), docs/PLAN_ML.md",
+    }
+
+
+def save_model(model, card: dict, project_root: Path = PROJECT_ROOT) -> dict:
+    import json
+
+    import joblib
+
+    d = project_root / MODEL_DIR
+    d.mkdir(parents=True, exist_ok=True)
+    joblib.dump(model, project_root / MODEL_FILE)
+    (project_root / CARD_FILE).write_text(json.dumps(card, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return {"model": MODEL_FILE.as_posix(), "model_md5": md5_file(project_root / MODEL_FILE),
+            "model_size": (project_root / MODEL_FILE).stat().st_size, "card": CARD_FILE.as_posix()}
+
+
+def save_checks(model, data: dict, saved: dict, card: dict, project_root: Path = PROJECT_ROOT) -> pd.DataFrame:
+    import json
+    import tempfile
+
+    import joblib
+    import numpy as np
+
+    loaded = joblib.load(project_root / MODEL_FILE)
+    same = all(np.array_equal(loaded.predict_proba(data[s]["X"]), model.predict_proba(data[s]["X"])) for s in SPLITS)
+    with tempfile.TemporaryDirectory() as tmp:
+        joblib.dump(model, Path(tmp) / "m.joblib")
+        stable = md5_file(Path(tmp) / "m.joblib") == saved["model_md5"]
+    back = json.loads((project_root / CARD_FILE).read_text(encoding="utf-8"))
+    rows = [
+        ("Modèle rechargé = mêmes probabilités sur train, valid et test", same, ""),
+        ("Écriture reproductible (même md5 sur deux écritures)", stable, saved["model_md5"][:8]),
+        ("Fiche relue identique", back == card, CARD_FILE.as_posix()),
+        ("Fiche : seuil et C du modèle figé", back["decision_threshold"] == card["decision_threshold"]
+         and back["pipeline"]["C"] == float(model.named_steps["model"].C), f"C = {back['pipeline']['C']}, "
+         f"seuil = {back['decision_threshold']:.4f}"),
+        ("Fiche : Gold d'entraînement = gold-v1 (md5)", back["gold"]["md5"] == gold_version(project_root)["md5_dvc"],
+         back["gold"]["md5"][:8]),
+        ("Aucune colonne interdite en entrée du modèle", not (set(back["input_columns"]) & (
+            set(gold.TARGET_COLUMNS) | set(gold.LEAKAGE_COLUMNS) | set(TECHNICAL_COLUMNS) | {"day", "predicted_at"})),
+         f"{len(back['input_columns'])} colonnes"),
+    ]
+    return pd.DataFrame([{"contrôle": a, "résultat": "OK" if ok else "KO", "détail": d} for a, ok, d in rows])
+
+
+def run_save(project_root: Path = PROJECT_ROOT) -> dict:
+    """Phase 7 : enchaîne les phases 1 à 6 (déterministes), écrit `models/logreg_v1/` (modèle + fiche), contrôle le
+    rechargement. Le versionnement DVC (`dvc add` / `dvc push`) et Git se font ensuite en ligne de commande."""
+    p = run_prepare(project_root)
+    t = run_tune(project_root, prepared=p)
+    f = run_threshold(project_root, prepared=p, tuned=t)
+    r = run_test(project_root, prepared=p, frozen=f)
+    card = model_card(p, t, f, r, project_root)
+    saved = save_model(f["model"], card, project_root)
+    chk = save_checks(f["model"], p["data"], saved, card, project_root)
+    return {"saved": saved, "card": card, "checks": chk, "decision": "GO" if (chk["résultat"] == "OK").all() else "NO-GO"}
+
+
+def model_version_doc(card: dict, decision: str, project_root: Path = PROJECT_ROOT) -> Path:
+    """Fiche lisible dans `docs/MODEL_VERSIONS.md` (version la plus récente en tête), depuis la fiche JSON et le
+    pointeur DVC."""
+    import yaml
+
+    dvc = yaml.safe_load((project_root / MODEL_DIR.with_suffix(".dvc")).read_text(encoding="utf-8"))["outs"][0]
+    mv, mt = card["metrics"]["valid"], card["metrics"]["test"]
+    f = lambda x, n=3: f"{x:.{n}f}".replace(".", ",")  # noqa: E731
+    lines = [
+        f"## {card['version'].upper()} — {pd.Timestamp.now():%d/%m/%Y}", "",
+        f"**Décision** : {decision}", "",
+        "| Élément | Valeur |", "|---|---|",
+        f"| Tag Git | `{card['version']}` |",
+        f"| Code (commit qui a produit le modèle) | `{card['code_commit']}` |",
+        f"| `{MODEL_DIR.as_posix()}/` (DVC md5) | `{dvc['md5']}` |",
+        f"| Gold d'entraînement | `{card['gold']['tag']}` (md5 `{card['gold']['md5']}`) |",
+        f"| Tâche | {card['task']} |",
+        f"| Modèle | régression logistique L2, `C` = {card['pipeline']['C']}, `class_weight` = "
+        f"`{card['pipeline']['class_weight']}`, sans one-hot machine |",
+        f"| Entrées | {len(card['input_columns'])} colonnes du Gold canonique → "
+        f"{card['features_after_preprocessing']} après prétraitement (appris sur {card['training']['rows']} lignes de "
+        f"train, {card['training']['positives']} positives) |",
+        f"| Seuil de décision | {f(card['decision_threshold'], 4)} ({card['threshold_rule']}) |",
+        f"| Environnement | Python {card['environment']['python']}, scikit-learn {card['environment']['scikit-learn']} |",
+        "",
+        "| Mesure | Validation | Test |", "|---|---|---|",
+        f"| PR-AUC (IC 90 %) | {f(mv['PR-AUC'])} ({f(mv['IC 90 % bas'])} – {f(mv['IC 90 % haut'])}) | "
+        f"{f(mt['PR-AUC'])} ({f(mt['IC 90 % bas'])} – {f(mt['IC 90 % haut'])}) |",
+        f"| Plancher (taux de positifs) | {f(mv['plancher'])} | {f(mt['plancher'])} |",
+        f"| ROC-AUC | {f(mv['ROC-AUC'], 2)} | {f(mt['ROC-AUC'], 2)} |",
+        f"| Précision / rappel (lignes) | {f(mv['précision'])} / {f(mv['rappel'])} | {f(mt['précision'])} / "
+        f"{f(mt['rappel'])} |",
+        f"| Arrêts annoncés | {int(mv['arrêts détectés'])} / {int(mv['arrêts'])} | {int(mt['arrêts détectés'])} / "
+        f"{int(mt['arrêts'])} |",
+        f"| Anticipation médiane | {f(mv['anticipation médiane (j)'], 1)} j | {f(mt['anticipation médiane (j)'], 1)} j |",
+        f"| Fausses alertes par semaine (parc) | {f(mv['fausses alertes par semaine (parc)'], 1)} | "
+        f"{f(mt['fausses alertes par semaine (parc)'], 1)} |", "",
+        "**Limites connues** : " + " ; ".join(card["limits"]) + ".", "",
+        f"**Utilisation** : {card['usage']}", "",
+        f"**Retrouver cette version** : `git switch --detach {card['version']}` puis `uv run dvc checkout` (ou "
+        "`uv run dvc pull` si le cache est vide) ; `joblib.load(\"models/logreg_v1/model.joblib\")`.", "",
+    ]
+    path = project_root / MODEL_VERSIONS_DOC
+    head = ("# Versions du modèle\n\n_Une section par version, la plus récente en premier. Chaque version = un commit Git "
+            "avec le pointeur `models/*.dvc` + un tag `model-vN` ; les octets (modèle + fiche JSON) sont dans le cache "
+            "DVC et la réserve `../dvc_gold_store`. Fiches générées par `ml.model_version_doc`._\n\n")
+    old = path.read_text(encoding="utf-8")[len(head):] if path.exists() else ""
+    path.write_text(head + "\n".join(lines) + ("\n" + old if old else ""), encoding="utf-8")
+    return path
+
+
+def load_model(project_root: Path = PROJECT_ROOT) -> tuple[object, dict]:
+    """Recharge le modèle versionné et sa fiche (fichiers de confiance seulement : joblib = pickle)."""
+    import json
+
+    import joblib
+    return joblib.load(project_root / MODEL_FILE), json.loads((project_root / CARD_FILE).read_text(encoding="utf-8"))
+
+
+def run_check_saved(project_root: Path = PROJECT_ROOT, prepared: dict | None = None,
+                    frozen: dict | None = None) -> dict:
+    """Vérifie, **sans rien réécrire**, que le modèle versionné (`dvc checkout` / `dvc pull`) est bien celui des
+    phases 4 à 6 : mêmes probabilités, même seuil, même Gold."""
+    import numpy as np
+    import yaml
+
+    p = prepared or run_prepare(project_root)
+    f = frozen or run_threshold(project_root, prepared=p)
+    loaded, card = load_model(project_root)
+    data = p["data"]
+    dvc = yaml.safe_load((project_root / MODEL_DIR.with_suffix(".dvc")).read_text(encoding="utf-8"))["outs"][0]
+    rows = [
+        ("Modèle versionné = modèle des phases 4-6 (mêmes probabilités sur les 3 parties)",
+         all(np.allclose(loaded.predict_proba(data[s]["X"]), f["model"].predict_proba(data[s]["X"])) for s in SPLITS), ""),
+        ("Seuil de la fiche = seuil figé en phase 5", card["decision_threshold"] == f["threshold"],
+         f"{card['decision_threshold']:.4f}"),
+        ("Gold de la fiche = Gold lu (md5)", card["gold"]["md5"] == p["version"]["md5_file"], card["gold"]["md5"][:8]),
+        ("Pointeur DVC présent", bool(dvc["md5"]), dvc["md5"]),
+    ]
+    chk = pd.DataFrame([{"contrôle": a, "résultat": "OK" if ok else "KO", "détail": d} for a, ok, d in rows])
+    return {"card": card, "checks": chk, "decision": "GO" if (chk["résultat"] == "OK").all() else "NO-GO"}

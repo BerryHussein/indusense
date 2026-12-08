@@ -1,6 +1,6 @@
 # Contexte du projet indusense
 
-_Dernière mise à jour : 2026-11-27_
+_Dernière mise à jour : 2026-12-08_
 
 ## Objectif
 
@@ -49,6 +49,13 @@ référentiel machines/maintenance).
 - Git : `feature/bronze`, `feature/silver`, `feature/gold` poussées ; tag `gold-v1` poussé (`813e43d`).
   Branche courante : **`feature/machine-learning`** (créée depuis `feature/gold`, poussée) — rapport de référence
   `docs/ALGORITHMES_ML.md` (24 algorithmes : fonctionnement, type de problème, famille).
+- **ML B5 terminé** (08/12, branche `feature/machine-learning`) : plan `docs/PLAN_ML.md`, formulaire
+  `docs/FORMULAIRE_ML.md` (M1–M15), module `src/indusense/ml.py`, notebook `IA_ML.ipynb` (parties 1 à 7), rapport
+  `docs/METRIQUES_ML.md` (29 métriques). Régression logistique pondérée sans one-hot machine (M14), `C` = 0,001,
+  seuil F2 0,5957 ; test : PR-AUC 0,055 (3,6 fois le plancher), ROC-AUC 0,79, 3 / 5 arrêts annoncés (2 tronqués par la
+  maturité), anticipation médiane 5,4 j, 6,7 fausses alertes / semaine. Modèle `models/logreg_v1/` (joblib + fiche
+  JSON) suivi par DVC, fiche `docs/MODEL_VERSIONS.md`, tag `model-v1` (local). M13 : notebook seul (pas de
+  `METHODO_ML.md` / `CHOIX_ML.md` / `tests/test_ml.py`).
   Pas de PR (après validation du formateur).
 
 ## Règles et décisions en vigueur
@@ -106,8 +113,9 @@ référentiel machines/maintenance).
 
 ## Prochaines étapes
 
-- Machine learning (branche `feature/machine-learning`) : premier modèle sur gold-v1 si souhaité (pistes dans
-  `docs/ALGORITHMES_ML.md` § 5 : logistique de référence, puis forêt aléatoire / gradient boosting, évaluation par arrêt).
+- Pousser `feature/machine-learning` et le tag `model-v1` (avec accord).
+- B7 (optimisation) : arbres / XGBoost (`scale_pos_weight`), calibration, grille de `C` élargie, validation croisée
+  temporelle, variables relatives à la machine ou à la saison (gold-v2). B8 : documentation.
 
 - Relire `docs/CHOIX_GOLD.md` (colonne Avis) ; PR `feature/gold` → `main` après validation du formateur.
 - (si souhaité) indicateurs métier D5 (incidents par mois, télémétrie journalière, taux d'utilisation) → gold-v2.
@@ -123,3 +131,4 @@ référentiel machines/maintenance).
 - [2026-11-27](2026-11-27.md) — choix Bronze, retrait des données personnelles, Silver complet (plan, réception, dictionnaire, 6 gestes, graphiques, méthodologie, skill ingestion-silver).
 - [2026-11-30](2026-11-30.md) — formulaires de questions, réponses du formateur appliquées au Silver (Q03, Q05, Q07, C5, G-Q3), plan Gold (DVC), Gold phases 0 à 4.
 - [2026-12-07](2026-12-07.md) — Gold phases 5 (split temporel, purge 7 jours), 6 (encodage / mise à l'échelle ajustés sur le train) 7 (export parquet, contrat Gold), 8 (DVC, gold-v1) et 9 (documentation : méthodologie, choix, skill gold-dvc) ; rapport des algorithmes de ML (branche `feature/machine-learning`).
+- [2026-12-08](2026-12-08.md) — rapport des métriques d'évaluation ; ML B5 phases 1 à 7 (préparation, déséquilibre, logistique, réglage sans machine, seuil F2, test, modèle `model-v1` versionné par DVC).

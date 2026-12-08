@@ -1,0 +1,6 @@
+outs:
+- md5: 14d00df5d13cde42fb2cfefeca8740ff.dir
+  size: 34122
+  nfiles: 2
+  hash: md5
+  path: logreg_v1

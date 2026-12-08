@@ -290,12 +290,24 @@ possibles (à confirmer, voir plus bas).
 >
 >   Pistes B7 : arbres et XGBoost, calibration, grille élargie, validation croisée temporelle, gold-v2.
 
-## Phase 7 — Sauvegarde, documentation, Git (`run_save`)
+## Phase 7 — Sauvegarde, documentation, Git (`run_save`, `model_version_doc`, `run_check_saved`) — ✅ 08/12
 
-- [ ] `models/logreg_v1.joblib` + fiche JSON (M12), `dvc add` / `dvc push`, tag `model-v1` (avec accord)
-- [ ] `docs/METHODO_ML.md`, `docs/CHOIX_ML.md`, tests (`tests/test_ml.py` : aucune fuite parmi les variables, fit sur le
-      train seulement, seuil reproductible, rechargement du modèle identique)
-- [ ] README, journal, `CONTEXTE.md`, commit sur `feature/machine-learning` (push avec accord)
+- [x] `models/logreg_v1/` = `model.joblib` + `card.json` (M12) :
+  - la fiche indique la provenance (commit, md5 du Gold), le pipeline, `C`, le seuil, les colonnes d'entrée, les
+    métriques de validation et de test, l'environnement, l'usage et les limites ;
+  - 6 contrôles OK : rechargement identique, écriture reproductible (md5 `c9ccef57`), fiche relue, seuil et `C`, Gold
+    gold-v1, aucune colonne interdite.
+- [x] `dvc add models/logreg_v1` (md5 `14d00df5….dir`, 2 fichiers), `dvc push` vers la réserve locale, puis
+      `dvc status` et `dvc status -c` OK. Restauration testée : dossier supprimé, puis `dvc checkout`, même md5.
+      `git check-ignore` confirme que les octets ne vont pas dans Git.
+- [x] Fiche `docs/MODEL_VERSIONS.md` (MODEL-V1), générée depuis `card.json` et le pointeur DVC
+- [x] Notebook `IA_ML.ipynb`, partie 7 : il recharge et vérifie le modèle versionné **sans le réécrire**
+      (`run_check_saved`, 4 contrôles OK)
+- [x] README (« Étape 5 sexies »), journal, `CONTEXTE.md`
+- [x] Commit sur `feature/machine-learning`, tag `model-v1` (local) ; push avec accord
+- [—] `docs/METHODO_ML.md`, `docs/CHOIX_ML.md`, `tests/test_ml.py` : non retenus (M13 : notebook seul coché)
+
+> **Résultat phase 7 (08/12)** — GO. **B5 terminé** : premier modèle versionné **model-v1**.
 
 ## Règles du process
 

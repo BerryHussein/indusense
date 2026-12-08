@@ -34,12 +34,14 @@ indusense/
 │   ├── dictionary.py              # Silver phase 2 : dictionnaire
 │   ├── silver.py                  # Silver phase 3 : les 6 gestes, chargement
 │   ├── visuals.py                 # Silver phase 4 : graphiques
-│   └── gold.py                    # Gold : cible, variables, manquants, split, encodage, export, versions
+│   ├── gold.py                    # Gold : cible, variables, manquants, split, encodage, export, versions
+│   └── ml.py                      # ML B5 : préparation, déséquilibre, logistique, réglage, seuil, test, sauvegarde
 ├── tests/                         # tests pytest (contrats, bronze, réception)
 ├── dictionary/silver.yaml         # dictionnaire Silver (règles de transformation)
 ├── dictionary/gold.yaml           # dictionnaire Gold (généré depuis gold.py)
 ├── contracts/gold/gold.yaml       # contrat du Gold (contrôlé à l'export)
 ├── data/gold/                     # Gold parquet — octets suivis par DVC, seuls les *.dvc sont dans Git
+├── models/                        # modèles (model.joblib + card.json) — suivis par DVC, seuls les *.dvc dans Git
 ├── .dvc/                          # configuration DVC (réserve locale dans .dvc/config.local, non versionné)
 ├── docs/                          # plans, méthodologies, registres de choix, questions au métier
 ├── IA_Ident_files.ipynb           # notebook d'identification des fichiers
@@ -47,6 +49,7 @@ indusense/
 ├── IA_Bronze.ipynb                # notebook d'ingestion Bronze
 ├── IA_Silver.ipynb                # notebook Silver (réception, dictionnaire, 6 gestes, graphiques)
 ├── IA_Gold.ipynb                  # notebook Gold (parties 1 à 7)
+├── IA_ML.ipynb                    # notebook ML B5 : premier modèle de prédiction des pannes (parties 1 à 7)
 ├── pyproject.toml / uv.lock       # dépendances (gérées avec uv)
 └── README.md
 ```
@@ -181,6 +184,25 @@ git switch --detach gold-v1 ; uv run dvc checkout  # revenir à une version
 
 Publier une nouvelle version : `uv run dvc add data/gold/gold.parquet data/gold/model`, `uv run dvc push`, fiche
 dans `docs/GOLD_VERSIONS.md`, commit des `.dvc`, tag `gold-vN`.
+
+## Étape 5 sexies — Machine learning B5 (prédire la panne)
+
+Plan et décisions : [docs/PLAN_ML.md](docs/PLAN_ML.md) — choix : [docs/FORMULAIRE_ML.md](docs/FORMULAIRE_ML.md) —
+versions du modèle : [docs/MODEL_VERSIONS.md](docs/MODEL_VERSIONS.md) — références :
+[docs/ALGORITHMES_ML.md](docs/ALGORITHMES_ML.md), [docs/METRIQUES_ML.md](docs/METRIQUES_ML.md).
+
+Premier modèle sur gold-v1 : **régression logistique** pondérée (`class_weight="balanced"`), sans identité de
+machine, `C` et seuil réglés sur la validation, test évalué une seule fois. Sur le test : PR-AUC 3,6 fois le hasard,
+3 arrêts sur 5 annoncés (anticipation médiane 5,4 jours), environ une fausse alerte par jour pour le parc.
+
+`uv run dvc pull` (Gold et modèle), puis `IA_ML.ipynb` → **Run All** (la base PostgreSQL n'est pas nécessaire).
+Le notebook recharge le modèle versionné sans le réécrire. Utiliser le modèle :
+
+```python
+from indusense import ml
+model, card = ml.load_model()                       # models/logreg_v1/ (joblib : fichiers de confiance seulement)
+alerte = model.predict_proba(X)[:, 1] >= card["decision_threshold"]
+```
 
 ## Étape 6 — Versionner avec Git
 
