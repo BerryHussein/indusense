@@ -1598,10 +1598,13 @@ def numeric_features() -> list[str]:
     return [f for f in feature_catalog()["feature"] if f not in excluded]
 
 
-def make_preprocessor():
+def make_preprocessor(one_hot: list[str] | None = None):
     """Imputation de sécurité (médiane du train — 0 valeur à combler dans cette version) puis RobustScaler
     (médiane / IQR) pour les variables numériques ; one-hot (inconnu ignoré) ; criticité ordinale ; indicateurs et
-    variables bornées inchangés. Tout est ajusté par `fit` sur le train uniquement."""
+    variables bornées inchangés. Tout est ajusté par `fit` sur le train uniquement.
+
+    `one_hot` : catégories à encoder (défaut `ONE_HOT`, utilisé pour l'export du Gold). Le ML peut en retirer
+    (`docs/PLAN_ML.md`, M14 : sans la machine)."""
     from sklearn.compose import ColumnTransformer
     from sklearn.impute import SimpleImputer
     from sklearn.pipeline import Pipeline
@@ -1609,7 +1612,8 @@ def make_preprocessor():
     num = Pipeline([("impute", SimpleImputer(strategy="median")), ("scale", RobustScaler())])
     pre = ColumnTransformer([
         ("num", num, numeric_features()),
-        ("onehot", OneHotEncoder(handle_unknown="ignore", sparse_output=False, dtype="int8"), ONE_HOT),
+        ("onehot", OneHotEncoder(handle_unknown="ignore", sparse_output=False, dtype="int8"),
+         ONE_HOT if one_hot is None else one_hot),
         ("criticality", OrdinalEncoder(categories=[CRITICALITY_ORDER], dtype="int8"), ["criticality"]),
         ("keep", "passthrough", [*BINARY_FEATURES, *BOUNDED_FEATURES]),
     ], verbose_feature_names_out=False)

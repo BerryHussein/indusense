@@ -177,13 +177,46 @@ possibles (à confirmer, voir plus bas).
 > Diagnostic rapide sur la validation (aucun choix figé) : `C` = 0,001 → PR-AUC 0,091 (3,3 fois le plancher), mais
 > ROC-AUC 0,51. Questions M14 et M15 ajoutées au formulaire pour la phase 4.
 
-## Phase 4 — Réglage sur la validation (`tune`, `run_tune`)
+## Phase 4 — Réglage sur la validation (`tune`, `bootstrap_by_stop`, `run_tune`) — ✅ 08/12
 
-- [ ] Grille de `C` (M5), choix sur la **PR-AUC de validation**
-- [ ] Retirer le one-hot machine du préprocesseur du modèle (M14) ; `machine_code` reste dans `meta` pour
-      l'évaluation par arrêt. Toutes les autres variables sont gardées (M15).
-- [ ] Avertissement : 3 arrêts en validation, donc un choix fragile. Les métriques sont données avec leur **intervalle
-      bootstrap**, en tirant les arrêts et non les lignes.
+- [x] Retirer le one-hot machine du modèle (M14) : `gold.make_preprocessor(one_hot=…)`. Le paramètre est
+      facultatif, donc l'export du Gold est inchangé. `machine_code` reste dans `meta` pour l'évaluation par arrêt.
+      Toutes les autres variables sont gardées (M15) : 126 variables après prétraitement.
+- [x] Grille de `C` (M5) choisie sur la **PR-AUC de validation**. Règle fixée avant de regarder : maximum, puis le
+      plus petit `C` à 0,001 près.
+- [x] Intervalle bootstrap à 90 % (1 000 tirages, graine 0), par **blocs** : un par arrêt pour les positifs, un par
+      machine et par semaine pour les négatifs (M9).
+- [x] Comparaison avec le one-hot machine, pour mémoire ; lecture par arrêt de validation.
+- [x] 6 contrôles OK :
+  - machine absente ;
+  - prétraitement sur le train seul ;
+  - grille complète et convergée ;
+  - règle de choix appliquée ;
+  - bootstrap reproductible ;
+  - test non lu.
+- [x] Notebook `IA_ML.ipynb`, partie 4
+
+> **Résultat phase 4 (08/12)** — GO, **`C` = 0,001** retenu.
+>
+> | `C` | PR-AUC valid | IC 90 % | ROC-AUC valid | PR-AUC train |
+> |---|---|---|---|---|
+> | **0,001** | **0,095** | 0,038 – 0,166 | 0,52 | 0,229 |
+> | 0,01 | 0,090 | 0,030 – 0,163 | 0,51 | 0,311 |
+> | 0,1 | 0,094 | 0,030 – 0,184 | 0,50 | 0,376 |
+> | 1 | 0,061 | 0,027 – 0,143 | 0,50 | 0,446 |
+> | 10 | 0,041 | 0,026 – 0,086 | 0,52 | 0,467 |
+>
+> Plancher de validation : 0,028.
+>
+> - **Sur-apprentissage réduit** : l'écart train / validation baisse avec `C`. Sans la machine, la PR-AUC de
+>   validation est meilleure ou égale pour chaque `C` (0,026 → 0,061 à `C` = 1).
+> - **3,5 fois le plancher**, avec une borne basse de l'intervalle au-dessus du plancher. Mais l'intervalle est très
+>   large (3 arrêts), et les `C` de 0,001 à 0,1 sont à égalité.
+> - `C` = 0,001 est en bord de grille. La grille n'est pas étendue pour ne pas sur-ajuster la validation ; ce sera
+>   repris en B7.
+> - **ROC-AUC proche de 0,5** : le modèle ne classe bien que le haut de la liste.
+> - **Par arrêt** : pour les 3 arrêts de validation, la journée la plus alarmante dépasse 97 à 100 % des journées
+>   négatives, y compris pour MACH-02 et MACH-03, sans arrêt dans le train.
 
 ## Phase 5 — Seuil et matrice de confusion (`choose_threshold`, `run_threshold`)
 

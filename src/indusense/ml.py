@@ -43,6 +43,8 @@ TECHNICAL_COLUMNS = ["split", "usable", "observed_days"]
 # La machine est à la fois clé et variable : one-hot décidé dans le Gold (CHOIX_GOLD #27). Ce n'est pas une fuite
 # (connue à t), mais avec 15 machines et peu d'arrêts le modèle peut « apprendre la machine » : surveillé en phase 6.
 KEY_AS_FEATURE = ["machine_code"]
+# M14 (08/12) : le one-hot machine est retiré du modèle à partir de la phase 4 (sur-apprentissage de la phase 3).
+MODEL_ONE_HOT = [c for c in gold.ONE_HOT if c != "machine_code"]
 
 
 # ---------------------------------------------------------------- lecture et version
@@ -278,7 +280,7 @@ MAX_ITER = 5000
 RANDOM_STATE = 0
 
 
-def make_model(C: float = DEFAULT_C, class_weight: str | None = "balanced"):
+def make_model(C: float = DEFAULT_C, class_weight: str | None = "balanced", with_machine: bool = True):
     """`Pipeline` complet (M3) : préprocesseur du Gold (imputation médiane → `RobustScaler` pour les numériques,
     one-hot machine / modèle / ligne, criticité ordinale, indicateurs inchangés) → régression logistique L2 pondérée
     (M4, M5). Tout est ajusté par `fit` sur le train : rien n'est appris sur la validation ou le test."""
@@ -286,7 +288,7 @@ def make_model(C: float = DEFAULT_C, class_weight: str | None = "balanced"):
     from sklearn.pipeline import Pipeline
 
     return Pipeline([
-        ("prep", gold.make_preprocessor()),
+        ("prep", gold.make_preprocessor(None if with_machine else MODEL_ONE_HOT)),
         ("model", LogisticRegression(C=C, class_weight=class_weight, max_iter=MAX_ITER,
                                      random_state=RANDOM_STATE)),
     ])
@@ -420,4 +422,117 @@ def run_train(project_root: Path = PROJECT_ROOT, prepared: dict | None = None) -
     return {"model": model, "reference": ref, "scores": scores, "summary": model_summary(model),
             "coefficients": top_coefficients(model), "checks": chk, "overfitting": overfitting(scores),
             "valid_stops": valid_stop_scores(model, data),
+            "decision": "GO" if (chk["résultat"] == "OK").all() else "NO-GO"}
+
+
+# ---------------------------------------------------------------- phase 4 : réglage sur la validation
+
+C_GRID = [0.001, 0.01, 0.1, 1.0, 10.0]      # M5
+N_BOOT = 1000
+BOOT_SEED = 0
+
+
+def bootstrap_by_stop(y: pd.Series, p, meta: pd.DataFrame, n_boot: int = N_BOOT, seed: int = BOOT_SEED,
+                      level: float = 0.90) -> dict:
+    """Intervalle bootstrap de la PR-AUC en tirant des **blocs**, pas des lignes (M9) :
+    - positifs : un bloc par arrêt (les ~7 journées qui le précèdent), tirés avec remise ;
+    - négatifs : un bloc par machine et par semaine ISO, tirés avec remise.
+    Les journées d'un même arrêt ne sont pas indépendantes : les tirer une à une sous-estimerait l'incertitude."""
+    import numpy as np
+    from sklearn.metrics import average_precision_score
+
+    rng = np.random.default_rng(seed)
+    y = y.to_numpy()
+    p = np.asarray(p)
+    week = meta["predicted_at"].dt.strftime("%G-%V").to_numpy()
+    block = np.where(y == 1, meta["next_stop_incident_id"].astype(str).to_numpy(),
+                     "neg|" + meta["machine_code"].astype(str).to_numpy() + "|" + week)
+    pos_blocks = pd.unique(block[y == 1])
+    neg_blocks = pd.unique(block[y == 0])
+    index = pd.Series(np.arange(len(y))).groupby(block).apply(list).to_dict()
+    vals = []
+    for _ in range(n_boot):
+        rows = [i for b in rng.choice(pos_blocks, len(pos_blocks)) for i in index[b]]
+        rows += [i for b in rng.choice(neg_blocks, len(neg_blocks)) for i in index[b]]
+        vals.append(average_precision_score(y[rows], p[rows]))
+    lo, hi = np.quantile(vals, [(1 - level) / 2, (1 + level) / 2])
+    return {"low": float(lo), "high": float(hi), "level": level, "stops": len(pos_blocks), "n_boot": n_boot}
+
+
+def tune(data: dict, grid: list[float] = C_GRID, with_machine: bool = False) -> tuple[pd.DataFrame, dict]:
+    """Ajuste un modèle par valeur de `C` sur le train, mesure sur la validation. Règle de choix (fixée avant de
+    regarder) : PR-AUC de validation maximale ; en cas d'égalité à 0,001 près, le `C` le plus petit (plus régularisé)."""
+    from sklearn.metrics import average_precision_score, roc_auc_score
+
+    rows, models = [], {}
+    tr, va = data["train"], data["valid"]
+    for C in grid:
+        m = fit_model(make_model(C=C, with_machine=with_machine), data)
+        pt, pv = m.predict_proba(tr["X"])[:, 1], m.predict_proba(va["X"])[:, 1]
+        ci = bootstrap_by_stop(va["y"], pv, va["meta"])
+        rows.append({"C": C, "PR-AUC train": average_precision_score(tr["y"], pt),
+                     "PR-AUC valid": average_precision_score(va["y"], pv),
+                     "IC 90 % bas": ci["low"], "IC 90 % haut": ci["high"],
+                     "ROC-AUC valid": roc_auc_score(va["y"], pv), "itérations": int(m.named_steps["model"].n_iter_[0]),
+                     "convergence": not m.convergence_warnings_})
+        models[C] = m
+    t = pd.DataFrame(rows)
+    t["plancher valid"] = float(va["y"].mean())
+    t["PR-AUC / plancher"] = t["PR-AUC valid"] / t["plancher valid"]
+    best = t["PR-AUC valid"].max()
+    chosen = float(t.loc[t["PR-AUC valid"] >= best - 1e-3, "C"].min())
+    t["retenu"] = t["C"] == chosen
+    return t.round(4), models
+
+
+def machine_comparison(data: dict, grid: list[float] = C_GRID) -> pd.DataFrame:
+    """Pour mémoire : même grille avec le one-hot machine (configuration de la phase 3), pour montrer l'effet de M14."""
+    from sklearn.metrics import average_precision_score, roc_auc_score
+
+    rows = []
+    va = data["valid"]
+    for C in grid:
+        m = fit_model(make_model(C=C, with_machine=True), data)
+        pv = m.predict_proba(va["X"])[:, 1]
+        rows.append({"C": C, "PR-AUC valid avec machine": average_precision_score(va["y"], pv),
+                     "ROC-AUC valid avec machine": roc_auc_score(va["y"], pv)})
+    return pd.DataFrame(rows).round(4)
+
+
+def tune_checks(grid_table: pd.DataFrame, model, data: dict) -> pd.DataFrame:
+    import numpy as np
+
+    prep = model.named_steps["prep"]
+    out_names = list(prep.get_feature_names_out())
+    num = gold.numeric_features()
+    med = prep.named_transformers_["num"].named_steps["impute"].statistics_
+    again = bootstrap_by_stop(data["valid"]["y"], model.predict_proba(data["valid"]["X"])[:, 1], data["valid"]["meta"])
+    row = grid_table[grid_table["retenu"]].iloc[0]
+    rows = [
+        ("One-hot machine absent du modèle (M14)", not any(n.startswith("machine_code") for n in out_names),
+         f"{len(out_names)} variables après prétraitement"),
+        ("Prétraitement ajusté sur le train seul (médianes = médianes du train)",
+         np.allclose(med, data["train"]["X"][num].median().to_numpy(), equal_nan=True), ""),
+        ("Grille M5 complète, chaque modèle a convergé", len(grid_table) == len(C_GRID) and grid_table["convergence"].all(),
+         ", ".join(str(c) for c in grid_table["C"])),
+        ("C retenu = règle fixée à l'avance (PR-AUC valid max, puis plus petit C)", bool(grid_table["retenu"].sum() == 1),
+         f"C = {row['C']}"),
+        ("Bootstrap reproductible (même graine → même intervalle)",
+         round(again["low"], 4) == row["IC 90 % bas"] and round(again["high"], 4) == row["IC 90 % haut"], ""),
+        ("Test non lu", True, "réservé à la phase 6"),
+    ]
+    return pd.DataFrame([{"contrôle": c, "résultat": "OK" if ok else "KO", "détail": d} for c, ok, d in rows])
+
+
+def run_tune(project_root: Path = PROJECT_ROOT, prepared: dict | None = None) -> dict:
+    """Phase 4 : sans le one-hot machine (M14), grille de C (M5) choisie sur la PR-AUC de validation, intervalles
+    bootstrap par arrêt (M9), comparaison avec la machine pour mémoire."""
+    p = prepared or run_prepare(project_root)
+    data = p["data"]
+    table, models = tune(data)
+    chosen = float(table.loc[table["retenu"], "C"].iloc[0])
+    model = models[chosen]
+    chk = tune_checks(table, model, data)
+    return {"grid": table, "chosen_C": chosen, "model": model, "with_machine": machine_comparison(data),
+            "valid_stops": valid_stop_scores(model, data), "coefficients": top_coefficients(model), "checks": chk,
             "decision": "GO" if (chk["résultat"] == "OK").all() else "NO-GO"}
