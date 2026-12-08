@@ -247,13 +247,48 @@ possibles (à confirmer, voir plus bas).
 > - Le seuil 0,5 détecterait aussi les 3 arrêts, avec 22,6 fausses alertes par semaine.
 > - **Prudence** : seuil réglé sur 3 arrêts, donc optimiste par construction. La phase 6 (test, 5 arrêts) tranche.
 
-## Phase 6 — Évaluation finale sur le test (`run_test`)
+## Phase 6 — Évaluation finale sur le test (`test_metrics`, `coefficient_reading`, `score_drift`, `run_test`) — ✅ 08/12
 
-- [ ] **Une seule fois**, avec le modèle et le seuil figés en phase 5
-- [ ] PR-AUC, ROC-AUC, rappel, précision, F2, matrice de confusion, résultats par arrêt, comparés aux références
-- [ ] Interprétation : coefficients standardisés les plus forts, sens physique (température, pression, cadence…)
-- [ ] Limites : 5 arrêts dans le test, taux de positifs différent du train, décalage saisonnier de la température
-      (déjà signalé dans le Gold)
+- [x] **Une seule fois**, avec le modèle et le seuil figés en phase 5 (`C` = 0,001, sans machine, seuil 0,5957,
+      ajusté sur le train seul)
+- [x] PR-AUC avec intervalle bootstrap par arrêt, ROC-AUC, rappel, précision, F2, MCC, matrice de confusion, lecture
+      par arrêt, comparaison à la référence « toujours 0 » et à la validation
+- [x] Interprétation : coefficients les plus forts, regroupés par famille de variables
+- [x] Limites : arrêts tronqués par la maturité, taux de positifs différent, décalage de température (`score_drift`)
+- [x] 4 contrôles OK :
+  - modèle figé ;
+  - pas de réajustement ;
+  - matrice complète ;
+  - arrêts cohérents.
+- [x] Notebook `IA_ML.ipynb`, partie 6, avec le bilan
+
+> **Résultat phase 6 (08/12)** — GO.
+>
+> | | Validation (3 arrêts) | Test (5 arrêts) |
+> |---|---|---|
+> | PR-AUC (IC 90 %) | 0,095 (0,038 – 0,166) | 0,055 (0,025 – 0,113) |
+> | Plancher | 0,028 | 0,015 |
+> | PR-AUC / plancher | 3,5 fois | 3,6 fois |
+> | ROC-AUC | 0,52 | 0,79 |
+> | VP / FP / FN | 5 / 37 / 16 | 7 / 102 / 17 |
+> | Précision / rappel (lignes) | 0,119 / 0,238 | 0,064 / 0,292 |
+> | Arrêts annoncés | 3 / 3 | **3 / 5** |
+> | Anticipation médiane | 1,5 j | **5,4 j** (6,0 ; 5,4 ; 1,0) |
+> | Fausses alertes par semaine (parc) | 5,1 | 6,7 |
+>
+> - Les 2 arrêts manqués du test (MACH-07, MACH-12, fin mai) n'ont que 2 et 1 journées observées : la limite de
+>   maturité coupe les autres. Sur les 3 arrêts observés en entier, les 3 sont annoncés.
+> - **Le risque augmente avec** les incidents récents sur 7 jours (nombre, défauts qualité, alarmes, vibrations).
+>   **Il baisse avec** une maintenance récente. Aucune machine ne domine.
+> - **Décalage** : la température baisse (49,2 → 46,1 °C) mais le score médian des négatifs reste stable. Les
+>   négatifs au-dessus du seuil passent de 5 % à 6,5 %.
+> - **Limites** :
+>   - 24 arrêts au total ;
+>   - alertes souvent fondées sur des incidents déjà survenus ;
+>   - probabilités non calibrées ;
+>   - `C` en bord de grille.
+>
+>   Pistes B7 : arbres et XGBoost, calibration, grille élargie, validation croisée temporelle, gold-v2.
 
 ## Phase 7 — Sauvegarde, documentation, Git (`run_save`)
 

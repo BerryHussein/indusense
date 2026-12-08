@@ -654,3 +654,92 @@ def run_threshold(project_root: Path = PROJECT_ROOT, prepared: dict | None = Non
             "confusion": confusion_table(c), "per_stop": per_stop, "events": ev,
             "alternatives": threshold_alternatives(curve, va["y"], pv, va["meta"], thr), "checks": chk,
             "decision": "GO" if (chk["résultat"] == "OK").all() else "NO-GO"}
+
+
+# ---------------------------------------------------------------- phase 6 : évaluation finale sur le test
+
+def test_metrics(model, ref, data: dict, threshold: float) -> pd.DataFrame:
+    """Test évalué **une seule fois** (M9) avec le modèle et le seuil figés en phase 5 ; comparé à la référence et à
+    la validation (même modèle, même seuil)."""
+    from sklearn.metrics import average_precision_score, roc_auc_score
+
+    rows = []
+    for name, m in [("toujours 0", ref), ("régression logistique", model)]:
+        for s in ("valid", "test"):
+            d = data[s]
+            p = m.predict_proba(d["X"])[:, 1]
+            ci = bootstrap_by_stop(d["y"], p, d["meta"])
+            c = confusion(d["y"], p, threshold if name != "toujours 0" else 0.5)
+            rows.append({"modèle": name, "partie": s, "PR-AUC": average_precision_score(d["y"], p),
+                         "IC 90 % bas": ci["low"], "IC 90 % haut": ci["high"], "plancher": float(d["y"].mean()),
+                         "PR-AUC / plancher": average_precision_score(d["y"], p) / d["y"].mean(),
+                         "ROC-AUC": roc_auc_score(d["y"], p), "précision": c["précision"], "rappel": c["rappel"],
+                         "F2": c["F2"], "MCC": c["MCC"], "alertes": c["alertes"]})
+    return pd.DataFrame(rows).round(4)
+
+
+def coefficient_reading(model, n: int = 12) -> pd.DataFrame:
+    """Coefficients les plus forts du modèle figé, avec leur famille de variables pour la lecture physique."""
+    c = top_coefficients(model, n)
+    fam = {"temperature": "température", "pressure": "pression", "voltage": "tension", "rotation": "rotation",
+           "pieces": "production", "production": "production", "incident": "incidents", "type_": "incidents",
+           "severity": "incidents", "maintenance": "maintenance", "reactive": "maintenance", "proactive": "maintenance",
+           "atypical": "qualité Silver", "physical": "qualité Silver", "missing": "qualité Silver",
+           "model_": "machine (modèle)", "production_line": "machine (ligne)", "criticality": "machine (criticité)",
+           "dow": "calendrier", "age": "machine (âge)", "capacity": "machine (capacité)", "never_": "historique"}
+    c["famille"] = [next((v for k, v in fam.items() if k in name), "autre") for name in c["variable"]]
+    c["effet"] = ["↑ risque" if x > 0 else "↓ risque" for x in c["coefficient"]]
+    return c
+
+
+def score_drift(model, data: dict, threshold: float) -> pd.DataFrame:
+    """Décalage dans le temps (M15) : niveau de température, score des journées négatives et taux de fausses
+    alertes par partie. Si le score des négatifs dérive, le seuil de la validation ne vaut plus sur le test."""
+    rows = []
+    for s in SPLITS:
+        d = data[s]
+        p = model.predict_proba(d["X"])[:, 1]
+        neg = d["y"] == 0
+        rows.append({"partie": s, "période": f"{d['meta']['predicted_at'].min():%Y-%m} → {d['meta']['predicted_at'].max():%Y-%m}",
+                     "température moyenne 7 j (médiane, °C)": round(float(d["X"]["temperature_c_mean_7d"].median()), 2),
+                     "score médian des négatifs": round(float(pd.Series(p[neg.to_numpy()]).median()), 3),
+                     "négatifs au-dessus du seuil": round(float((p[neg.to_numpy()] >= threshold).mean()), 3),
+                     "taux de positifs": round(float(d["y"].mean()), 4)})
+    return pd.DataFrame(rows)
+
+
+def test_checks(model, frozen: dict, data: dict, c: dict, per_stop: pd.DataFrame) -> pd.DataFrame:
+    import numpy as np
+
+    prep = model.named_steps["prep"]
+    med = prep.named_transformers_["num"].named_steps["impute"].statistics_
+    y = data["test"]["y"]
+    rows = [
+        ("Modèle figé de la phase 5 (C et seuil inchangés)",
+         model.named_steps["model"].C == frozen["C"] and c["seuil"] == frozen["threshold"],
+         f"C = {frozen['C']}, seuil = {frozen['threshold']:.4f}"),
+        ("Modèle ajusté sur le train seul, pas de réajustement sur le test",
+         np.allclose(med, data["train"]["X"][gold.numeric_features()].median().to_numpy(), equal_nan=True), ""),
+        ("Matrice de confusion complète (= lignes de test)", c["VP"] + c["FN"] + c["FP"] + c["VN"] == len(y),
+         f"{len(y)} lignes"),
+        ("Arrêts de la lecture par arrêt = arrêts du test",
+         len(per_stop) == data["test"]["meta"].loc[y == 1, "next_stop_incident_id"].nunique(), f"{len(per_stop)}"),
+    ]
+    return pd.DataFrame([{"contrôle": a, "résultat": "OK" if ok else "KO", "détail": d} for a, ok, d in rows])
+
+
+def run_test(project_root: Path = PROJECT_ROOT, prepared: dict | None = None, frozen: dict | None = None) -> dict:
+    """Phase 6 : évaluation finale sur le test (une seule fois), lecture par arrêt, coefficients, décalage."""
+    p = prepared or run_prepare(project_root)
+    f = frozen or run_threshold(project_root, prepared=p)
+    data, model, thr = p["data"], f["model"], f["threshold"]
+    ref = make_reference().fit(data["train"]["X"], data["train"]["y"])
+    te = data["test"]
+    pt = model.predict_proba(te["X"])[:, 1]
+    c = confusion(te["y"], pt, thr)
+    per_stop, ev = event_view(te["meta"], te["y"], pt, thr)
+    chk = test_checks(model, f, data, c, per_stop)
+    return {"C": f["C"], "threshold": thr, "metrics": test_metrics(model, ref, data, thr), "test_confusion_values": c,
+            "confusion": confusion_table(c), "per_stop": per_stop, "events": ev,
+            "valid_events": f["events"], "coefficients": coefficient_reading(model), "drift": score_drift(model, data, thr),
+            "checks": chk, "decision": "GO" if (chk["résultat"] == "OK").all() else "NO-GO"}
