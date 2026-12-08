@@ -218,12 +218,34 @@ possibles (à confirmer, voir plus bas).
 > - **Par arrêt** : pour les 3 arrêts de validation, la journée la plus alarmante dépasse 97 à 100 % des journées
 >   négatives, y compris pour MACH-02 et MACH-03, sans arrêt dans le train.
 
-## Phase 5 — Seuil et matrice de confusion (`choose_threshold`, `run_threshold`)
+## Phase 5 — Seuil et matrice de confusion (`threshold_curve`, `choose_threshold`, `event_view`, `run_threshold`) — ✅ 08/12
 
-- [ ] Courbe précision-rappel sur la validation ; seuil selon M7
-- [ ] Matrice de confusion sur la validation, lue en coût métier : un **faux négatif** est une panne non anticipée, un
-      **faux positif** une inspection inutile
-- [ ] Évaluation **par arrêt** (M8) : arrêts détectés, délai d'anticipation, fausses alertes par semaine
+- [x] Courbe précision-rappel sur la validation. Seuil selon M7 (F2 maximal, à égalité le plus haut) :
+      **0,5957**, figé pour la phase 6 avec `C` = 0,001.
+- [x] Matrice de confusion sur la validation, lue en coût métier : un faux négatif est une journée d'avant-panne
+      sans alerte, un faux positif une inspection inutile.
+- [x] Évaluation **par arrêt** (M8) : arrêts détectés, délai d'anticipation, fausses alertes et épisodes par semaine.
+- [x] Comparaison de seuils pour lecture : F2, F1, 0,5.
+- [x] 5 contrôles OK :
+  - règle appliquée sur la validation seule ;
+  - matrice complète, positifs cohérents ;
+  - arrêts cohérents ;
+  - test non lu.
+- [x] Notebook `IA_ML.ipynb`, partie 5
+
+> **Résultat phase 5 (08/12)** — GO. Modèle figé : `C` = 0,001, sans machine, seuil 0,5957.
+>
+> | | Prédit alerte | Prédit calme |
+> |---|---|---|
+> | Arrêt dans les 7 j | 5 (VP) | 16 (FN) |
+> | Pas d'arrêt | 37 (FP) | 707 (VN) |
+>
+> - Par ligne : précision 0,119 (4,3 fois le taux de positifs), rappel 0,238, F2 0,198, MCC 0,135.
+> - **Par arrêt : 3 / 3 détectés**, mais **tard** : anticipation de 0,5, 1,7 et 1,5 jour (médiane 1,5), pour un
+>   horizon de 7 jours.
+> - **5,1 fausses alertes par semaine** pour le parc de 15 machines, soit 3,3 épisodes par semaine.
+> - Le seuil 0,5 détecterait aussi les 3 arrêts, avec 22,6 fausses alertes par semaine.
+> - **Prudence** : seuil réglé sur 3 arrêts, donc optimiste par construction. La phase 6 (test, 5 arrêts) tranche.
 
 ## Phase 6 — Évaluation finale sur le test (`run_test`)
 

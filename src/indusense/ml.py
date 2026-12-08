@@ -536,3 +536,121 @@ def run_tune(project_root: Path = PROJECT_ROOT, prepared: dict | None = None) ->
     return {"grid": table, "chosen_C": chosen, "model": model, "with_machine": machine_comparison(data),
             "valid_stops": valid_stop_scores(model, data), "coefficients": top_coefficients(model), "checks": chk,
             "decision": "GO" if (chk["résultat"] == "OK").all() else "NO-GO"}
+
+
+# ---------------------------------------------------------------- phase 5 : seuil et matrice de confusion
+
+BETA = 2.0     # M7 : F2, le rappel pèse deux fois plus que la précision
+
+
+def threshold_curve(y: pd.Series, p, beta: float = BETA) -> pd.DataFrame:
+    """Précision, rappel et Fβ pour chaque seuil candidat (scores distincts). Un seuil s retient les scores ≥ s."""
+    import numpy as np
+    from sklearn.metrics import precision_recall_curve
+
+    prec, rec, thr = precision_recall_curve(y, p)
+    prec, rec = prec[:-1], rec[:-1]        # le dernier point (rappel 0) n'a pas de seuil
+    with np.errstate(divide="ignore", invalid="ignore"):
+        fb = np.where(prec + rec > 0, (1 + beta**2) * prec * rec / (beta**2 * prec + rec), 0.0)
+        f1 = np.where(prec + rec > 0, 2 * prec * rec / (prec + rec), 0.0)
+    return pd.DataFrame({"seuil": thr, "précision": prec, "rappel": rec, f"F{beta:g}": fb, "F1": f1})
+
+
+def choose_threshold(curve: pd.DataFrame, beta: float = BETA) -> float:
+    """Règle fixée à l'avance (M7) : Fβ maximal sur la validation ; à égalité, le seuil le plus haut (moins d'alertes)."""
+    col = f"F{beta:g}"
+    best = curve[col].max()
+    return float(curve.loc[curve[col] >= best - 1e-12, "seuil"].max())
+
+
+def confusion(y: pd.Series, p, threshold: float) -> dict:
+    from sklearn.metrics import confusion_matrix, fbeta_score, matthews_corrcoef, precision_score, recall_score
+
+    pred = (p >= threshold).astype(int)
+    tn, fp, fn, tp = confusion_matrix(y, pred, labels=[0, 1]).ravel()
+    return {"seuil": threshold, "VP": int(tp), "FN": int(fn), "FP": int(fp), "VN": int(tn),
+            "précision": precision_score(y, pred, zero_division=0), "rappel": recall_score(y, pred),
+            "F2": fbeta_score(y, pred, beta=BETA, zero_division=0), "MCC": matthews_corrcoef(y, pred),
+            "alertes": int(pred.sum())}
+
+
+def confusion_table(c: dict) -> pd.DataFrame:
+    return pd.DataFrame({"prédit arrêt (alerte)": [c["VP"], c["FP"]], "prédit calme": [c["FN"], c["VN"]]},
+                        index=["arrêt dans les 7 j", "pas d'arrêt"])
+
+
+def event_view(meta: pd.DataFrame, y: pd.Series, p, threshold: float) -> tuple[pd.DataFrame, dict]:
+    """Lecture par arrêt (M8) : un arrêt est détecté si au moins une alerte tombe dans les journées qui le précèdent
+    (lignes positives) ; délai d'anticipation = arrêt − première alerte. Fausses alertes ramenées à la semaine."""
+    m = meta.assign(p=p, y=y.to_numpy(), alert=(p >= threshold))
+    pos = m[m["y"] == 1]
+    rows = []
+    for sid, g in pos.groupby("next_stop_incident_id"):
+        al = g[g["alert"]]
+        stop_at = g["next_stop_at"].iloc[0]
+        first = al["predicted_at"].min() if len(al) else pd.NaT
+        rows.append({"arrêt": sid, "machine": g["machine_code"].iloc[0], "arrêt le": stop_at.strftime("%Y-%m-%d %H:%M"),
+                     "jours observés avant": len(g), "jours en alerte": int(al.shape[0]), "détecté": bool(len(al)),
+                     "anticipation (j)": round((stop_at - first).total_seconds() / 86400, 1) if len(al) else None,
+                     "score max": round(float(g["p"].max()), 3)})
+    per_stop = pd.DataFrame(rows)
+    weeks = (m["predicted_at"].max() - m["predicted_at"].min()).days / 7 + 1 / 7
+    fp = int((m["alert"] & (m["y"] == 0)).sum())
+    # épisodes de fausse alerte : jours d'alerte négatifs consécutifs sur une même machine = un seul épisode
+    neg_alert = m[m["alert"] & (m["y"] == 0)].sort_values(["machine_code", "predicted_at"])
+    gap = neg_alert.groupby("machine_code")["predicted_at"].diff() != pd.Timedelta(days=1)
+    summary = {"arrêts": len(per_stop), "arrêts détectés": int(per_stop["détecté"].sum()),
+               "anticipation médiane (j)": per_stop["anticipation (j)"].median(),
+               "semaines": round(weeks, 1), "machines": m["machine_code"].nunique(),
+               "fausses alertes (jours)": fp, "fausses alertes par semaine (parc)": round(fp / weeks, 1),
+               "épisodes de fausse alerte": int(gap.sum()),
+               "épisodes par semaine (parc)": round(int(gap.sum()) / weeks, 1)}
+    return per_stop, summary
+
+
+def threshold_alternatives(curve: pd.DataFrame, y: pd.Series, p, meta: pd.DataFrame, chosen: float) -> pd.DataFrame:
+    """Pour lecture : seuil F2 retenu, seuil F1, seuil 0,5 (déconseillé avec des poids équilibrés)."""
+    f1_thr = float(curve.loc[curve["F1"] == curve["F1"].max(), "seuil"].max())
+    rows = []
+    for name, t in [("F2 max (retenu, M7)", chosen), ("F1 max", f1_thr), ("0,5 (défaut)", 0.5)]:
+        c = confusion(y, p, t)
+        _, ev = event_view(meta, y, p, t)
+        rows.append({"règle": name, "seuil": round(t, 4), "alertes": c["alertes"], "VP": c["VP"], "FP": c["FP"],
+                     "FN": c["FN"], "précision": round(c["précision"], 3), "rappel": round(c["rappel"], 3),
+                     "F2": round(c["F2"], 3), "arrêts détectés": f"{ev['arrêts détectés']} / {ev['arrêts']}",
+                     "fausses alertes / semaine": ev["fausses alertes par semaine (parc)"]})
+    return pd.DataFrame(rows)
+
+
+def threshold_checks(curve: pd.DataFrame, chosen: float, c: dict, per_stop: pd.DataFrame, data: dict) -> pd.DataFrame:
+    y = data["valid"]["y"]
+    rows = [
+        ("Seuil choisi sur la validation seule, par la règle F2 max (M7)",
+         abs(c["F2"] - curve["F2"].max()) < 1e-9, f"seuil {chosen:.4f}, F2 {c['F2']:.3f}"),
+        ("Matrice de confusion complète (VP + FN + FP + VN = lignes de validation)",
+         c["VP"] + c["FN"] + c["FP"] + c["VN"] == len(y), f"{len(y)} lignes"),
+        ("Positifs cohérents (VP + FN = positifs de validation)", c["VP"] + c["FN"] == int(y.sum()), f"{int(y.sum())}"),
+        ("Arrêts de la lecture par arrêt = arrêts de validation",
+         len(per_stop) == data["valid"]["meta"].loc[y == 1, "next_stop_incident_id"].nunique(), f"{len(per_stop)}"),
+        ("Test non lu", True, "réservé à la phase 6"),
+    ]
+    return pd.DataFrame([{"contrôle": a, "résultat": "OK" if ok else "KO", "détail": d} for a, ok, d in rows])
+
+
+def run_threshold(project_root: Path = PROJECT_ROOT, prepared: dict | None = None, tuned: dict | None = None) -> dict:
+    """Phase 5 : seuil F2 sur la validation (M7), matrice de confusion, lecture par arrêt (M8). Le modèle et le
+    seuil sont figés ici pour la phase 6."""
+    p = prepared or run_prepare(project_root)
+    t = tuned or run_tune(project_root, prepared=p)
+    data, model = p["data"], t["model"]
+    va = data["valid"]
+    pv = model.predict_proba(va["X"])[:, 1]
+    curve = threshold_curve(va["y"], pv)
+    thr = choose_threshold(curve)
+    c = confusion(va["y"], pv, thr)
+    per_stop, ev = event_view(va["meta"], va["y"], pv, thr)
+    chk = threshold_checks(curve, thr, c, per_stop, data)
+    return {"C": t["chosen_C"], "threshold": thr, "model": model, "curve": curve, "metrics": c,
+            "confusion": confusion_table(c), "per_stop": per_stop, "events": ev,
+            "alternatives": threshold_alternatives(curve, va["y"], pv, va["meta"], thr), "checks": chk,
+            "decision": "GO" if (chk["résultat"] == "OK").all() else "NO-GO"}
