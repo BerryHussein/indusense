@@ -1,6 +1,7 @@
 # Rapport de référence — Principales métriques d'évaluation en machine learning
 
-_Projet `indusense` — 08/12/2026 — document de formation. Rapport associé : [ALGORITHMES_ML.md](ALGORITHMES_ML.md)._
+_Projet `indusense` — 08/12/2026 — document de formation. Rapport associé : [ALGORITHMES_ML.md](ALGORITHMES_ML.md).
+La section 7 relie chaque métrique à son usage sur notre jeu de données (gold-v1, modèle `model-v1`)._
 
 ## Objet
 
@@ -683,28 +684,103 @@ Une métrique seule ne dit rien. Comparer au **modèle naïf** :
 
 ## 7. Application au projet InduSense
 
-| Étape | Problème | Métriques utilisées ou prévues |
+Cette section relie chaque métrique du rapport à son usage réel sur notre jeu de données, **gold-v1** : une ligne par
+machine et par jour, label « arrêt non planifié dans les 7 jours ». C'est une classification binaire déséquilibrée,
+dans le temps.
+
+- Modèle : régression logistique `model-v1`.
+- Détail des phases : [PLAN_ML.md](PLAN_ML.md) ; décisions : [FORMULAIRE_ML.md](FORMULAIRE_ML.md) ; notebook
+  `IA_ML.ipynb`.
+- Valeurs au seuil figé de 0,5957, sauf mention contraire.
+
+### 7.1 Le contexte qui guide le choix des métriques
+
+| Caractéristique de gold-v1 | Valeur | Conséquence sur les métriques |
 |---|---|---|
-| Silver — valeurs atypiques (LOF, MAD, IQR) | Détection d'anomalies, sans vérité terrain | revue par graphiques ; précision@k si des anomalies confirmées deviennent disponibles |
-| ML B5 — arrêt non planifié dans les 7 jours (`gold-v1`) | Classification binaire déséquilibrée, dans le temps | voir ci-dessous (`docs/PLAN_ML.md`, `docs/FORMULAIRE_ML.md`) |
+| Type de problème | classification binaire supervisée | familles 2.x (classification) ; régression et clustering non concernés |
+| Positifs rares | 4,2 % (train), 2,7 % (valid), 1,5 % (test) | accuracy trompeuse ; **PR-AUC** plutôt que ROC-AUC |
+| Prévalence qui baisse dans le temps | 4,2 % → 1,5 % | PR-AUC et précision **comparées à leur plancher**, jamais brutes entre périodes |
+| Une panne = 7 lignes positives | 157 lignes positives, mais 24 arrêts seulement | métriques **par arrêt** en plus des métriques par ligne |
+| Très peu d'événements | 16 / 3 / 5 arrêts | **intervalles bootstrap par arrêt** ; prudence sur toute différence |
+| Coûts asymétriques | panne manquée > inspection inutile | seuil réglé au **F2** (rappel favorisé) |
+| Pondération `class_weight="balanced"` | scores décalés vers le haut | log loss et Brier non lus comme des risques ; seuil 0,5 sans sens |
 
-Choix pour le premier modèle (régression logistique) :
+### 7.2 Correspondance métrique par métrique
 
-1. **Accuracy écartée** — démontré en phase 2 : le modèle « toujours 0 » obtient 95,8 à 98,5 % d'accuracy pour
-   **0 panne détectée**.
-2. **Métrique principale : PR-AUC** (M6) — positifs rares : 4,2 % dans le train, 2,7 % en validation, 1,5 % dans le
-   test. Elle est lue **par rapport à son plancher**, égal au taux de positifs de chaque partie : les PR-AUC de
-   validation et de test ne sont pas directement comparables.
-3. **Compléments** : ROC-AUC (indépendante de la prévalence, utile pour comparer validation et test), rappel,
-   précision, MCC.
-4. **Seuil** : maximum du **F2** sur la validation (M7). Une panne manquée coûte plus qu'une inspection inutile.
-   Lecture de la **matrice de confusion** en nombres absolus.
-5. **Par arrêt** (M8) :
-   - arrêts annoncés au moins une fois dans les 7 jours qui précèdent ;
-   - délai d'anticipation ;
-   - fausses alertes par semaine pour le parc.
+Statut :
 
-   Une panne rend positives 7 journées : la métrique par ligne compte 7 fois le même événement.
-6. **Incertitude** (M9) : intervalles bootstrap **par arrêt**. Il n'y a que 3 arrêts en validation et 5 dans le test.
-7. **Probabilités** : avec `class_weight="balanced"`, elles surestiment le risque. On ne les présente pas comme des
-   risques réels sans recalibration, qui pourra être traitée en B7 (optimisation).
+- **Principale** : elle sert à décider (choix du modèle, de `C`, du seuil) ;
+- **Complémentaire** : elle couvre un angle mort de la principale ;
+- **Démonstration** : utilisée pour montrer un piège ;
+- **Non utilisée** : avec la raison.
+
+#### Régression (§ 1)
+
+| # | Métrique | Statut sur le projet | Pourquoi / où elle servirait |
+|---|---|---|---|
+| 1–6 | MAE, RMSE, R², MAPE, RMSLE, perte quantile | Non utilisées | Notre cible est une classe (0 / 1), pas un nombre. Elles serviraient si l'on prédisait **le délai avant le prochain arrêt** (colonne `hours_to_next_stop`, aujourd'hui interdite comme variable) ou **une mesure future** (température dans 24 h). Pour un délai, la MAE en jours serait la plus lisible ; la perte quantile donnerait une marge de sécurité. |
+
+#### Classification (§ 2) — le cœur du projet
+
+| # | Métrique | Statut | Où | Valeurs sur gold-v1 | Lecture |
+|---|---|---|---|---|---|
+| 7 | **Accuracy** | Démonstration (écartée) | Phase 2 | « toujours 0 » : **95,8 %** (train), **97,2 %** (valid), **98,5 %** (test) pour **0 panne détectée** | Le piège en chiffres : plus la panne est rare, plus l'accuracy du modèle inutile est haute. |
+| 8 | Balanced accuracy | Non utilisée (calculée ici pour illustration) | — | valid **0,594**, test **0,613** (« toujours 0 » : 0,5) | Correcte mais masque le coût : elle ne montre pas que 94 % des alertes du test sont fausses. |
+| 9 | **Précision** | Complémentaire | Phases 5 et 6 | valid **0,119** (5 / 42 alertes), test **0,064** (7 / 109) | Une alerte sur 8, puis sur 16, est juste. Elle baisse sur le test surtout parce que la prévalence baisse. Rapportée au taux de positifs, elle reste stable : 4,3 fois en validation, 4,2 fois sur le test. |
+| 10 | **Rappel** | Complémentaire | Phases 5 et 6 | valid **0,238**, test **0,292** (« toujours 0 » : 0) | Par ligne, il paraît faible. Mais une seule alerte suffit à annoncer un arrêt : voir la métrique 29, par arrêt. |
+| 11 | Spécificité | Non utilisée (calculée ici pour illustration) | — | valid **0,950**, test **0,935** | Illustration du § 2.5 : 93,5 % de spécificité paraît excellent, c'est pourtant **102 fausses alertes** en 15 semaines. |
+| 12 | **F1 / F2** | **Principale pour le seuil** (F2, M7) | Phase 5 | seuil 0,5957 ; F2 valid **0,198**, test **0,171** ; F1 donne le même seuil en validation | Le F2 traduit « une panne manquée coûte plus qu'une inspection ». Le seuil 0,5 par défaut donnerait F2 = 0,118 et 4 fois plus de fausses alertes. |
+| 13 | MCC | Complémentaire | Phases 5 et 6 | valid **0,135**, test **0,109** | Positif, donc mieux que le hasard, mais modeste : le modèle reste loin d'une séparation nette. |
+| 14 | Kappa de Cohen | Non utilisé | — | — | Pas d'annotateurs humains à comparer ; redondant avec le MCC. |
+| 15 | **ROC-AUC** | Complémentaire | Phases 3, 4 et 6 | phase 3 : train **0,98** / valid **0,47** ; retenu : valid **0,52**, test **0,79** | Révèle le sur-apprentissage de la phase 3. Indépendante de la prévalence, elle compare validation et test : 0,52 → 0,79 montre la fragilité d'une validation à 3 arrêts. |
+| 16 | **PR-AUC** | **Principale** (M6) : choix du modèle et de `C` | Phases 2, 3, 4 et 6 | voir le tableau 7.3 | Toujours lue avec son **plancher** (taux de positifs) et son **intervalle bootstrap par arrêt**. |
+| 17 | Log loss | Non utilisée | — | — | La pondération `balanced` décale volontairement les probabilités : la log loss jugerait cette décalibration voulue, pas la capacité à détecter. |
+| 18 | Brier / calibration | Non utilisée (reportée en B7) | Phase 6, indirectement | score médian des journées négatives **≈ 0,44**, alors que le vrai taux de panne est de 1,5 à 4 % | Preuve que les scores **ne sont pas des probabilités** : à recalibrer (`CalibratedClassifierCV`) avant de parler de « risque ». |
+| 19 | Moyennes macro / micro | Non applicables | — | — | Problème binaire. Elles serviraient pour prédire le **type d'incident** (surchauffe, vibration…), en macro pour ne pas noyer les types rares. |
+
+#### Clustering (§ 3)
+
+| # | Métrique | Statut | Pourquoi / où elle servirait |
+|---|---|---|---|
+| 20–24 | Inertie, silhouette, Davies-Bouldin, Calinski-Harabasz, ARI / NMI | Non utilisées | Aucun clustering dans le modèle. Elles serviraient à regrouper les machines par profil de fonctionnement (silhouette pour choisir le nombre de groupes). Ces groupes pourraient remplacer l'identité de la machine (retirée en M14), en restant généralisables. |
+
+#### Autres problèmes (§ 4)
+
+| # | Métrique | Statut | Où | Lien avec le projet |
+|---|---|---|---|---|
+| 25 | Précision@k / rappel@k | Non utilisée en tant que telle ; **proche parente utilisée** | Phases 3 et 4 | La colonne « part des négatifs au-dessus du max » mesure, pour chaque arrêt, s'il ressort **en tête de liste**. Phase 4 : 0,0 à 2,7 %, donc chaque arrêt de validation figure dans les 3 % de scores les plus hauts. Une précision@k aurait du sens avec un budget d'inspection (k machines par jour). Côté Silver (LOF), aucune anomalie confirmée : pas d'évaluation chiffrée possible. |
+| 26 | NDCG / MAP | Non utilisées | — | Pas de classement à plusieurs niveaux de pertinence. |
+| 27 | MASE | Non utilisée | — | Servirait pour prévoir une **série de télémétrie** (température horaire) contre la prévision « comme hier ». |
+| 28 | Variance expliquée | Non utilisée | — | Pas de réduction de dimension dans `model-v1` ; utile si l'on résumait les 112 variables numériques par une ACP (B7). |
+| 29 | **Métriques par événement et métier** | **Indispensables** (M8) | Phases 5 et 6 | Voir le tableau 7.3 : arrêts annoncés, anticipation, fausses alertes par semaine. Ce sont elles qui parlent au métier. |
+
+### 7.3 Les chiffres clés, phase par phase
+
+| Phase | Ce qu'on mesure | Métriques | Résultat |
+|---|---|---|---|
+| 2 — Déséquilibre | le piège de l'accuracy, le plancher | accuracy, PR-AUC du « toujours 0 » | 95,8 à 98,5 % d'accuracy pour 0 panne ; plancher de PR-AUC = taux de positifs (0,042 / 0,028 / 0,015) |
+| 3 — Modèle par défaut | le sur-apprentissage | PR-AUC, ROC-AUC train / valid | PR-AUC **0,635 → 0,027** (plancher 0,028) ; ROC-AUC 0,98 → 0,47 |
+| 4 — Réglage de `C` | le meilleur `C` sur la validation | **PR-AUC + IC 90 % par arrêt** | `C` = 0,001 : **0,095** (0,038 – 0,166), 3,5 fois le plancher |
+| 5 — Seuil (validation) | la décision | F2, matrice de confusion, précision, rappel, MCC, **par arrêt** | seuil 0,5957 ; VP 5, FP 37, FN 16, VN 707 ; **3 / 3 arrêts**, anticipation 1,5 j, 5,1 fausses alertes par semaine |
+| 6 — Test (une fois) | la performance réelle | toutes les précédentes | PR-AUC **0,055** (0,025 – 0,113), 3,6 fois le plancher ; ROC-AUC 0,79 ; VP 7, FP 102 ; **3 / 5 arrêts** (2 tronqués par la maturité), anticipation **5,4 j**, 6,7 fausses alertes par semaine |
+
+### 7.4 Les règles du rapport appliquées au projet
+
+| Règle (§ 5) | Application sur gold-v1 |
+|---|---|
+| Train / validation / test séparés (5.1) | split **temporel** fourni par le Gold, purge de 7 jours ; `C` et seuil réglés sur la validation ; test lu **une seule fois** (phase 6) |
+| Toujours comparer à une référence (5.2) | « toujours 0 » (M10) ; chaque PR-AUC rapportée à son plancher |
+| Donner l'incertitude (5.3) | bootstrap par **blocs** : un bloc par arrêt pour les positifs, par machine et par semaine pour les négatifs ; 1 000 tirages, intervalle à 90 % |
+| Pièges (5.4) | accuracy écartée ; ROC-AUC en complément seulement ; prétraitement dans un `Pipeline` ajusté sur le train ; probabilités pondérées non lues comme des risques |
+| Une métrique principale + des compléments (Repères) | PR-AUC (classement) → F2 (seuil) → par arrêt (métier) |
+
+### 7.5 Ce que les métriques disent du modèle, en une phrase chacune
+
+- **PR-AUC / plancher ≈ 3,5** en validation comme sur le test : le modèle classe les journées d'avant-panne bien
+  mieux que le hasard, de façon stable dans le temps.
+- **Précision ≈ 6 à 12 %** : la plupart des alertes sont fausses. C'est le prix d'un **rappel favorisé** (F2) avec
+  des pannes rares.
+- **Par arrêt** : 6 arrêts sur 8 annoncés au total. Les 6 arrêts observés en entier le sont tous, souvent plusieurs
+  jours avant sur le test.
+- **ROC-AUC 0,52 → 0,79** et des intervalles larges : avec 24 arrêts, aucune conclusion fine. B7 devra s'appuyer sur
+  une validation croisée temporelle.
