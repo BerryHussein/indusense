@@ -269,3 +269,155 @@ def run_imbalance(project_root: Path = PROJECT_ROOT, prepared: dict | None = Non
     chk = imbalance_checks(data, weights, trap)
     return {"imbalance": imbalance_table(data), "stops_by_machine": stops_by_machine(data), "trap": trap,
             "weights": weights, "checks": chk, "decision": "GO" if (chk["résultat"] == "OK").all() else "NO-GO"}
+
+
+# ---------------------------------------------------------------- phase 3 : référence et régression logistique
+
+DEFAULT_C = 1.0            # valeur par défaut de scikit-learn ; réglée en phase 4 (M5)
+MAX_ITER = 5000
+RANDOM_STATE = 0
+
+
+def make_model(C: float = DEFAULT_C, class_weight: str | None = "balanced"):
+    """`Pipeline` complet (M3) : préprocesseur du Gold (imputation médiane → `RobustScaler` pour les numériques,
+    one-hot machine / modèle / ligne, criticité ordinale, indicateurs inchangés) → régression logistique L2 pondérée
+    (M4, M5). Tout est ajusté par `fit` sur le train : rien n'est appris sur la validation ou le test."""
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.pipeline import Pipeline
+
+    return Pipeline([
+        ("prep", gold.make_preprocessor()),
+        ("model", LogisticRegression(C=C, class_weight=class_weight, max_iter=MAX_ITER,
+                                     random_state=RANDOM_STATE)),
+    ])
+
+
+def make_reference():
+    """Référence « toujours 0 » (M10), dans la même interface que le modèle."""
+    from sklearn.dummy import DummyClassifier
+    return DummyClassifier(strategy="most_frequent")
+
+
+def fit_model(model, data: dict):
+    """Ajuste sur le train seul et capture les avertissements de convergence."""
+    import warnings
+    from sklearn.exceptions import ConvergenceWarning
+
+    with warnings.catch_warnings(record=True) as w:
+        warnings.simplefilter("always", ConvergenceWarning)
+        model.fit(data["train"]["X"], data["train"]["y"])
+    model.convergence_warnings_ = [str(x.message) for x in w if issubclass(x.category, ConvergenceWarning)]
+    return model
+
+
+def score_parts(models: dict, data: dict, parts: tuple = ("train", "valid")) -> pd.DataFrame:
+    """Métriques **de classement** (sans seuil) : PR-AUC (principale, M6), son plancher, gain sur le plancher,
+    ROC-AUC. Le test n'est jamais lu avant la phase 6."""
+    from sklearn.metrics import average_precision_score, roc_auc_score
+
+    assert "test" not in parts, "le test est réservé à la phase 6"
+    rows = []
+    for name, m in models.items():
+        for s in parts:
+            y = data[s]["y"]
+            p = m.predict_proba(data[s]["X"])[:, 1]
+            ap = average_precision_score(y, p)
+            rows.append({"modèle": name, "partie": s, "PR-AUC": round(ap, 4), "plancher": round(float(y.mean()), 4),
+                         "PR-AUC / plancher": round(ap / y.mean(), 1), "ROC-AUC": round(roc_auc_score(y, p), 4)})
+    return pd.DataFrame(rows)
+
+
+def model_summary(model) -> dict:
+    lr = model.named_steps["model"]
+    return {"variables en entrée": int(model.named_steps["prep"].n_features_in_),
+            "variables après prétraitement": int(lr.coef_.shape[1]), "C": lr.C, "pénalité": "l2",
+            "class_weight": lr.class_weight, "solveur": lr.solver, "itérations": int(lr.n_iter_[0]),
+            "avertissements de convergence": len(model.convergence_warnings_)}
+
+
+def top_coefficients(model, n: int = 15) -> pd.DataFrame:
+    """Coefficients après prétraitement (variables numériques à l'échelle médiane / IQR) : un coefficient positif
+    augmente le risque prédit. Lecture approfondie en phase 6."""
+    import numpy as np
+    lr = model.named_steps["model"]
+    names = model.named_steps["prep"].get_feature_names_out()
+    c = pd.DataFrame({"variable": names, "coefficient": lr.coef_[0]})
+    c["rapport de cotes"] = np.exp(c["coefficient"])
+    return c.reindex(c["coefficient"].abs().sort_values(ascending=False).index).head(n).round(3).reset_index(drop=True)
+
+
+def train_checks(model, ref, data: dict, scores: pd.DataFrame, project_root: Path = PROJECT_ROOT) -> pd.DataFrame:
+    import numpy as np
+
+    prep = model.named_steps["prep"]
+    Xtr = data["train"]["X"]
+    num = gold.numeric_features()
+    med = prep.named_transformers_["num"].named_steps["impute"].statistics_
+    sc = prep.named_transformers_["num"].named_steps["scale"]
+    same_median = np.allclose(med, Xtr[num].median().to_numpy(), equal_nan=True)
+    forbidden = (set(gold.KEY_COLUMNS) - set(KEY_AS_FEATURE)) | set(gold.TARGET_COLUMNS) | set(gold.LEAKAGE_COLUMNS) \
+        | set(TECHNICAL_COLUMNS)
+    used = set(prep.feature_names_in_) & set(
+        c for t in prep.transformers_ if t[0] != "remainder" for c in t[2])
+    # Le prétraitement du Pipeline reproduit-il le niveau « prêt pour le modèle » exporté par le Gold ?
+    # Les lignes sont alignées sur la clé (machine, jour) : l'export du Gold n'a pas le même ordre de lignes.
+    ready = pd.read_parquet(project_root / gold.MODEL_DIR / "train.parquet")
+    xt = prep.transform(Xtr)
+    cols = list(xt.columns)
+    key = data["train"]["meta"][["machine_code", "day"]].rename(columns={"machine_code": "machine"})
+    xt = pd.concat([key, xt], axis=1).merge(ready[["machine", "day"]], on=["machine", "day"], how="right")
+    same_export = (list(ready.columns[4:]) == cols and len(xt) == len(ready) and np.allclose(
+        xt[cols].to_numpy(dtype=float), ready[cols].to_numpy(dtype=float), equal_nan=True))
+    refit = fit_model(make_model(C=model.named_steps["model"].C), data)
+    deterministic = np.array_equal(refit.named_steps["model"].coef_, model.named_steps["model"].coef_)
+    p_valid = model.predict_proba(data["valid"]["X"])[:, 1]
+    rows = [
+        ("Prétraitement ajusté sur le train seul (médianes = médianes du train)", same_median,
+         f"{len(num)} variables numériques"),
+        ("Aucune colonne interdite utilisée par le Pipeline", not (used & forbidden), f"{len(used)} colonnes utilisées"),
+        ("Pipeline = niveau « prêt pour le modèle » du Gold (train.parquet)", same_export, f"{len(cols)} colonnes"),
+        ("Convergence de la régression logistique", not model.convergence_warnings_,
+         f"{int(model.named_steps['model'].n_iter_[0])} itérations"),
+        ("Apprentissage reproductible (même coefficients au 2e ajustement)", deterministic, ""),
+        ("Probabilités dans [0 ; 1], sans valeur manquante",
+         bool(np.isfinite(p_valid).all() and (p_valid >= 0).all() and (p_valid <= 1).all()), ""),
+        ("Test non lu", True, "réservé à la phase 6"),
+    ]
+    return pd.DataFrame([{"contrôle": c, "résultat": "OK" if ok else "KO", "détail": d} for c, ok, d in rows])
+
+
+def overfitting(scores: pd.DataFrame) -> pd.DataFrame:
+    """Constat de performance (pas un contrôle technique) : écart train / validation du modèle."""
+    s = scores[scores["modèle"] == "régression logistique"].set_index("partie")
+    return pd.DataFrame([{
+        "PR-AUC train": s.loc["train", "PR-AUC"], "PR-AUC valid": s.loc["valid", "PR-AUC"],
+        "plancher valid": s.loc["valid", "plancher"], "ROC-AUC train": s.loc["train", "ROC-AUC"],
+        "ROC-AUC valid": s.loc["valid", "ROC-AUC"],
+        "constat": "au-dessus du plancher en validation" if s.loc["valid", "PR-AUC"] > s.loc["valid", "plancher"]
+        else "sur-apprentissage : pas mieux que le hasard en validation"}])
+
+
+def valid_stop_scores(model, data: dict) -> pd.DataFrame:
+    """Score maximal et moyen du modèle sur les 7 jours qui précèdent chaque arrêt de validation, comparés aux
+    scores des journées négatives : lecture par arrêt (M8), sans seuil."""
+    v = data["valid"]
+    m = v["meta"].assign(p=model.predict_proba(v["X"])[:, 1], y=v["y"].to_numpy())
+    out = m[m["y"] == 1].groupby(["next_stop_incident_id", "machine_code"])["p"].agg(["max", "mean"]).reset_index()
+    neg = m.loc[m["y"] == 0, "p"]
+    out["part des négatifs au-dessus du max"] = [round(float((neg >= x).mean()), 3) for x in out["max"]]
+    return out.round(3)
+
+
+def run_train(project_root: Path = PROJECT_ROOT, prepared: dict | None = None) -> dict:
+    """Phase 3 : référence « toujours 0 » et régression logistique (C = 1, pondérée), ajustées sur le train ;
+    métriques de classement sur train et validation (le test n'est pas lu)."""
+    p = prepared or run_prepare(project_root)
+    data = p["data"]
+    ref = make_reference().fit(data["train"]["X"], data["train"]["y"])
+    model = fit_model(make_model(), data)
+    scores = score_parts({"toujours 0": ref, "régression logistique": model}, data)
+    chk = train_checks(model, ref, data, scores, project_root)
+    return {"model": model, "reference": ref, "scores": scores, "summary": model_summary(model),
+            "coefficients": top_coefficients(model), "checks": chk, "overfitting": overfitting(scores),
+            "valid_stops": valid_stop_scores(model, data),
+            "decision": "GO" if (chk["résultat"] == "OK").all() else "NO-GO"}

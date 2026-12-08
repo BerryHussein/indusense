@@ -162,3 +162,44 @@ Commentaire : ____
 - [ ] Autre : ____
 
 Commentaire : ____
+
+---
+
+## F. Ajouts après la phase 3 (08/12/2026)
+
+_Réponses reportées dans `PLAN_ML.md` (section « Décisions ») le 08/12/2026 : M14 retrait du one-hot machine,
+M15 toutes les variables gardées._
+
+Constat de la phase 3 (`PLAN_ML.md`) : avec `C = 1`, le modèle **sur-apprend**.
+
+| Partie | PR-AUC | Plancher | ROC-AUC |
+|---|---|---|---|
+| Train | 0,635 | 0,042 | 0,98 |
+| Valid | 0,027 | 0,028 | 0,47 |
+
+Les coefficients les plus forts sont des **machines** : MACH-02 et MACH-03 n'ont aucun arrêt dans le train et sont
+jugées « sûres », alors que 2 des 3 arrêts de validation les touchent.
+
+### M14 — Place de la machine parmi les variables ⭐ prioritaire
+
+- [x] **Retirer le one-hot machine** ; garder modèle, ligne et criticité (caractéristiques partagées entre machines)
+      et l'historique propre à chaque machine (incidents, maintenances, jours depuis la dernière réactive)
+      **(recommandé)**
+- [ ] Garder le one-hot machine (tel que le Gold) et compter sur la régularisation (`C`)
+- [ ] Comparer les deux en phase 4, puis garder le meilleur en PR-AUC de validation (avec seulement 3 arrêts, le
+      choix sera fragile)
+
+Commentaire : ____
+
+### M15 — Variables sensibles à la saison (température en niveau absolu)
+
+La validation (décembre-janvier) est plus froide que le train (juin-décembre). Les niveaux absolus de température
+se décalent, alors que les variations (pente, écart à la semaine précédente, écart-type) restent comparables.
+
+- [x] Garder toutes les variables et laisser la régularisation trier ; analyser le décalage en phase 6
+      **(recommandé pour B5)**
+- [ ] Retirer les niveaux absolus de température (moyenne, min, max) ; garder les variations
+- [ ] Reporter à B7 (optimisation) : variables relatives à la machine ou à la saison dans un gold-v2
+
+Commentaire : ____
+

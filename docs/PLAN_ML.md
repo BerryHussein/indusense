@@ -37,7 +37,7 @@ Le déroulé reste le même dans les deux cas. Il faut choisir le jeu de donnée
 **Recommandation** : notre gold-v1, qui est la suite logique du travail Bronze → Silver → Gold. On peut ajouter en
 option une passe de contrôle sur le Gold du formateur, pour comparer.
 
-## Décisions (formulaire rempli le 07/12/2026)
+## Décisions (formulaire rempli le 07/12/2026, section F le 08/12/2026)
 
 Toutes les recommandations sont retenues, sauf M10 et M13 : une seule case cochée alors que plusieurs étaient
 possibles (à confirmer, voir plus bas).
@@ -57,6 +57,8 @@ possibles (à confirmer, voir plus bas).
 | M11 | XGBoost | pas dans B5 (prévu pour B7) |
 | M12 | Sauvegarde | modèle `joblib` dans `models/`, versionné avec DVC (comme le Gold), tag `model-v1` |
 | M13 | Livrables | **notebook `IA_ML.ipynb`** coché seul ; rapports `artifacts/ml/`, `METHODO_ML.md` / `CHOIX_ML.md`, tests non cochés ❓ |
+| M14 | Machine parmi les variables (08/12) | **one-hot machine retiré** ; modèle, ligne, criticité et historique propre à chaque machine gardés |
+| M15 | Variables sensibles à la saison (08/12) | **toutes gardées**, la régularisation trie ; décalage analysé en phase 6 |
 
 > **À confirmer** — M10 et M13 sont des questions à choix multiples où seule la première case est cochée. En attendant,
 > le plan applique la lettre du formulaire : référence « toujours 0 » seule, et le notebook comme livrable. Le journal
@@ -144,16 +146,42 @@ possibles (à confirmer, voir plus bas).
 > **Résultat phase 2 (07/12)** — GO. L'accuracy est écartée. Plancher de PR-AUC : 0,042 (train), 0,028 (valid),
 > 0,015 (test).
 
-## Phase 3 — Modèles de référence et régression logistique (`make_model`, `run_train`)
+## Phase 3 — Référence et régression logistique (`make_model`, `fit_model`, `run_train`) — ✅ 08/12
 
-- [ ] Modèles de référence (M10) : `DummyClassifier` (toujours 0, stratifié) et règle simple
-- [ ] `Pipeline` : `SimpleImputer(median)` → `StandardScaler` (ou le `ColumnTransformer` de `gold.make_preprocessor`,
-      selon M3) → `LogisticRegression(class_weight, C, max_iter)`
-- [ ] Ajustement sur le **train uniquement**
+- [x] Référence « toujours 0 » (M10, seule cochée)
+- [x] `Pipeline` (M3) : `gold.make_preprocessor()` (médiane → `RobustScaler`, one-hot, criticité ordinale) →
+      `LogisticRegression(C=1, class_weight="balanced", max_iter=5000)` ; 122 variables en entrée, 141 après
+      prétraitement ; convergence en 331 itérations
+- [x] Ajustement sur le **train uniquement** ; métriques de classement sur le train et la validation ; test non lu
+- [x] 7 contrôles techniques OK :
+  - médianes = médianes du train ;
+  - aucune colonne interdite ;
+  - Pipeline identique à l'export « prêt pour le modèle » du Gold, lignes alignées sur (machine, jour) ;
+  - convergence, reproductibilité, probabilités valides ;
+  - test non lu.
+- [x] Notebook `IA_ML.ipynb`, partie 3
+
+> **Résultat phase 3 (08/12)** — chaîne technique GO, mais **sur-apprentissage net** du modèle par défaut :
+>
+> | Partie | PR-AUC | Plancher | ROC-AUC |
+> |---|---|---|---|
+> | Train | 0,635 | 0,042 | 0,98 |
+> | Valid | 0,027 | 0,028 | 0,47 |
+>
+> En validation, le modèle ne fait pas mieux que le hasard. Causes observées :
+> 1. **La machine domine** les coefficients. MACH-02 et MACH-03, sans arrêt dans le train, reçoivent un fort
+>    coefficient négatif, or 2 des 3 arrêts de validation sont sur ces machines. C'est le risque relevé en phase 1.
+> 2. **Régularisation trop faible** : 141 variables pour 16 arrêts.
+> 3. **Décalage automne → hiver** : beaucoup de journées négatives de validation reçoivent un score très haut.
+>
+> Diagnostic rapide sur la validation (aucun choix figé) : `C` = 0,001 → PR-AUC 0,091 (3,3 fois le plancher), mais
+> ROC-AUC 0,51. Questions M14 et M15 ajoutées au formulaire pour la phase 4.
 
 ## Phase 4 — Réglage sur la validation (`tune`, `run_tune`)
 
 - [ ] Grille de `C` (M5), choix sur la **PR-AUC de validation**
+- [ ] Retirer le one-hot machine du préprocesseur du modèle (M14) ; `machine_code` reste dans `meta` pour
+      l'évaluation par arrêt. Toutes les autres variables sont gardées (M15).
 - [ ] Avertissement : 3 arrêts en validation, donc un choix fragile. Les métriques sont données avec leur **intervalle
       bootstrap**, en tirant les arrêts et non les lignes.
 
