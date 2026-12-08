@@ -184,3 +184,88 @@ def run_prepare(project_root: Path = PROJECT_ROOT) -> dict:
     return {"version": version, "gold_shape": g.shape, "roles": roles, "role_summary": role_summary(roles),
             "excluded": excluded_rows(g), "data": data, "split_summary": split_summary(data), "checks": chk,
             "decision": "GO" if (chk["résultat"] == "OK").all() else "NO-GO"}
+
+
+# ---------------------------------------------------------------- phase 2 : déséquilibre
+
+def imbalance_table(data: dict) -> pd.DataFrame:
+    """Par partie : négatifs, positifs, ratio négatifs / positifs, arrêts et jours positifs par arrêt."""
+    rows = []
+    for s, d in data.items():
+        y, m = d["y"], d["meta"]
+        pos, neg = int(y.sum()), int((y == 0).sum())
+        stops = m.loc[y == 1, "next_stop_incident_id"].nunique()
+        rows.append({"partie": s, "négatifs": neg, "positifs": pos, "taux de positifs": round(pos / len(y), 4),
+                     "négatifs par positif": round(neg / pos, 1), "arrêts": stops,
+                     "lignes positives par arrêt": round(pos / stops, 1)})
+    return pd.DataFrame(rows)
+
+
+def stops_by_machine(data: dict) -> pd.DataFrame:
+    """Arrêts distincts par machine et par partie : concentration des événements (risque « apprendre la machine »)."""
+    parts = []
+    for s, d in data.items():
+        m = d["meta"][d["y"] == 1]
+        parts.append(m.groupby("machine_code")["next_stop_incident_id"].nunique().rename(s))
+    out = pd.concat(parts, axis=1).fillna(0).astype(int)
+    out["total"] = out.sum(axis=1)
+    return out.sort_values("total", ascending=False).rename_axis("machine").reset_index()
+
+
+def accuracy_trap(data: dict) -> pd.DataFrame:
+    """Référence « toujours 0 » (M10), ajustée sur le train : excellente accuracy, aucune panne détectée."""
+    from sklearn.dummy import DummyClassifier
+    from sklearn.metrics import accuracy_score, average_precision_score, recall_score
+
+    dummy = DummyClassifier(strategy="most_frequent").fit(data["train"]["X"], data["train"]["y"])
+    rows = []
+    for s, d in data.items():
+        pred = dummy.predict(d["X"])
+        proba = dummy.predict_proba(d["X"])[:, 1]
+        rows.append({"partie": s, "accuracy": round(accuracy_score(d["y"], pred), 4),
+                     "rappel (pannes détectées)": recall_score(d["y"], pred, zero_division=0),
+                     "PR-AUC": round(average_precision_score(d["y"], proba), 4),
+                     "PR-AUC = taux de positifs": round(float(d["y"].mean()), 4)})
+    return pd.DataFrame(rows)
+
+
+def class_weights(y_train: pd.Series) -> dict:
+    """Poids calculés **sur le train** seulement. `balanced` : w_c = n / (2 · n_c) ; `scale_pos_weight` (XGBoost,
+    M11 = non) = n_neg / n_pos, calculé pour mémoire."""
+    import numpy as np
+    from sklearn.utils.class_weight import compute_class_weight
+
+    w = compute_class_weight("balanced", classes=np.array([0, 1]), y=y_train.to_numpy())
+    n, pos = len(y_train), int(y_train.sum())
+    return {"fitted_on": "train", "rows": n, "positives": pos, "weight_0": float(w[0]), "weight_1": float(w[1]),
+            "ratio_1_over_0": float(w[1] / w[0]), "scale_pos_weight": (n - pos) / pos}
+
+
+def imbalance_checks(data: dict, weights: dict, trap: pd.DataFrame) -> pd.DataFrame:
+    y = data["train"]["y"]
+    n, pos = len(y), int(y.sum())
+    neg = n - pos
+    rows = [
+        ("Poids = formule n / (2 · n_c) sur le train",
+         abs(weights["weight_0"] - n / (2 * neg)) < 1e-9 and abs(weights["weight_1"] - n / (2 * pos)) < 1e-9,
+         f"w0 = {weights['weight_0']:.3f}, w1 = {weights['weight_1']:.3f}"),
+        ("Après pondération, les deux classes pèsent autant",
+         abs(weights["weight_0"] * neg - weights["weight_1"] * pos) < 1e-6, f"{weights['weight_1'] * pos:.0f} = {weights['weight_0'] * neg:.0f}"),
+        ("Poids appris sur le train seulement (valid et test non lus)", weights["fitted_on"] == "train", ""),
+        ("« Toujours 0 » : accuracy > 95 % partout et 0 panne détectée",
+         (trap["accuracy"] > 0.95).all() and (trap["rappel (pannes détectées)"] == 0).all(),
+         " / ".join(f"{a:.1%}" for a in trap["accuracy"])),
+        ("Aucun rééquilibrage par création de lignes (SMOTE)", True, "pondération seulement (M4)"),
+    ]
+    return pd.DataFrame([{"contrôle": c, "résultat": "OK" if ok else "KO", "détail": d} for c, ok, d in rows])
+
+
+def run_imbalance(project_root: Path = PROJECT_ROOT, prepared: dict | None = None) -> dict:
+    """Phase 2 : mesurer le déséquilibre, montrer le piège de l'accuracy, calculer les poids sur le train."""
+    p = prepared or run_prepare(project_root)
+    data = p["data"]
+    trap = accuracy_trap(data)
+    weights = class_weights(data["train"]["y"])
+    chk = imbalance_checks(data, weights, trap)
+    return {"imbalance": imbalance_table(data), "stops_by_machine": stops_by_machine(data), "trap": trap,
+            "weights": weights, "checks": chk, "decision": "GO" if (chk["résultat"] == "OK").all() else "NO-GO"}

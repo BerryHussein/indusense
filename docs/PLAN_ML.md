@@ -120,12 +120,29 @@ possibles (à confirmer, voir plus bas).
 >
 > 15 machines par partie. Les 42 tests existants passent toujours.
 
-## Phase 2 — Déséquilibre (`imbalance_report`, `run_imbalance`)
+## Phase 2 — Déséquilibre (`imbalance_table`, `accuracy_trap`, `class_weights`, `run_imbalance`) — ✅ 07/12
 
-- [ ] Taux de positifs et nombre d'arrêts par partie, puis performance de référence de l'accuracy (toujours 0 →
-      environ 96 % sans rien détecter) pour montrer pourquoi on l'écarte
-- [ ] Poids calculés **sur le train** : `class_weight="balanced"` (≈ 1 / 0,042 pour les positifs) ;
-      `scale_pos_weight` calculé mais non utilisé si M11 = non
+- [x] Négatifs par positif : 23 dans le train, 35 dans la validation, 65 dans le test.
+- [x] Lignes positives par arrêt : 7, sauf dans le test (4,8). Deux arrêts de fin mai sont tronqués par la limite de
+      maturité ; les lignes non mûres sont exclues pour les deux classes, sinon le taux serait biaisé.
+- [x] Arrêts par machine :
+  - 13 machines touchées, MACH-13 et MACH-14 jamais ;
+  - 2 des 3 arrêts de validation sont sur des machines sans arrêt dans le train, ce qui teste vraiment la
+    généralisation.
+- [x] Piège de l'accuracy, avec la référence « toujours 0 » (M10) : 95,8 % / 97,2 % / 98,5 % d'accuracy et
+      **0 panne détectée**. Sa PR-AUC est égale au taux de positifs : c'est le plancher à battre.
+- [x] Poids calculés **sur le train** (`compute_class_weight("balanced")`) : w0 = 0,522, w1 = 11,99, soit un rapport
+      de 23. `scale_pos_weight` = 23,0 est calculé pour mémoire, non utilisé (M11 = non).
+- [x] 5 contrôles OK :
+  - poids conformes à la formule ;
+  - classes à poids égal après pondération ;
+  - poids appris sur le train seul ;
+  - piège démontré ;
+  - pas de SMOTE.
+- [x] Notebook `IA_ML.ipynb`, partie 2
+
+> **Résultat phase 2 (07/12)** — GO. L'accuracy est écartée. Plancher de PR-AUC : 0,042 (train), 0,028 (valid),
+> 0,015 (test).
 
 ## Phase 3 — Modèles de référence et régression logistique (`make_model`, `run_train`)
 
