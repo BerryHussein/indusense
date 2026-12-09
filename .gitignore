@@ -18,3 +18,9 @@ IA_Ident_files - Copie.ipynb
 
 # Données sources (fournies par la formation, contiennent des données personnelles)
 datas/
+
+# Suivi des essais d'optimisation (locaux, jamais dans Git)
+mlflow.db
+mlruns/
+mlartifacts/
+optuna.db
