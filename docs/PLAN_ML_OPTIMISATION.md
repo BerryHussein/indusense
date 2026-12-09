@@ -242,11 +242,40 @@ c'est une information en soi.
 > - La règle fixée d'avance retient les deux meilleurs essais. Leur adoption se décidera en O4, sur la validation
 >   (règle O8).
 
-### Phase O4 — Analyse
-- [ ] Modèles finaux réentraînés sur le train ; seuil F2 sur la validation ; test lu une fois par modèle
-- [ ] Avant et après, sur le test, avec bootstrap apparié
-- [ ] Importance des hyperparamètres ; vérifications du surapprentissage
-- [ ] Décision d'adoption selon la règle fixée d'avance
+### Phase O4 — Analyse — ✅ 09/12
+- [x] Modèles finaux réentraînés sur le train ; seuil F2 sur la validation ; test lu une fois par modèle
+- [x] Avant et après, sur le test, avec bootstrap apparié
+- [x] Importance des hyperparamètres ; vérifications du surapprentissage
+- [x] Décision d'adoption selon la règle fixée d'avance
+
+> **Résultat phase O4 (09/12)** — 7 contrôles OK. Ordre respecté : seuils et décision sur la validation, puis test.
+>
+> | | Logistique (avant → après) | Boosting (avant → après) |
+> |---|---|---|
+> | Validation croisée | 0,129 → 0,135 | 0,079 → 0,105 |
+> | Validation | 0,095 → 0,105 | 0,034 → 0,036 |
+> | Test, PR-AUC | 0,055 → **0,072** (4,8 fois le plancher) | 0,042 → 0,126 (intervalle 0,01-0,45, ROC 0,66) |
+> | Test, arrêts annoncés / fausses alertes par semaine | 3/5, 6,7 → 3/5, **4,7** | 4/5, 66,8 → 4/5, 67,3 |
+> | Bootstrap apparié (après − avant) | +0,018 (−0,004 ; +0,051), non significatif, 93 % des tirages favorables | non départagés |
+> | PR-AUC train | 0,23 → 0,34 | 1,00 → 1,00 |
+>
+> - **Règle O8** : la logistique optimisée bat `model-v1` en validation croisée **et** sur la validation. Elle est
+>   **désignée `model-v2`**.
+>   - Le test confirme la direction : PR-AUC plus haute, 30 % de fausses alertes en moins, mêmes arrêts annoncés.
+>     L'écart n'est pas significatif.
+>   - Sa complexité est inchangée : même famille, mêmes variables, même coût.
+>   - La sauvegarde (DVC et tag) se fera en O6, avec accord.
+> - **Le boosting n'est pas adopté.** Il reste sous `model-v1` en validation croisée et sur la validation, et il
+>   mémorise (train 1,00). Sa PR-AUC de test élevée, très incertaine, montre pourquoi on ne choisit jamais sur le
+>   test.
+> - **Hyperparamètres influents** (fANOVA) :
+>   - logistique : `l1_ratio` 58 % et `C` 39 % ; le poids des arrêts compte pour 2,5 %. Les meilleurs essais sont en
+>     L2, avec `C` entre 1e-3 et 2e-2 ;
+>   - boosting : `max_leaf_nodes`, `max_features` et `learning_rate`, environ 27 % chacun ; `max_iter` 1,5 %.
+> - **Surapprentissage** :
+>   - logistique : le supplément d'ajustement (train 0,34) se généralise. L'écart entre validation croisée et
+>     validation est inchangé (0,030 contre 0,034) : la recherche n'a pas sur-ajusté les plis ;
+>   - boosting : il mémorise toujours, et cet écart grandit (de 0,045 à 0,069).
 
 ### Phase O5 — MLflow (optionnel)
 - [ ] Suivi local (`mlruns/` ou `mlflow.db`, ignorés par Git) : un run par essai (hyperparamètres, métriques), et le

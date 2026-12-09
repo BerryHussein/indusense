@@ -695,6 +695,269 @@ CHOSEN: dict[str, dict] = {
 }
 
 
+
+# =============================================================================================
+# Phase O4 — Analyse : avant / après, importance des hyperparamètres, surapprentissage, décision
+# =============================================================================================
+
+VARIANTS = {   # clé : (modèle, réglage)
+    "logistic_before": ("logistic", "avant"), "logistic_after": ("logistic", "après"),
+    "boosting_before": ("boosting", "avant"), "boosting_after": ("boosting", "après"),
+}
+
+
+def variant_name(v: str) -> str:
+    k, r = VARIANTS[v]
+    return f"{NAMES[k]} — {r}" + (" (model-v1)" if v == "logistic_before" else "")
+
+
+def final_models(data: dict, project_root=None) -> dict:
+    """{variante: (modèle, seuil)}.
+    - avant, logistique : `model-v1` rechargé depuis DVC, avec le seuil de sa fiche (non réajusté) ;
+    - avant, boosting : réglage de C2, réajusté sur le train ;
+    - après : réglages figés `CHOSEN`, réajustés sur **tout le train** (O7).
+    Seuil F2 choisi sur la validation, même règle que `model-v1`. Le test n'est pas lu ici."""
+    from indusense.db import PROJECT_ROOT
+    import warnings
+    from sklearn.exceptions import ConvergenceWarning
+
+    reference, card = ml.load_model(project_root or PROJECT_ROOT)
+    out = {"logistic_before": (reference, card["decision_threshold"])}
+    builders = {"boosting_before": lambda: make_before("boosting"),
+                "logistic_after": lambda: make_tuned("logistic", CHOSEN["logistic"]),
+                "boosting_after": lambda: make_tuned("boosting", CHOSEN["boosting"])}
+    for v, build in builders.items():
+        m = build()
+        t0 = time.perf_counter()
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", ConvergenceWarning)
+            m.fit(data["train"]["X"], data["train"]["y"])
+        m.fit_seconds_ = time.perf_counter() - t0
+        pv = m.predict_proba(data["valid"]["X"])[:, 1]
+        out[v] = (m, ml.choose_threshold(ml.threshold_curve(data["valid"]["y"], pv)))
+    return out
+
+
+def valid_table(models: dict, data: dict) -> pd.DataFrame:
+    """Lecture sur la validation (jamais vue par la recherche) : PR-AUC avec intervalle par arrêt, seuil F2."""
+    rows = []
+    for v, (m, thr) in models.items():
+        r = mc.frozen_view(variant_name(v), m, data)
+        if v == "logistic_before":          # seuil de la fiche de model-v1 (identique à celui choisi en B5)
+            r["seuil F2"] = thr
+        rows.append({k: x for k, x in r.items() if not k.startswith("_")})
+    return pd.DataFrame(rows).round(4)
+
+
+def adoption(cv: dict, valid: pd.DataFrame) -> pd.DataFrame:
+    """Règle O8, fixée avant le test : un réglage « après » remplace `model-v1` seulement s'il le bat **en validation
+    croisée et sur la validation**. On indique aussi s'il bat son propre « avant »."""
+    vv = valid.set_index("modèle")["PR-AUC valid"]
+    ref_cv, ref_va = cv["logistic_before"], vv[variant_name("logistic_before")]
+    rows = []
+    for v in ("logistic_after", "boosting_after"):
+        own = v.replace("after", "before")
+        beats_v1 = cv[v] > ref_cv and vv[variant_name(v)] > ref_va
+        rows.append({"réglage optimisé": variant_name(v),
+                     "PR-AUC VC (avant → après)": f"{cv[own]:.4f} → {cv[v]:.4f}",
+                     "PR-AUC valid (avant → après)": f"{vv[variant_name(own)]:.4f} → {vv[variant_name(v)]:.4f}",
+                     "bat son « avant » en VC et en validation": cv[v] > cv[own]
+                     and vv[variant_name(v)] > vv[variant_name(own)],
+                     "bat model-v1 en VC": cv[v] > ref_cv, "bat model-v1 en validation": vv[variant_name(v)] > ref_va,
+                     "décision (O8)": "adopté → model-v2" if beats_v1 else "non adopté : model-v1 reste la référence"})
+    return pd.DataFrame(rows)
+
+
+def test_table(models: dict, data: dict) -> tuple[pd.DataFrame, dict]:
+    """Les quatre variantes, lues **une fois** sur le test avec le même code que C3 ; + « toujours alerter »."""
+    from sklearn.metrics import average_precision_score, roc_auc_score
+
+    te = data["test"]
+    neg = int((te["y"] == 0).sum())
+    rows, per_stop = [], {}
+    for v, (m, thr) in models.items():
+        p = m.predict_proba(te["X"])[:, 1]
+        ci = ml.bootstrap_by_stop(te["y"], p, te["meta"])
+        c = ml.confusion(te["y"], p, thr)
+        ps, ev = ml.event_view(te["meta"], te["y"], p, thr)
+        per_stop[v] = ps
+        ap = average_precision_score(te["y"], p)
+        rows.append({"modèle": variant_name(v), "PR-AUC": ap, "IC 90 % bas": ci["low"], "IC 90 % haut": ci["high"],
+                     "PR-AUC / plancher": ap / te["y"].mean(), "ROC-AUC": roc_auc_score(te["y"], p), "seuil": thr,
+                     "précision": c["précision"], "rappel": c["rappel"], "F2": c["F2"], "MCC": c["MCC"],
+                     "négatifs en alerte": c["FP"] / neg, "arrêts annoncés": f"{ev['arrêts détectés']} / {ev['arrêts']}",
+                     "anticipation médiane (j)": ev["anticipation médiane (j)"],
+                     "fausses alertes / semaine": ev["fausses alertes par semaine (parc)"]})
+    ref = mc.always_alert(data, "test")
+    ref["négatifs en alerte"] = 1.0
+    rows.append(ref)
+    return pd.DataFrame(rows).round(4), per_stop
+
+
+PAIRS = [("logistic_after", "logistic_before"), ("boosting_after", "boosting_before"),
+         ("boosting_after", "logistic_before")]
+
+
+def paired_bootstrap(models: dict, data: dict, n_boot: int = ml.N_BOOT, seed: int = ml.BOOT_SEED,
+                     level: float = 0.90) -> pd.DataFrame:
+    """Même méthode qu'en C3 : mêmes tirages par blocs (arrêts, machine × semaine) pour toutes les variantes ;
+    intervalle à 90 % de la différence de PR-AUC (après − avant). Si l'intervalle contient 0 : non significatif."""
+    from sklearn.metrics import average_precision_score
+
+    te = data["test"]
+    y = te["y"].to_numpy()
+    meta = te["meta"]
+    scores = {v: m.predict_proba(te["X"])[:, 1] for v, (m, _) in models.items()}
+    week = meta["predicted_at"].dt.strftime("%G-%V").to_numpy()
+    block = np.where(y == 1, meta["next_stop_incident_id"].astype(str).to_numpy(),
+                     "neg|" + meta["machine_code"].astype(str).to_numpy() + "|" + week)
+    pos_b, neg_b = pd.unique(block[y == 1]), pd.unique(block[y == 0])
+    index = pd.Series(np.arange(len(y))).groupby(block).apply(list).to_dict()
+    rng = np.random.default_rng(seed)
+    diffs = {pr: [] for pr in PAIRS}
+    for _ in range(n_boot):
+        rows = [i for b in rng.choice(pos_b, len(pos_b)) for i in index[b]]
+        rows += [i for b in rng.choice(neg_b, len(neg_b)) for i in index[b]]
+        ap = {v: average_precision_score(y[rows], s[rows]) for v, s in scores.items()}
+        for a, b in PAIRS:
+            diffs[(a, b)].append(ap[a] - ap[b])
+    out = []
+    for (a, b), d in diffs.items():
+        d = np.array(d)
+        lo, hi = np.quantile(d, [(1 - level) / 2, (1 + level) / 2])
+        point = average_precision_score(y, scores[a]) - average_precision_score(y, scores[b])
+        out.append({"comparaison": f"{variant_name(a)} − {variant_name(b)}", "écart de PR-AUC": point,
+                    "IC 90 % bas": lo, "IC 90 % haut": hi, "part des tirages où le premier fait mieux": (d > 0).mean(),
+                    "significatif (IC sans 0)": bool(lo > 0 or hi < 0),
+                    "sens": "premier meilleur" if lo > 0 else ("second meilleur" if hi < 0 else "non départagés")})
+    return pd.DataFrame(out).round(4)
+
+
+def per_stop_comparison(per_stop: dict) -> pd.DataFrame:
+    base = per_stop["logistic_before"][["arrêt", "machine", "arrêt le", "jours observés avant"]].copy()
+    for v, ps in per_stop.items():
+        s = ps.set_index("arrêt")
+        base[variant_name(v)] = [f"oui ({s.loc[a, 'anticipation (j)']} j)" if s.loc[a, "détecté"] else "non"
+                                 for a in base["arrêt"]]
+    return base
+
+
+def param_importances(project_root=None) -> pd.DataFrame:
+    """Importance des hyperparamètres (O4) : fANOVA d'Optuna (part de la variance du score expliquée par chaque
+    hyperparamètre, graine fixe), recoupée par une forêt (diminution moyenne d'impureté). Essais terminés seulement."""
+    import optuna
+    from optuna.importance import FanovaImportanceEvaluator, MeanDecreaseImpurityImportanceEvaluator
+
+    rows = []
+    for k in N_TRIALS:
+        st = load_study(k, project_root)
+        fa = optuna.importance.get_param_importances(st, evaluator=FanovaImportanceEvaluator(seed=RANDOM_STATE))
+        mdi = optuna.importance.get_param_importances(
+            st, evaluator=MeanDecreaseImpurityImportanceEvaluator(seed=RANDOM_STATE))
+        for rank, (name, val) in enumerate(fa.items(), start=1):
+            rows.append({"modèle": NAMES[k], "rang": rank, "hyperparamètre": name, "importance fANOVA": round(val, 3),
+                         "importance forêt (MDI)": round(mdi.get(name, float("nan")), 3)})
+    return pd.DataFrame(rows)
+
+
+def plot_slices(search: dict, params: dict[str, list[str]]):
+    """Score de chaque essai terminé selon la valeur d'un hyperparamètre (graphiques « slice »)."""
+    import matplotlib.pyplot as plt
+    from matplotlib.colors import Normalize
+    from matplotlib.ticker import NullFormatter
+
+    short = {"logistic": "logistique", "boosting": "boosting"}
+    n = sum(len(v) for v in params.values())
+    fig, axes = plt.subplots(1, n, figsize=(3.1 * n, 3.2), sharey=False)
+    i = 0
+    log_params = {"C", "w_pos", "learning_rate", "l2_regularization", "min_samples_leaf"}
+    for k, names in params.items():
+        t = search["trials"][k]
+        t = t[t["état"] == "terminé"]
+        for name in names:
+            ax = axes[i]
+            i += 1
+            last = int(search["trials"][k]["essai"].max())
+            ax.scatter(t[name], t["PR-AUC moyenne (VC)"], s=12, alpha=0.75, c=t["essai"], cmap="Blues",
+                       norm=Normalize(vmin=-0.4 * last, vmax=last))     # premiers essais clairs mais visibles
+            if name in log_params:
+                ax.set_xscale("log")
+                ax.xaxis.set_minor_formatter(NullFormatter())
+            ax.set_title(f"{short[k]} : {name}", fontsize=9)
+            ax.spines[["top", "right"]].set_visible(False)
+    axes[0].set_ylabel("PR-AUC moyenne (VC)")
+    fig.suptitle("Score de chaque essai terminé selon la valeur de l'hyperparamètre (plus foncé = essai plus tardif)",
+                 fontsize=10)
+    fig.tight_layout()
+    return fig
+
+
+def overfitting_table(models: dict, data: dict, cv: dict, test: pd.DataFrame, valid: pd.DataFrame) -> pd.DataFrame:
+    """PR-AUC sur le train complet, en validation croisée, sur la validation et sur le test, pour chaque variante.
+    Un grand écart train → autres parties = mémorisation ; un grand écart VC → validation = sur-ajustement de la
+    recherche elle-même aux 3 plis."""
+    from sklearn.metrics import average_precision_score
+
+    tv, vv = test.set_index("modèle"), valid.set_index("modèle")
+    rows = []
+    for v, (m, _) in models.items():
+        n = variant_name(v)
+        tr = average_precision_score(data["train"]["y"], m.predict_proba(data["train"]["X"])[:, 1])
+        rows.append({"modèle": n, "train": tr, "validation croisée": cv[v], "validation": vv.loc[n, "PR-AUC valid"],
+                     "test": tv.loc[n, "PR-AUC"], "écart train − test": tr - tv.loc[n, "PR-AUC"],
+                     "écart VC − validation": cv[v] - vv.loc[n, "PR-AUC valid"]})
+    return pd.DataFrame(rows).round(4)
+
+
+def analysis_checks(models: dict, data: dict, cv_after: dict, adopt: pd.DataFrame, project_root=None) -> pd.DataFrame:
+    from indusense.db import PROJECT_ROOT
+    rows = []
+
+    def add(label, ok, detail=""):
+        rows.append({"contrôle": label, "résultat": "OK" if ok else "KO", "détail": detail})
+
+    _, card = ml.load_model(project_root or PROJECT_ROOT)
+    add("model-v1 rechargé depuis DVC avec le seuil de sa fiche", models["logistic_before"][1] == card["decision_threshold"],
+        f"seuil {card['decision_threshold']:.4f}")
+    lr = models["logistic_after"][0].named_steps["model"]
+    add("Logistique « après » = réglage figé (C, l1_ratio, poids)",
+        np.isclose(lr.C, CHOSEN["logistic"]["C"]) and np.isclose(lr.l1_ratio, CHOSEN["logistic"]["l1_ratio"])
+        and lr.class_weight == {0: 1.0, 1: CHOSEN["logistic"]["w_pos"]})
+    hb = models["boosting_after"][0].named_steps["model"]
+    add("Boosting « après » = réglage figé", all(np.isclose(getattr(hb, a), b) for a, b in CHOSEN["boosting"].items()))
+    add("Modèles « après » ajustés sur tout le train (O7)",
+        all(getattr(models[v][0], "n_features_in_", None) == data["train"]["X"].shape[1]
+            for v in ("logistic_after", "boosting_after")))
+    for k in N_TRIALS:
+        st = load_study(k, project_root)
+        add(f"{NAMES[k]} : score VC du réglage figé = score de l'essai retenu",
+            np.isclose(cv_after[f"{k}_after"], pick_trial(st, k).value), f"{cv_after[f'{k}_after']:.4f}")
+    add("Décision d'adoption prise avant la lecture du test (règle O8)", len(adopt) == 2)
+    return pd.DataFrame(rows)
+
+
+def run_analysis(prepared: dict | None = None, before: dict | None = None, project_root=None) -> dict:
+    """Phase O4. Ordre imposé : modèles finaux et seuils (validation) → décision d'adoption → **puis** test."""
+    p = prepared or ml.run_prepare()
+    data = p["data"]
+    folds = make_folds(data["train"]["meta"], data["train"]["y"])
+    if before is None:
+        before = before_scores(data, folds)[1]
+    models = final_models(data, project_root)
+    cv = {"logistic_before": before["logistic"]["mean"], "boosting_before": before["boosting"]["mean"]}
+    for k in N_TRIALS:
+        cv[f"{k}_after"] = cross_validate(lambda k=k: make_tuned(k, CHOSEN[k]), data, folds)["mean"]
+    valid = valid_table(models, data)
+    adopt = adoption(cv, valid)
+    # --- le test n'est lu qu'à partir d'ici, une fois par variante ---
+    test, per_stop = test_table(models, data)
+    return {"models": models, "cv": cv, "valid": valid, "adoption": adopt, "test": test,
+            "per_stop": per_stop_comparison(per_stop), "significance": paired_bootstrap(models, data),
+            "importances": param_importances(project_root),
+            "overfitting": overfitting_table(models, data, cv, test, valid),
+            "checks": analysis_checks(models, data, cv, adopt, project_root)}
+
+
 if __name__ == "__main__":       # uv run python -m indusense.ml_optimize logistic|boosting
     import sys
     optimize(sys.argv[1], progress=True)
