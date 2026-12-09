@@ -316,3 +316,236 @@ def run_folds(prepared: dict | None = None) -> dict:
     return {"stops": stop_table(meta, y), "cuts": possible_cuts(meta, y), "folds": folds, "fold_table": fold_table(folds, meta, y),
             "preprocessing": prep, "checks": checks, "before": before, "before_detail": res,
             "decision": "GO" if (checks["résultat"] == "OK").all() else "NO-GO"}
+
+
+# =============================================================================================
+# Phase O2 — Méthode et espace de recherche
+# =============================================================================================
+
+def method_table() -> pd.DataFrame:
+    """Grid Search, Randomized Search et Optuna : principe, avantages, limites, et adéquation à notre cas (O1)."""
+    return pd.DataFrame([
+        {"méthode": "Grid Search", "principe": "essaie toutes les combinaisons d'une grille fixée à l'avance",
+         "avantages": "exhaustif sur la grille ; reproductible ; simple à expliquer",
+         "limites": "coût exponentiel avec le nombre d'hyperparamètres (6 pour le boosting → des milliers "
+                    "d'essais) ; valeurs discrètes seulement ; beaucoup d'essais sur des paramètres sans effet",
+         "notre cas": "gardée comme référence pour `C` seul (15 valeurs) ; impraticable pour le boosting "
+                      "(essais d'environ 45 s)"},
+        {"méthode": "Randomized Search", "principe": "tire N combinaisons au hasard dans des lois "
+                                                     "(uniforme, log-uniforme)",
+         "avantages": "budget fixé d'avance ; plages continues ; meilleur qu'une grille quand peu "
+                      "d'hyperparamètres comptent",
+         "limites": "n'apprend pas des essais passés ; pas d'élagage ; résultat variable d'un tirage à l'autre",
+         "notre cas": "possible, mais gaspille des essais coûteux du boosting dans des zones déjà jugées mauvaises"},
+        {"méthode": "Optuna (TPE)", "principe": "modèle probabiliste des bons et des mauvais essais (TPE) : propose "
+                                                "les zones prometteuses ; élague les essais mauvais en cours de route",
+         "avantages": "bon réglage en moins d'essais ; espaces continus et conditionnels (poids libre seulement "
+                      "si choisi) ; élagage ; importance des hyperparamètres intégrée ; lien avec MLflow",
+         "limites": "dépendance en plus ; plus difficile à expliquer ; peut « sur-optimiser » un score bruité "
+                    "(3 plis, 12 arrêts évalués)",
+         "notre cas": "**retenue** : 3 hyperparamètres continus et conditionnels pour la logistique, 6 pour un "
+                      "boosting coûteux ; élagage et importance demandés par la consigne"},
+    ])
+
+
+SAGA_TOL = 1e-3           # O0 : saga jusqu'à 28 s par ajustement avec la tolérance par défaut (1e-4), 3,7 s ici
+SAGA_MAX_ITER = 5000
+
+LOGISTIC_SPACE = [
+    {"hyperparamètre": "C", "plage": "log-uniforme [1e-5 ; 10]",
+     "rôle": "inverse de la régularisation : petit C = coefficients écrasés, grand C = modèle libre",
+     "avant": "0,001"},
+    {"hyperparamètre": "l1_ratio", "plage": "uniforme [0 ; 1]",
+     "rôle": "0 = L2 (coefficients réduits), 1 = L1 (coefficients mis à 0 : sélection de variables), entre les "
+             "deux = elastic net", "avant": "0 (L2)"},
+    {"hyperparamètre": "poids des arrêts", "plage": "« balanced » (≈ 23) ou poids libre log-uniforme [1 ; 50]",
+     "rôle": "importance d'une journée positive dans la perte : déplace le compromis précision / rappel",
+     "avant": "balanced"},
+]
+LOGISTIC_FIXED = {"solver": "saga", "tol": SAGA_TOL, "max_iter": SAGA_MAX_ITER, "random_state": RANDOM_STATE}
+
+BOOSTING_SPACE = [
+    {"hyperparamètre": "learning_rate", "plage": "log-uniforme [0,01 ; 0,3]",
+     "rôle": "pas de chaque arbre : petit = apprentissage lent et prudent", "avant": "0,1"},
+    {"hyperparamètre": "max_iter", "plage": "entier [50 ; 500]", "rôle": "nombre d'arbres", "avant": "300"},
+    {"hyperparamètre": "max_leaf_nodes", "plage": "entier [4 ; 31]",
+     "rôle": "taille de chaque arbre, donc ordre des interactions", "avant": "7"},
+    {"hyperparamètre": "min_samples_leaf", "plage": "entier log-uniforme [10 ; 300]",
+     "rôle": "lignes minimales par feuille : grand = moins de mémorisation", "avant": "50"},
+    {"hyperparamètre": "l2_regularization", "plage": "log-uniforme [1e-3 ; 10]",
+     "rôle": "pénalise les valeurs extrêmes des feuilles", "avant": "1,0"},
+    {"hyperparamètre": "max_features", "plage": "uniforme [0,2 ; 1,0]",
+     "rôle": "part des variables tirées à chaque nœud : contre la mémorisation", "avant": "1,0 (toutes)"},
+]
+
+N_TRIALS = {"logistic": 200, "boosting": 60}           # O5
+N_STARTUP = {"logistic": 20, "boosting": 10}            # essais tirés au hasard avant que TPE ne prenne la main
+PRUNE_AFTER_FOLD = 2      # élagage du boosting : décidé sur les plis 1 et 2 (9 arrêts), jamais sur le seul pli 1 (2)
+TIE_TOLERANCE = 0.002     # à 0,002 de PR-AUC du meilleur essai près, on retient le réglage le plus simple
+C_REF_GRID = [float(c) for c in np.logspace(-6, 1, 15)]   # grille de référence (O1) : C seul (1e-6 à 10, une demi-décade), réglage de model-v1
+
+
+def space_table(key: str) -> pd.DataFrame:
+    return pd.DataFrame(LOGISTIC_SPACE if key == "logistic" else BOOSTING_SPACE)
+
+
+def suggest(trial, key: str) -> dict:
+    """Tirage des hyperparamètres d'un essai. Pour la logistique, le poids libre n'est tiré que si l'essai choisit
+    « libre » (espace conditionnel)."""
+    if key == "logistic":
+        params = {"C": trial.suggest_float("C", 1e-5, 10.0, log=True),
+                  "l1_ratio": trial.suggest_float("l1_ratio", 0.0, 1.0),
+                  "weight": trial.suggest_categorical("weight", ["balanced", "libre"])}
+        if params["weight"] == "libre":
+            params["w_pos"] = trial.suggest_float("w_pos", 1.0, 50.0, log=True)
+        return params
+    return {"learning_rate": trial.suggest_float("learning_rate", 0.01, 0.3, log=True),
+            "max_iter": trial.suggest_int("max_iter", 50, 500),
+            "max_leaf_nodes": trial.suggest_int("max_leaf_nodes", 4, 31),
+            "min_samples_leaf": trial.suggest_int("min_samples_leaf", 10, 300, log=True),
+            "l2_regularization": trial.suggest_float("l2_regularization", 1e-3, 10.0, log=True),
+            "max_features": trial.suggest_float("max_features", 0.2, 1.0)}
+
+
+def make_logistic(C: float, l1_ratio: float, weight: str = "balanced", w_pos: float | None = None):
+    """Même préprocesseur que `model-v1` ; régression logistique elastic net (`saga`)."""
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.pipeline import Pipeline
+
+    cw = "balanced" if weight == "balanced" else {0: 1.0, 1: float(w_pos)}
+    return Pipeline([("prep", gold.make_preprocessor(ml.MODEL_ONE_HOT)),
+                     ("model", LogisticRegression(C=C, l1_ratio=l1_ratio, class_weight=cw, **LOGISTIC_FIXED))])
+
+
+def make_tuned(key: str, params: dict):
+    if key == "logistic":
+        return make_logistic(**params)
+    return mc.make_boosting(**params)
+
+
+def objective(key: str, data: dict, folds: list[dict], prune: bool):
+    """Fonction objectif d'Optuna : PR-AUC moyenne sur les plis (O4). Les détails (écart-type, ROC-AUC, PR-AUC
+    train, durée) sont gardés dans l'essai pour l'analyse et MLflow."""
+    import optuna
+
+    def f(trial):
+        params = suggest(trial, key)
+
+        def report(step, value):
+            if not prune:
+                return
+            trial.report(value, step)
+            if trial.should_prune():
+                raise optuna.TrialPruned()
+
+        r = cross_validate(lambda: make_tuned(key, params), data, folds, report=report)
+        trial.set_user_attr("std", r["std"])
+        trial.set_user_attr("roc_mean", r["roc_mean"])
+        trial.set_user_attr("ratio_mean", r["ratio_mean"])
+        trial.set_user_attr("train_pr_auc", float(r["folds"]["PR-AUC train du pli"].mean()))
+        trial.set_user_attr("fit_s", r["fit_s"])
+        trial.set_user_attr("folds", [round(float(x), 5) for x in r["folds"]["PR-AUC"]])
+        return r["mean"]
+    return f
+
+
+def make_study(key: str, storage: str | None = None, name: str | None = None):
+    """Étude Optuna : TPE avec graine fixe ; élagage médian pour le boosting seulement, après le pli 2."""
+    import optuna
+
+    sampler = optuna.samplers.TPESampler(seed=RANDOM_STATE, n_startup_trials=N_STARTUP[key])
+    pruner = (optuna.pruners.MedianPruner(n_startup_trials=N_STARTUP[key], n_warmup_steps=PRUNE_AFTER_FOLD)
+              if key == "boosting" else optuna.pruners.NopPruner())
+    return optuna.create_study(direction="maximize", sampler=sampler, pruner=pruner, storage=storage,
+                               study_name=name, load_if_exists=storage is not None)
+
+
+def simplicity(key: str, params: dict) -> float:
+    """Plus petit = plus simple. Logistique : régularisation la plus forte (petit C). Boosting : capacité totale
+    (nombre d'arbres × feuilles)."""
+    if key == "logistic":
+        return params["C"]
+    return params["max_iter"] * params["max_leaf_nodes"]
+
+
+def pick_trial(study, key: str):
+    """Règle fixée d'avance : meilleure PR-AUC moyenne ; parmi les essais à moins de `TIE_TOLERANCE` du meilleur, le
+    plus simple."""
+    import optuna
+    done = [t for t in study.trials if t.state == optuna.trial.TrialState.COMPLETE]
+    best = max(t.value for t in done)
+    close = [t for t in done if t.value >= best - TIE_TOLERANCE]
+    return min(close, key=lambda t: simplicity(key, t.params))
+
+
+def reference_grid(data: dict, folds: list[dict]) -> pd.DataFrame:
+    """Grille de référence (O1) : `C` seul, avec le réglage de `model-v1` (L2, lbfgs, balanced), mêmes plis."""
+    rows = []
+    for C in C_REF_GRID:
+        r = cross_validate(lambda C=C: ml.make_model(C=C, class_weight="balanced", with_machine=False), data, folds)
+        rows.append({"C": C, "PR-AUC moyenne (VC)": r["mean"], "écart-type": r["std"],
+                     "PR-AUC train (moyenne des plis)": float(r["folds"]["PR-AUC train du pli"].mean()),
+                     "ROC-AUC moyenne": r["roc_mean"]})
+    return pd.DataFrame(rows)
+
+
+def dry_run(key: str, data: dict, folds: list[dict], n: int = 3) -> pd.DataFrame:
+    """Essai à blanc : quelques essais en mémoire, pour vérifier l'objectif et mesurer la durée d'un essai."""
+    import optuna
+    optuna.logging.set_verbosity(optuna.logging.WARNING)
+    st = make_study(key)
+    t0 = time.perf_counter()
+    st.optimize(objective(key, data, folds, prune=key == "boosting"), n_trials=n)
+    dt = time.perf_counter() - t0
+    return pd.DataFrame([{"modèle": NAMES[key], "essais": n, "durée (s)": round(dt, 1),
+                          "par essai (s)": round(dt / n, 1),
+                          "estimation du budget complet (min)": round(dt / n * N_TRIALS[key] / 60, 1),
+                          "meilleure PR-AUC (VC)": round(st.best_value, 4)}])
+
+
+def space_checks(grid: pd.DataFrame, dry: pd.DataFrame, data: dict, folds: list[dict]) -> pd.DataFrame:
+    rows = []
+
+    def add(label, ok, detail=""):
+        rows.append({"contrôle": label, "résultat": "OK" if ok else "KO", "détail": detail})
+
+    import optuna
+    st = optuna.create_study(sampler=optuna.samplers.RandomSampler(seed=0))
+    tr = st.ask()
+    p = suggest(tr, "logistic")
+    add("Espace logistique : C, l1_ratio et poids tirés dans leurs plages",
+        1e-5 <= p["C"] <= 10 and 0 <= p["l1_ratio"] <= 1, str({k: round(v, 4) if isinstance(v, float) else v
+                                                              for k, v in p.items()}))
+    m = make_logistic(C=0.001, l1_ratio=0.0)
+    add("Logistique en `l1_ratio` seul (pas de `penalty`, déprécié en 1.8)",
+        m.named_steps["model"].get_params()["penalty"] == "deprecated", f"solver={m.named_steps['model'].solver}")
+    tb = st.ask()
+    pb = suggest(tb, "boosting")
+    b = mc.make_boosting(**pb).named_steps["model"]
+    add("Boosting : 6 hyperparamètres réglés ; pondération et absence d'arrêt anticipé conservées",
+        len(pb) == 6 and b.class_weight == "balanced" and b.early_stopping is False)
+    i_ref = int(np.argmin(np.abs(np.log10(grid["C"]) - np.log10(1e-3))))
+    before = cross_validate(lambda: make_before("logistic"), data, folds)["mean"]
+    add("Grille de référence : C = 0,001 redonne le score « avant » de model-v1",
+        abs(grid["PR-AUC moyenne (VC)"].iloc[i_ref] - before) < 1e-9,
+        f"{grid['PR-AUC moyenne (VC)'].iloc[i_ref]:.4f} = {before:.4f}")
+    add("Essai à blanc sans erreur pour les deux modèles", len(dry) == 2 and dry["meilleure PR-AUC (VC)"].notna().all())
+    add("Budget du boosting tenable (≤ 90 min estimées, avant élagage)",
+        float(dry.loc[dry["modèle"] == NAMES["boosting"], "estimation du budget complet (min)"].iloc[0]) <= 90)
+    return pd.DataFrame(rows)
+
+
+def run_space(prepared: dict | None = None, folds: list[dict] | None = None) -> dict:
+    """Phase O2 : méthode, espaces, budgets, grille de référence sur C, essai à blanc. Validation et test non lus."""
+    p = prepared or ml.run_prepare()
+    data = p["data"]
+    folds = folds or make_folds(data["train"]["meta"], data["train"]["y"])
+    grid = reference_grid(data, folds)
+    dry = pd.concat([dry_run("logistic", data, folds), dry_run("boosting", data, folds)], ignore_index=True)
+    checks = space_checks(grid, dry, data, folds)
+    budget = pd.DataFrame([{"modèle": NAMES[k], "essais": N_TRIALS[k], "essais au hasard au départ": N_STARTUP[k],
+                            "élagage": "médian, après le pli 2" if k == "boosting" else "aucun (essais rapides)",
+                            "graine": RANDOM_STATE} for k in N_TRIALS])
+    return {"methods": method_table(), "spaces": {k: space_table(k) for k in N_TRIALS}, "budget": budget,
+            "grid": grid, "dry_run": dry, "checks": checks,
+            "decision": "GO" if (checks["résultat"] == "OK").all() else "NO-GO"}

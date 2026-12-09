@@ -195,9 +195,28 @@ c'est une information en soi.
 >   - Le modèle prévient surtout juste avant l'arrêt. La PR-AUC, métrique optimisée (O4), récompense ces premières
 >     places.
 
-### Phase O2 — Méthode et espace de recherche
-- [ ] Méthode justifiée (tableau ci-dessus, dans le notebook et la synthèse)
-- [ ] Espaces de recherche codés, budgets, graine ; grille de référence sur `C`
+### Phase O2 — Méthode et espace de recherche — ✅ 09/12
+- [x] Méthode justifiée (tableau ci-dessus, dans le notebook et la synthèse)
+- [x] Espaces de recherche codés, budgets, graine ; grille de référence sur `C`
+
+> **Résultat phase O2 (09/12)** — GO, 6 contrôles OK.
+>
+> - **Méthode** : Optuna, TPE avec graine 0.
+>   - Les premiers essais sont tirés au hasard : 20 pour la logistique, 10 pour le boosting.
+>   - Élagage médian pour le boosting seulement, **après le pli 2** (9 arrêts), jamais sur le seul pli 1 (2 arrêts).
+> - **Règle de choix fixée d'avance** : meilleure PR-AUC moyenne ; à 0,002 près, le réglage le plus simple (plus
+>   petit `C`, ou moins d'arbres × feuilles).
+> - **Plages de recherche codées** :
+>   - logistique : `C`, `l1_ratio`, et un poids `balanced` ou libre (espace conditionnel) ;
+>   - boosting : 6 hyperparamètres.
+> - **Grille de référence** : 15 valeurs de `C`, de 1e-6 à 10 par demi-décade (le pas de 0,001 est inclus).
+>   **`C` = 0,001, la valeur de `model-v1`, est aussi le meilleur `C` en validation croisée** : 0,129, avec le plus
+>   petit écart-type (0,008).
+>   - Au-delà, la PR-AUC train monte jusqu'à 0,93, mais la validation croisée baisse à 0,11 et devient instable :
+>     c'est le sur-apprentissage.
+>   - En dessous de 1e-4, le modèle est bridé (0,09).
+> - **Essai à blanc** : 3,5 s par essai pour la logistique, soit environ 12 min pour 200 essais ; 50 s par essai
+>   pour le boosting, soit environ 54 min pour 60 essais sans élagage.
 
 ### Phase O3 — Optimisation
 - [ ] Étude Optuna, logistique (200 essais)
