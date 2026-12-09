@@ -143,10 +143,32 @@ annoncés se comparent aussi un par un (5 arrêts).
 
 > **Résultat phase C0 (09/12)** — GO. Prochaine étape : phase C1 (les deux modèles et leur justification).
 
-### Phase C1 — Les deux modèles et leur justification (`make_forest`, `make_boosting`)
+### Phase C1 — Les deux modèles et leur justification (`make_forest`, `make_boosting`, `run_setup`) — ✅ 09/12
 
-- [ ] Fiche de chaque modèle : principe, limite du linéaire dépassée, risques sur nos données
-- [ ] `Pipeline` avec le même préprocesseur que `model-v1`
+- [x] Module `src/indusense/ml_compare.py` : fiche de chaque modèle (`model_sheets`) avec son principe, la limite du
+      linéaire dépassée et les risques sur nos données ; tableau des hyperparamètres (`hyperparameter_table`)
+- [x] `Pipeline` avec le même préprocesseur que `model-v1` (C3) ; hyperparamètres fixes :
+  - forêt : 500 arbres, `class_weight="balanced_subsample"` ;
+  - boosting : `class_weight="balanced"`, **`early_stopping=False`** (une validation interne aléatoire mélangerait
+    passé et avenir) ;
+  - graine 0 pour les deux.
+- [x] Grilles : forêt 18 combinaisons (`max_depth`, `min_samples_leaf`, `max_features`), boosting 32
+      (`learning_rate`, `max_iter`, `max_leaf_nodes`, `min_samples_leaf`, `l2_regularization`), plus les valeurs par
+      défaut de scikit-learn
+- [x] 14 contrôles OK :
+  - mêmes 122 colonnes et mêmes 126 variables que `model-v1` ;
+  - prétraitement sur le train seul ;
+  - pondération active ;
+  - reproductibilité ;
+  - pas d'arrêt anticipé ;
+  - mêmes lignes d'apprentissage ;
+  - taille des grilles ;
+  - test non lu.
+- [x] Durée d'un ajustement (valeurs par défaut) : logistique 0,2 s, forêt 2,6 s, boosting 17,8 s
+- [x] Notebook `IA_ML_Comparaison.ipynb`, partie 1
+
+> **Résultat phase C1 (09/12)** — GO. Prochaine étape : phase C2. La grille du boosting représente plusieurs minutes
+> de calcul ; elle sera lancée en arrière-plan.
 
 ### Phase C2 — Réglage sur la validation (`tune_forest`, `tune_boosting`)
 
