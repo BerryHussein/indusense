@@ -71,7 +71,7 @@ référentiel machines/maintenance).
 - **Optimisation des hyperparamètres terminée** (09/12, branche `feature/ml-optimisation`, créée depuis
   `feature/ml-comparaison`).
   - Documents : plan `docs/PLAN_ML_OPTIMISATION.md`, formulaire `docs/FORMULAIRE_ML_OPTIMISATION.md` (O1–O11),
-    synthèse d'une page `docs/OPTIMISATION_ML.md`.
+    synthèse d'une page `docs/OPTIMISATION_ML.md`, support pour l'oral `docs/PROCEDURE_OPTIMISATION.md`.
   - Code : module `src/indusense/ml_optimize.py`, notebook `IA_ML_Optimisation.ipynb` (parties 1 à 5).
   - Méthode : Optuna (TPE, graine 0), avec une validation croisée temporelle sur le train (**3 plis** : 4 auraient
     coupé un arrêt), une purge de 7 jours et la PR-AUC moyenne comme métrique.
