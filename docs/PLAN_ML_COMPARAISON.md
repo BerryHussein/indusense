@@ -221,12 +221,22 @@ annoncés se comparent aussi un par un (5 arrêts).
 > - **Interprétabilité** : la forêt s'appuie d'abord sur l'âge et la capacité de la machine. La capacité prend
 >   15 valeurs pour 15 machines : la forêt reconstitue l'identité retirée en M14.
 
-### Phase C4 — Analyse et recommandation
+### Phase C4 — Analyse et recommandation — ✅ 09/12
 
-- [ ] Analyse : le plus performant, la significativité de l'écart, le prix (temps, interprétabilité, complexité)
-- [ ] Recommandation argumentée (performance, interprétabilité, besoins de la maintenance : alertes lisibles,
-      explicables à un technicien, coût des fausses alertes)
-- [ ] Rapport `docs/COMPARAISON_ML.md`, autonome et lisible par le formateur
+- [x] Analyse : le plus performant, la significativité de l'écart, le prix (temps, interprétabilité, complexité),
+      et pourquoi les arbres échouent sur ces données
+- [x] Recommandation argumentée selon les critères C7 (performance, résultat métier, interprétabilité, coût, règle de
+      départage)
+- [x] Rapport `docs/COMPARAISON_ML.md`, autonome et lisible par le formateur ; notebook, partie 4 (synthèse)
+
+> **Résultat phase C4 (09/12)** — **recommandation : garder la régression logistique `model-v1`.**
+>
+> - Elle est meilleure sur toutes les métriques, significativement meilleure que la forêt et non départagée du
+>   boosting en PR-AUC.
+> - Elle a 10 fois moins de fausses alertes que le boosting.
+> - Elle est la seule explicable par le sens des effets, et la moins chère.
+>
+> Pas de `model-v2` (C5, C7).
 
 ### Phase C5 — Livraison
 
