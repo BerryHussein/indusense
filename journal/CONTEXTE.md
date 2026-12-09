@@ -124,7 +124,7 @@ référentiel machines/maintenance).
 ## Prochaines étapes
 
 - PR `feature/machine-learning` après validation du formateur.
-- Pousser `feature/ml-comparaison` (avec accord) ; PR après validation du formateur.
+- PR `feature/ml-comparaison` → `feature/machine-learning` après validation du formateur (branche poussée le 09/12).
 - B7 (optimisation) : arbres / XGBoost (`scale_pos_weight`), calibration, grille de `C` élargie, validation croisée
   temporelle, variables relatives à la machine ou à la saison (gold-v2). B8 : documentation.
 
