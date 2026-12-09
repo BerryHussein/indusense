@@ -170,21 +170,56 @@ annoncés se comparent aussi un par un (5 arrêts).
 > **Résultat phase C1 (09/12)** — GO. Prochaine étape : phase C2. La grille du boosting représente plusieurs minutes
 > de calcul ; elle sera lancée en arrière-plan.
 
-### Phase C2 — Réglage sur la validation (`tune_forest`, `tune_boosting`)
+### Phase C2 — Réglage sur la validation (`tune_model`, `frozen_view`, `run_tune`) — ✅ 09/12
 
-- [ ] Valeurs par défaut évaluées, puis grille : PR-AUC de validation, IC par arrêt, temps d'entraînement
-- [ ] Combinaison retenue par la règle fixée d'avance ; écart train / validation (sur-apprentissage)
-- [ ] Seuil F2 de chaque modèle sur la validation ; lecture par arrêt
-- [ ] Contrôles : train seul, test non lu, reproductibilité
+- [x] Valeurs par défaut évaluées, puis grille (forêt 18, boosting 32) : PR-AUC de validation, temps d'ajustement.
+      Calcul de 645 s, dont environ 17 s par ajustement du boosting, ralenti par la pondération des classes.
+- [x] Combinaisons retenues par la règle fixée d'avance :
+  - forêt : `max_depth` = 4, `min_samples_leaf` = 5, `max_features` = `sqrt` ;
+  - boosting : `learning_rate` = 0,1, `max_iter` = 300, `max_leaf_nodes` = 7, `min_samples_leaf` = 50,
+    `l2_regularization` = 1.
+- [x] Seuil F2 de chaque modèle sur la validation ; lecture par arrêt ; référence « toujours alerter » ajoutée
+      (`always_alert`) pour juger les seuils
+- [x] 7 contrôles OK : grilles complètes, une combinaison retenue par la règle, train seul, test non lu
+- [x] Notebook, partie 2
 
-### Phase C3 — Évaluation sur le test et comparaison (`compare_models`)
+> **Résultat phase C2 (09/12)** — GO.
+>
+> | Validation (plancher 0,028) | PR-AUC (IC 90 %) | PR-AUC train | ROC-AUC | Négatifs en alerte | Fausses alertes / semaine |
+> |---|---|---|---|---|---|
+> | Logistique (`model-v1`) | **0,095** (0,038 – 0,166) | 0,23 | 0,52 | 5 % | 5,1 |
+> | Forêt | 0,079 (0,016 – 0,183) | 0,92 | 0,38 | 99 % | 101,3 |
+> | Boosting | 0,034 (0,026 – 0,071) | 1,00 | 0,55 | 58 % | 59,4 |
+>
+> - Les arbres **sur-apprennent** les 16 arrêts du train et ne battent pas la logistique.
+> - Le seuil F2 de la forêt revient à « toujours alerter » (F2 0,125 contre 0,124).
+> - Les grilles ne sont **pas** modifiées après coup.
 
-- [ ] Les trois modèles figés évalués **une fois** sur le test, avec le même code
-- [ ] Tableau comparatif : PR-AUC (IC), ROC-AUC, précision, rappel, F2, MCC, arrêts annoncés, anticipation, fausses
-      alertes par semaine, temps, taille
-- [ ] Bootstrap apparié : différences de PR-AUC et leurs intervalles
-- [ ] Interprétabilité : importances par permutation des trois modèles, et comparaison avec les coefficients de la
-      logistique
+### Phase C3 — Évaluation sur le test et comparaison (`frozen_models`, `test_table`, `paired_bootstrap`, `cost_table`, `permutation_importances`, `run_compare`) — ✅ 09/12
+
+- [x] Les trois modèles figés évalués **une fois** sur le test, avec le même code :
+  - `model-v1` rechargé depuis DVC ;
+  - forêt et boosting réajustés avec les combinaisons de C2 (`CHOSEN`, contrôlé contre `run_tune`).
+- [x] Tableau comparatif : PR-AUC (IC), ROC-AUC, précision, rappel, F2, MCC, négatifs en alerte, arrêts annoncés,
+      anticipation, fausses alertes par semaine, plus la référence « toujours alerter » ; comparaison arrêt par arrêt
+- [x] Bootstrap apparié (1 000 tirages, mêmes blocs) : différence de PR-AUC et son intervalle à 90 %
+- [x] Coût : ajustement (médiane de 3), prédiction de 1 000 lignes, taille, hyperparamètres, lecture
+- [x] Interprétabilité : importance par permutation sur la validation (même méthode pour les trois)
+- [x] 5 contrôles OK ; notebook, partie 3
+
+> **Résultat phase C3 (09/12)** — GO.
+>
+> | Test (plancher 0,015) | PR-AUC (IC 90 %) | ROC-AUC | Négatifs en alerte | Fausses alertes / semaine | Ajustement | Taille |
+> |---|---|---|---|---|---|---|
+> | **Logistique** | **0,055** (0,025 – 0,113) | **0,79** | **6,5 %** | **6,7** | 0,1 s | 27 Ko |
+> | Boosting | 0,042 (0,011 – 0,124) | 0,73 | 65 % | 66,8 | 18,6 s | 454 Ko |
+> | Forêt | 0,023 (0,008 – 0,068) | 0,51 | 100 % | 103,4 | 2,4 s | 1 069 Ko |
+>
+> - **Significativité** :
+>   - forêt − logistique : −0,032 (−0,069 ; −0,005), la logistique est **significativement meilleure** ;
+>   - boosting − logistique : −0,013 (−0,051 ; +0,030), **non départagés**.
+> - **Interprétabilité** : la forêt s'appuie d'abord sur l'âge et la capacité de la machine. La capacité prend
+>   15 valeurs pour 15 machines : la forêt reconstitue l'identité retirée en M14.
 
 ### Phase C4 — Analyse et recommandation
 
