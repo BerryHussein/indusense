@@ -286,7 +286,13 @@ c'est une information en soi.
 - [ ] `docs/OPTIMISATION_ML.md` : **une page** (méthode, justification, espace, résultats, conclusion), prête pour
       l'oral
 - [ ] Notebook, README, `CONTEXTE.md`, journal
-- [ ] `model-v2` (DVC et tag) seulement si la règle d'adoption le décide
+- [x] `model-v2` (DVC et tag) seulement si la règle d'adoption le décide. **Fait le 09/12, sur décision de
+      l'utilisateur après O4** :
+  - `models/logreg_v2/` (modèle et fiche JSON) suivi par DVC et poussé dans la réserve locale ;
+  - fiche MODEL-V2 dans `docs/MODEL_VERSIONS.md` ; tag local `model-v2` ;
+  - 7 contrôles OK : rechargement identique, écriture reproductible, réglage figé, gold-v1, aucune colonne
+    interdite, `model-v1` intact ;
+  - `ml.load_model(model_dir=…)` charge l'une ou l'autre version.
 - [ ] Commit ; push et tag avec accord
 
 ## Décisions (formulaire [FORMULAIRE_ML_OPTIMISATION.md](FORMULAIRE_ML_OPTIMISATION.md) rempli le 09/12/2026)

@@ -18,6 +18,7 @@ le test ne sont jamais lus ici.
 from __future__ import annotations
 
 import time
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -956,6 +957,128 @@ def run_analysis(prepared: dict | None = None, before: dict | None = None, proje
             "importances": param_importances(project_root),
             "overfitting": overfitting_table(models, data, cv, test, valid),
             "checks": analysis_checks(models, data, cv, adopt, project_root)}
+
+
+
+# =============================================================================================
+# Sauvegarde de model-v2 (décision de l'utilisateur après O4, règle O8)
+# =============================================================================================
+
+MODEL_V2 = "model-v2"
+MODEL_V2_DIR = Path("models") / "logreg_v2"           # suivi par DVC, comme models/logreg_v1
+
+
+def _part_metrics(model, thr: float, data: dict, part: str) -> dict:
+    """Mêmes mesures que la fiche de model-v1 (`ml.model_card`), pour une partie."""
+    from sklearn.metrics import average_precision_score, roc_auc_score
+
+    d = data[part]
+    p = model.predict_proba(d["X"])[:, 1]
+    ci = ml.bootstrap_by_stop(d["y"], p, d["meta"])
+    c = ml.confusion(d["y"], p, thr)
+    _, ev = ml.event_view(d["meta"], d["y"], p, thr)
+    out = {"PR-AUC": float(average_precision_score(d["y"], p)), "IC 90 % bas": ci["low"], "IC 90 % haut": ci["high"],
+           "plancher": float(d["y"].mean()), "ROC-AUC": float(roc_auc_score(d["y"], p)),
+           **{k: float(c[k]) for k in ("précision", "rappel", "F2", "MCC")}}
+    out.update({k: (float(v) if v is not None else None) for k, v in ev.items()})
+    return out
+
+
+def model_card_v2(prepared: dict, model, thr: float, project_root=None) -> dict:
+    """Fiche de model-v2, au format de celle de model-v1 (mêmes clés), plus l'origine de l'optimisation."""
+    import platform
+
+    import sklearn
+    from indusense.db import PROJECT_ROOT
+
+    root = Path(project_root or PROJECT_ROOT)
+    data = prepared["data"]
+    lr = model.named_steps["model"]
+    folds = make_folds(data["train"]["meta"], data["train"]["y"])
+    return {
+        "version": MODEL_V2,
+        "replaces": ml.MODEL_VERSION,
+        "task": f"classification binaire : arrêt non planifié dans les {gold.HORIZON_DAYS} jours, une prédiction par "
+                "machine et par jour (t = 00:00 UTC du lendemain)",
+        "code_commit": ml._git_head(root),
+        "gold": {"tag": "gold-v1", "file": ml.GOLD_FILE.as_posix(), "md5": prepared["version"]["md5_file"]},
+        "training": {"fitted_on": "train", "rows": int(len(data["train"]["y"])),
+                     "positives": int(data["train"]["y"].sum())},
+        "pipeline": {"preprocessing": "gold.make_preprocessor(one_hot=MODEL_ONE_HOT) : médiane → RobustScaler, "
+                                      "one-hot modèle / ligne, criticité ordinale, indicateurs inchangés",
+                     "one_hot": ml.MODEL_ONE_HOT, "machine_one_hot": False, "model": "LogisticRegression",
+                     "C": float(lr.C), "l1_ratio": float(lr.l1_ratio),
+                     "class_weight": {str(k): float(v) for k, v in lr.class_weight.items()},
+                     "solver": lr.solver, "tol": float(lr.tol), "max_iter": lr.max_iter},
+        "input_columns": list(model.named_steps["prep"].feature_names_in_),
+        "features_after_preprocessing": int(lr.coef_.shape[1]),
+        "decision_threshold": float(thr),
+        "threshold_rule": "F2 maximal sur la validation (M7), à égalité le seuil le plus haut",
+        "optimization": {"method": "Optuna, TPE (graine 0), 200 essais", "study": STUDY_NAMES["logistic"],
+                         "trial": 31, "space": "C log [1e-5 ; 10], l1_ratio [0 ; 1], poids balanced ou libre [1 ; 50]",
+                         "cross_validation": f"{len(folds)} plis temporels sur le train, fenêtre croissante, purge "
+                                             "7 j, aucun arrêt coupé", "metric": "PR-AUC moyenne sur les plis",
+                         "cv_pr_auc": 0.13510112692859108, "cv_pr_auc_before": 0.12866883693823497,
+                         "adoption_rule": "O8 : meilleur que model-v1 en validation croisée et sur la validation, "
+                                          "décidé avant le test"},
+        "metrics": {s: _part_metrics(model, thr, data, s) for s in ("valid", "test")},
+        "environment": {"python": platform.python_version(), "scikit-learn": sklearn.__version__,
+                        "pandas": pd.__version__},
+        "usage": "proba = model.predict_proba(X)[:, 1] ; alerte si proba >= decision_threshold. X = colonnes "
+                 "input_columns du Gold canonique (lignes usable). Score non calibré (poids des arrêts 1,8) : ce n'est "
+                 "pas une probabilité réelle de panne. joblib = pickle : ne charger que des fichiers de confiance.",
+        "limits": ["24 arrêts au total (16 / 3 / 5) : larges intervalles",
+                   "gain sur model-v1 non significatif (bootstrap apparié sur le test : +0,018, IC 90 % −0,004 ; "
+                   "+0,051), mais de même sens en validation croisée, en validation et sur le test",
+                   "réglage retenu = pic isolé de la recherche (écart-type entre plis 0,029)",
+                   "alertes souvent fondées sur des incidents déjà survenus", "probabilités non calibrées",
+                   "2 arrêts du test tronqués par la limite de maturité"],
+        "decisions": "docs/FORMULAIRE_ML_OPTIMISATION.md (O1–O11), docs/PLAN_ML_OPTIMISATION.md",
+    }
+
+
+def save_model_v2(prepared: dict | None = None, project_root=None) -> dict:
+    """Réentraîne la logistique optimisée sur le train (déterministe), choisit le seuil F2 sur la validation, écrit
+    `models/logreg_v2/` (modèle + fiche) et contrôle le rechargement. `dvc add` / `dvc push` / tag ensuite."""
+    import json
+    import tempfile
+
+    import joblib
+    from indusense.db import PROJECT_ROOT
+
+    root = Path(project_root or PROJECT_ROOT)
+    p = prepared or ml.run_prepare(root)
+    data = p["data"]
+    model, thr = final_models(data, root)["logistic_after"]
+    card = model_card_v2(p, model, thr, root)
+    d = root / MODEL_V2_DIR
+    d.mkdir(parents=True, exist_ok=True)
+    joblib.dump(model, d / ml.MODEL_FILE.name)
+    (d / ml.CARD_FILE.name).write_text(json.dumps(card, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    md5 = ml.md5_file(d / ml.MODEL_FILE.name)
+    loaded, back = ml.load_model(root, MODEL_V2_DIR)
+    with tempfile.TemporaryDirectory() as tmp:
+        joblib.dump(model, Path(tmp) / "m.joblib")
+        stable = ml.md5_file(Path(tmp) / "m.joblib") == md5
+    forbidden = set(gold.TARGET_COLUMNS) | set(gold.LEAKAGE_COLUMNS) | set(ml.TECHNICAL_COLUMNS) | {"day", "predicted_at"}
+    rows = [
+        ("Modèle rechargé = mêmes probabilités sur train, valid et test",
+         all(np.array_equal(loaded.predict_proba(data[s]["X"]), model.predict_proba(data[s]["X"])) for s in ml.SPLITS), ""),
+        ("Écriture reproductible (même md5 sur deux écritures)", stable, md5[:8]),
+        ("Fiche relue identique", back == card, (MODEL_V2_DIR / ml.CARD_FILE.name).as_posix()),
+        ("Réglage = réglage figé en O3 (C, l1_ratio, poids)",
+         np.isclose(back["pipeline"]["C"], CHOSEN["logistic"]["C"])
+         and np.isclose(back["pipeline"]["l1_ratio"], CHOSEN["logistic"]["l1_ratio"])
+         and np.isclose(back["pipeline"]["class_weight"]["1"], CHOSEN["logistic"]["w_pos"]), ""),
+        ("Gold d'entraînement = gold-v1 (md5)", back["gold"]["md5"] == ml.gold_version(root)["md5_dvc"],
+         back["gold"]["md5"][:8]),
+        ("Aucune colonne interdite en entrée du modèle", not (set(back["input_columns"]) & forbidden),
+         f"{len(back['input_columns'])} colonnes"),
+        ("model-v1 inchangé à côté (dossier logreg_v1 intact)",
+         ml.load_model(root)[1]["version"] == ml.MODEL_VERSION, ""),
+    ]
+    chk = pd.DataFrame([{"contrôle": a, "résultat": "OK" if ok else "KO", "détail": x} for a, ok, x in rows])
+    return {"card": card, "md5": md5, "checks": chk, "decision": "GO" if (chk["résultat"] == "OK").all() else "NO-GO"}
 
 
 if __name__ == "__main__":       # uv run python -m indusense.ml_optimize logistic|boosting

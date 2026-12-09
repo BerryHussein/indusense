@@ -860,12 +860,16 @@ def run_save(project_root: Path = PROJECT_ROOT) -> dict:
     return {"saved": saved, "card": card, "checks": chk, "decision": "GO" if (chk["résultat"] == "OK").all() else "NO-GO"}
 
 
-def model_version_doc(card: dict, decision: str, project_root: Path = PROJECT_ROOT) -> Path:
+def model_version_doc(card: dict, decision: str, project_root: Path = PROJECT_ROOT,
+                      model_dir: Path = MODEL_DIR) -> Path:
     """Fiche lisible dans `docs/MODEL_VERSIONS.md` (version la plus récente en tête), depuis la fiche JSON et le
-    pointeur DVC."""
+    pointeur DVC. `model_dir` : dossier versionné (par défaut celui de model-v1)."""
     import yaml
 
-    dvc = yaml.safe_load((project_root / MODEL_DIR.with_suffix(".dvc")).read_text(encoding="utf-8"))["outs"][0]
+    dvc = yaml.safe_load((project_root / model_dir.with_suffix(".dvc")).read_text(encoding="utf-8"))["outs"][0]
+    pl = card["pipeline"]
+    kind = (f"régression logistique elastic net (`l1_ratio` = {pl['l1_ratio']:.4f}, solveur `{pl['solver']}`)"
+            if "l1_ratio" in pl else "régression logistique L2")
     mv, mt = card["metrics"]["valid"], card["metrics"]["test"]
     f = lambda x, n=3: f"{x:.{n}f}".replace(".", ",")  # noqa: E731
     lines = [
@@ -874,10 +878,10 @@ def model_version_doc(card: dict, decision: str, project_root: Path = PROJECT_RO
         "| Élément | Valeur |", "|---|---|",
         f"| Tag Git | `{card['version']}` |",
         f"| Code (commit qui a produit le modèle) | `{card['code_commit']}` |",
-        f"| `{MODEL_DIR.as_posix()}/` (DVC md5) | `{dvc['md5']}` |",
+        f"| `{model_dir.as_posix()}/` (DVC md5) | `{dvc['md5']}` |",
         f"| Gold d'entraînement | `{card['gold']['tag']}` (md5 `{card['gold']['md5']}`) |",
         f"| Tâche | {card['task']} |",
-        f"| Modèle | régression logistique L2, `C` = {card['pipeline']['C']}, `class_weight` = "
+        f"| Modèle | {kind}, `C` = {card['pipeline']['C']}, `class_weight` = "
         f"`{card['pipeline']['class_weight']}`, sans one-hot machine |",
         f"| Entrées | {len(card['input_columns'])} colonnes du Gold canonique → "
         f"{card['features_after_preprocessing']} après prétraitement (appris sur {card['training']['rows']} lignes de "
@@ -900,7 +904,7 @@ def model_version_doc(card: dict, decision: str, project_root: Path = PROJECT_RO
         "**Limites connues** : " + " ; ".join(card["limits"]) + ".", "",
         f"**Utilisation** : {card['usage']}", "",
         f"**Retrouver cette version** : `git switch --detach {card['version']}` puis `uv run dvc checkout` (ou "
-        "`uv run dvc pull` si le cache est vide) ; `joblib.load(\"models/logreg_v1/model.joblib\")`.", "",
+        f"`uv run dvc pull` si le cache est vide) ; `joblib.load(\"{model_dir.as_posix()}/model.joblib\")`.", "",
     ]
     path = project_root / MODEL_VERSIONS_DOC
     head = ("# Versions du modèle\n\n_Une section par version, la plus récente en premier. Chaque version = un commit Git "
@@ -911,12 +915,14 @@ def model_version_doc(card: dict, decision: str, project_root: Path = PROJECT_RO
     return path
 
 
-def load_model(project_root: Path = PROJECT_ROOT) -> tuple[object, dict]:
-    """Recharge le modèle versionné et sa fiche (fichiers de confiance seulement : joblib = pickle)."""
+def load_model(project_root: Path = PROJECT_ROOT, model_dir: Path = MODEL_DIR) -> tuple[object, dict]:
+    """Recharge le modèle versionné et sa fiche (fichiers de confiance seulement : joblib = pickle). Par défaut
+    model-v1 ; `model_dir=Path("models") / "logreg_v2"` pour model-v2."""
     import json
 
     import joblib
-    return joblib.load(project_root / MODEL_FILE), json.loads((project_root / CARD_FILE).read_text(encoding="utf-8"))
+    return (joblib.load(project_root / model_dir / MODEL_FILE.name),
+            json.loads((project_root / model_dir / CARD_FILE.name).read_text(encoding="utf-8")))
 
 
 def run_check_saved(project_root: Path = PROJECT_ROOT, prepared: dict | None = None,
