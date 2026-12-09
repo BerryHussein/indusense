@@ -204,6 +204,35 @@ model, card = ml.load_model()                       # models/logreg_v1/ (joblib 
 alerte = model.predict_proba(X)[:, 1] >= card["decision_threshold"]
 ```
 
+### Comparaison de modèles
+
+Rapport : [docs/COMPARAISON_ML.md](docs/COMPARAISON_ML.md) ; plan : [docs/PLAN_ML_COMPARAISON.md](docs/PLAN_ML_COMPARAISON.md) ;
+choix : [docs/FORMULAIRE_ML_COMPARAISON.md](docs/FORMULAIRE_ML_COMPARAISON.md).
+
+Deux modèles alternatifs sont comparés à `model-v1`, une **forêt aléatoire** et un **gradient boosting** :
+- mêmes données, même préprocesseur, même découpage ;
+- hyperparamètres réglés sur la validation ;
+- test lu une seule fois par modèle.
+
+Résultats sur le test :
+
+| Modèle | PR-AUC | ROC-AUC | Fausses alertes / semaine |
+|---|---|---|---|
+| Régression logistique (`model-v1`) | **0,055** | **0,79** | **6,7** |
+| Gradient boosting | 0,042 | 0,73 | 66,8 |
+| Forêt aléatoire | 0,023 | 0,51 | 103,4 |
+
+**Recommandation : garder `model-v1`.**
+- Contre la forêt, l'écart est significatif.
+- Contre le boosting, l'écart n'est pas significatif en PR-AUC, mais le boosting produit 10 fois plus de fausses
+  alertes ; à écart non significatif, la règle est de garder le modèle le plus simple.
+- La logistique est aussi la plus interprétable et la moins chère.
+
+Aucun `model-v2` n'est produit.
+
+Pour reproduire : `uv run dvc pull`, puis ouvrir `IA_ML_Comparaison.ipynb` et lancer **Run All**. Comptez plusieurs
+minutes : les grilles de réglage sont recalculées.
+
 ## Étape 6 — Versionner avec Git
 
 Configuration locale (ce dépôt uniquement) :

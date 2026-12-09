@@ -238,11 +238,19 @@ annoncés se comparent aussi un par un (5 arrêts).
 >
 > Pas de `model-v2` (C5, C7).
 
-### Phase C5 — Livraison
+### Phase C5 — Livraison — ✅ 09/12
 
-- [ ] Notebook `IA_ML_Comparaison.ipynb` (C5), journal, `CONTEXTE.md`, README
-- [ ] Sauvegarde DVC du modèle recommandé s'il change (`model-v2`), sinon `model-v1` reste la référence
-- [ ] Commit sur `feature/ml-comparaison` (C6) ; push et tag avec accord
+- [x] Notebook `IA_ML_Comparaison.ipynb` (C5), journal, `CONTEXTE.md`, README
+- [x] Sauvegarde DVC du modèle recommandé s'il change (`model-v2`), sinon `model-v1` reste la référence
+- [x] Commit sur `feature/ml-comparaison` (C6) ; push et tag avec accord
+
+> **Résultat phase C5 (09/12)** :
+>
+> - **Pas de nouveau modèle** : le modèle recommandé ne change pas, donc pas de `model-v2`, pas de nouvelle sauvegarde
+>   DVC ni de nouveau tag. `model-v1` reste la référence.
+> - **Fiche de versions** : `docs/MODEL_VERSIONS.md` note la comparaison.
+> - **Livraison** : README (section « Comparaison de modèles ») et `CONTEXTE.md` mis à jour, phase commitée.
+> - **Push** : seulement avec accord.
 
 ## Décisions (formulaire [FORMULAIRE_ML_COMPARAISON.md](FORMULAIRE_ML_COMPARAISON.md) rempli le 09/12/2026)
 

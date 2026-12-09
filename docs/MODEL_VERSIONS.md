@@ -33,3 +33,11 @@ _Une section par version, la plus récente en premier. Chaque version = un commi
 **Utilisation** : proba = model.predict_proba(X)[:, 1] ; alerte si proba >= decision_threshold. X = colonnes input_columns du Gold canonique (lignes usable). Score non calibré (class_weight balanced) : ce n'est pas une probabilité réelle de panne. joblib = pickle : ne charger que des fichiers de confiance.
 
 **Retrouver cette version** : `git switch --detach model-v1` puis `uv run dvc checkout` (ou `uv run dvc pull` si le cache est vide) ; `joblib.load("models/logreg_v1/model.joblib")`.
+
+## Comparaison avec d'autres modèles (09/12/2026)
+
+`model-v1` a été comparé à une forêt aléatoire et à un gradient boosting : mêmes données, même préprocesseur, même
+découpage. Le rapport complet est dans [COMPARAISON_ML.md](COMPARAISON_ML.md).
+
+Sur le test, `model-v1` obtient la meilleure PR-AUC (0,055, contre 0,042 et 0,023) et 10 fois moins de fausses alertes.
+**`model-v1` reste donc le modèle de référence.** Aucune nouvelle version n'est produite.

@@ -57,6 +57,16 @@ référentiel machines/maintenance).
   JSON) suivi par DVC, fiche `docs/MODEL_VERSIONS.md`, tag `model-v1` (poussé avec la branche, 08/12). M13 : notebook seul (pas de
   `METHODO_ML.md` / `CHOIX_ML.md` / `tests/test_ml.py`).
   Pas de PR (après validation du formateur).
+- **Comparaison de modèles terminée** (09/12, branche `feature/ml-comparaison`, créée depuis `feature/machine-learning`).
+  - Documents : plan `docs/PLAN_ML_COMPARAISON.md`, formulaire `docs/FORMULAIRE_ML_COMPARAISON.md` (C1–C7),
+    rapport `docs/COMPARAISON_ML.md`.
+  - Code : module `src/indusense/ml_compare.py`, notebook `IA_ML_Comparaison.ipynb` (parties 1 à 4).
+  - Modèles comparés : forêt aléatoire (500 arbres, `balanced_subsample`) et `HistGradientBoosting` (`balanced`, sans
+    arrêt anticipé). Même préprocesseur que `model-v1`, grilles réglées sur la validation.
+  - Résultats sur le test (PR-AUC) : logistique 0,055, boosting 0,042, forêt 0,023.
+  - Bootstrap apparié : la forêt est significativement moins bonne ; le boosting n'est pas départagé, mais il fait
+    10 fois plus de fausses alertes.
+  - **Recommandation : garder `model-v1`.** Pas de `model-v2`. Pas de `tests/test_ml.py` (C5).
 
 ## Règles et décisions en vigueur
 
@@ -114,8 +124,7 @@ référentiel machines/maintenance).
 ## Prochaines étapes
 
 - PR `feature/machine-learning` après validation du formateur.
-- **Comparaison de modèles** (09/12, branche `feature/ml-comparaison`) : plan `docs/PLAN_ML_COMPARAISON.md`, formulaire
-  `docs/FORMULAIRE_ML_COMPARAISON.md` (C1–C7) ; forêt aléatoire + gradient boosting contre `model-v1` ; phase C0 faite.
+- Pousser `feature/ml-comparaison` (avec accord) ; PR après validation du formateur.
 - B7 (optimisation) : arbres / XGBoost (`scale_pos_weight`), calibration, grille de `C` élargie, validation croisée
   temporelle, variables relatives à la machine ou à la saison (gold-v2). B8 : documentation.
 
@@ -134,4 +143,4 @@ référentiel machines/maintenance).
 - [2026-11-30](2026-11-30.md) — formulaires de questions, réponses du formateur appliquées au Silver (Q03, Q05, Q07, C5, G-Q3), plan Gold (DVC), Gold phases 0 à 4.
 - [2026-12-07](2026-12-07.md) — Gold phases 5 (split temporel, purge 7 jours), 6 (encodage / mise à l'échelle ajustés sur le train) 7 (export parquet, contrat Gold), 8 (DVC, gold-v1) et 9 (documentation : méthodologie, choix, skill gold-dvc) ; rapport des algorithmes de ML (branche `feature/machine-learning`).
 - [2026-12-08](2026-12-08.md) — rapport des métriques d'évaluation ; ML B5 phases 1 à 7 (préparation, déséquilibre, logistique, réglage sans machine, seuil F2, test, modèle `model-v1` versionné par DVC).
-- [2026-12-09](2026-12-09.md) — comparaison de modèles : plan, formulaire (C1–C7), branche `feature/ml-comparaison`, phase C0.
+- [2026-12-09](2026-12-09.md) — comparaison de modèles : plan, formulaire (C1–C7), branche `feature/ml-comparaison`, phases C0 à C5 (forêt aléatoire et gradient boosting contre `model-v1`, rapport `docs/COMPARAISON_ML.md`, `model-v1` gardé).
