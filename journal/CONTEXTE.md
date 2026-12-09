@@ -80,7 +80,7 @@ référentiel machines/maintenance).
   - **`model-v2`** = logistique optimisée : `C` = 0,0148, `l1_ratio` 0,01, poids des arrêts 1,8, seuil 0,195.
     - Validation croisée 0,135, validation 0,105, test 0,072 (contre 0,055 pour `model-v1`) ; 4,7 fausses alertes par
       semaine ; non significatif.
-    - Dossier `models/logreg_v2/` suivi par DVC ; tag `model-v2` local, non poussé ; fiche dans
+    - Dossier `models/logreg_v2/` suivi par DVC ; tag `model-v2` poussé ; fiche dans
       `docs/MODEL_VERSIONS.md`.
     - `ml.load_model(model_dir=…)` charge l'une ou l'autre version.
   - Boosting optimisé non adopté (il apprend le train par cœur).
@@ -145,7 +145,7 @@ référentiel machines/maintenance).
 
 - PR `feature/machine-learning` après validation du formateur.
 - PR `feature/ml-comparaison` → `feature/machine-learning` après validation du formateur (branche poussée le 09/12).
-- Pousser `feature/ml-optimisation` et le tag `model-v2` (avec accord) ; PR après validation du formateur.
+- PR `feature/ml-optimisation` → `feature/ml-comparaison` après validation du formateur (branche et tag `model-v2` poussés le 09/12).
 - B7 (optimisation) : arbres / XGBoost (`scale_pos_weight`), calibration, grille de `C` élargie, validation croisée
   temporelle, variables relatives à la machine ou à la saison (gold-v2). B8 : documentation.
 
