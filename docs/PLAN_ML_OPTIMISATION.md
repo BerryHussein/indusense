@@ -218,10 +218,29 @@ c'est une information en soi.
 > - **Essai à blanc** : 3,5 s par essai pour la logistique, soit environ 12 min pour 200 essais ; 50 s par essai
 >   pour le boosting, soit environ 54 min pour 60 essais sans élagage.
 
-### Phase O3 — Optimisation
-- [ ] Étude Optuna, logistique (200 essais)
-- [ ] Étude Optuna, boosting (60 essais, élagage), lancée en arrière-plan
-- [ ] Études enregistrées hors de Git ; meilleurs réglages figés dans le code (comme `CHOSEN` en C2)
+### Phase O3 — Optimisation — ✅ 09/12
+- [x] Étude Optuna, logistique (200 essais)
+- [x] Étude Optuna, boosting (60 essais, élagage), lancée en arrière-plan
+- [x] Études enregistrées hors de Git ; meilleurs réglages figés dans le code (comme `CHOSEN` en C2)
+
+> **Résultat phase O3 (09/12)** — GO, 6 contrôles OK. Études dans `optuna.db` (hors de Git), réglages figés dans
+> `ml_optimize.CHOSEN`.
+>
+> | Modèle | Essais | Durée | Avant (VC) | Retenu (VC) | Écart-type | PR-AUC train |
+> |---|---|---|---|---|---|---|
+> | Logistique | 200 terminés | 9 min | 0,129 | **0,135** (essai 31) | 0,029 | 0,53 |
+> | Boosting | 35 terminés + 25 élagués | 43 min | 0,079 | **0,105** (essai 38) | 0,091 | 1,00 |
+>
+> - **Logistique** : l'essai retenu est un **pic isolé**.
+>   - Les 169 essais suivants plafonnent autour de 0,13, le niveau de `model-v1`.
+>   - Le gain (+0,006) est plus petit que l'écart-type, qui est 3,5 fois celui de `model-v1`.
+>   - Réglage : `C` = 0,015, `l1_ratio` ≈ 0,01 (pratiquement L2), poids des arrêts **1,8 au lieu d'environ 23**.
+>   - La sélection L1 n'aide pas.
+> - **Boosting** : il progresse, mais reste sous la logistique.
+>   - Le gain est instable (plis 0,05 / 0,21 / 0,05) et le modèle apprend toujours par cœur (train 1,00).
+>   - L'élagage a arrêté 25 essais sur 60.
+> - La règle fixée d'avance retient les deux meilleurs essais. Leur adoption se décidera en O4, sur la validation
+>   (règle O8).
 
 ### Phase O4 — Analyse
 - [ ] Modèles finaux réentraînés sur le train ; seuil F2 sur la validation ; test lu une fois par modèle

@@ -549,3 +549,152 @@ def run_space(prepared: dict | None = None, folds: list[dict] | None = None) -> 
     return {"methods": method_table(), "spaces": {k: space_table(k) for k in N_TRIALS}, "budget": budget,
             "grid": grid, "dry_run": dry, "checks": checks,
             "decision": "GO" if (checks["résultat"] == "OK").all() else "NO-GO"}
+
+
+# =============================================================================================
+# Phase O3 — Optimisation (études Optuna enregistrées dans optuna.db, hors de Git)
+# =============================================================================================
+
+STORAGE_FILE = "optuna.db"                                   # ignoré par Git (O0)
+STUDY_NAMES = {"logistic": "o3-logistic", "boosting": "o3-boosting"}
+
+
+def storage_url(project_root=None) -> str:
+    from pathlib import Path
+    from indusense.db import PROJECT_ROOT
+    return f"sqlite:///{(Path(project_root or PROJECT_ROOT) / STORAGE_FILE).as_posix()}"
+
+
+def optimize(key: str, prepared: dict | None = None, project_root=None, progress: bool = False):
+    """Lance (ou reprend) l'étude jusqu'à `N_TRIALS[key]` essais terminés ou élagués. Utilise le train seul."""
+    import optuna
+
+    optuna.logging.set_verbosity(optuna.logging.INFO if progress else optuna.logging.WARNING)
+    p = prepared or ml.run_prepare()
+    data = p["data"]
+    folds = make_folds(data["train"]["meta"], data["train"]["y"])
+    study = make_study(key, storage=storage_url(project_root), name=STUDY_NAMES[key])
+    finished = [t for t in study.trials if t.state.is_finished()]
+    remaining = N_TRIALS[key] - len(finished)
+    if remaining > 0:
+        study.optimize(objective(key, data, folds, prune=key == "boosting"), n_trials=remaining,
+                       catch=(ValueError,))
+    return study
+
+
+def load_study(key: str, project_root=None):
+    import optuna
+    return optuna.load_study(study_name=STUDY_NAMES[key], storage=storage_url(project_root))
+
+
+def trials_table(study) -> pd.DataFrame:
+    """Un essai par ligne : état, hyperparamètres, PR-AUC moyenne, écart-type, PR-AUC train, durée."""
+    import optuna
+    rows = []
+    for t in study.trials:
+        r = {"essai": t.number, "état": {optuna.trial.TrialState.COMPLETE: "terminé",
+                                          optuna.trial.TrialState.PRUNED: "élagué"}.get(t.state, t.state.name.lower()),
+             "PR-AUC moyenne (VC)": t.value, "écart-type": t.user_attrs.get("std"),
+             "PR-AUC train": t.user_attrs.get("train_pr_auc"), "ROC-AUC moyenne": t.user_attrs.get("roc_mean"),
+             "durée (s)": (t.datetime_complete - t.datetime_start).total_seconds() if t.datetime_complete else None,
+             "PR-AUC à l'élagage": (t.intermediate_values.get(max(t.intermediate_values))
+                                    if t.state == optuna.trial.TrialState.PRUNED and t.intermediate_values else None)}
+        r.update(t.params)
+        rows.append(r)
+    return pd.DataFrame(rows)
+
+
+def search_summary(key: str, study, before: dict) -> dict:
+    """Résumé d'une étude : nombre d'essais, durée, meilleur essai, essai retenu par la règle, comparaison « avant »."""
+    tab = trials_table(study)
+    picked = pick_trial(study, key)
+    done = tab[tab["état"] == "terminé"]
+    return {
+        "table": tab, "picked": picked,
+        "row": {"modèle": NAMES[key], "essais": len(tab), "terminés": len(done),
+                "élagués": int((tab["état"] == "élagué").sum()),
+                "durée totale (min)": round(tab["durée (s)"].sum() / 60, 1),
+                "PR-AUC avant (VC)": before["mean"], "meilleure PR-AUC (VC)": float(done["PR-AUC moyenne (VC)"].max()),
+                "essai retenu": picked.number, "PR-AUC retenue (VC)": picked.value,
+                "écart-type retenu": picked.user_attrs["std"], "PR-AUC train retenue": picked.user_attrs["train_pr_auc"],
+                "gain sur « avant »": picked.value - before["mean"]},
+    }
+
+
+def search_checks(summaries: dict, chosen: dict) -> pd.DataFrame:
+    rows = []
+
+    def add(label, ok, detail=""):
+        rows.append({"contrôle": label, "résultat": "OK" if ok else "KO", "détail": detail})
+
+    for k, s in summaries.items():
+        r = s["row"]
+        add(f"{NAMES[k]} : budget atteint ({N_TRIALS[k]} essais)", r["essais"] >= N_TRIALS[k], str(r["essais"]))
+        add(f"{NAMES[k]} : essai retenu à moins de {TIE_TOLERANCE} du meilleur",
+            r["meilleure PR-AUC (VC)"] - r["PR-AUC retenue (VC)"] <= TIE_TOLERANCE + 1e-12,
+            f"essai {r['essai retenu']}")
+        same = {a: (round(v, 10) if isinstance(v, float) else v) for a, v in s["picked"].params.items()} == \
+               {a: (round(v, 10) if isinstance(v, float) else v) for a, v in chosen.get(k, {}).items()}
+        add(f"{NAMES[k]} : réglage figé dans le code = réglage retenu par la règle", same)
+    return pd.DataFrame(rows)
+
+
+def run_search(prepared: dict | None = None, before: dict | None = None, project_root=None) -> dict:
+    """Phase O3 : reprend ou relit les deux études (optuna.db), applique la règle de choix, vérifie le réglage figé.
+    Si optuna.db est absent, les études sont relancées (environ 1 h) ; la graine fixe redonne les mêmes essais."""
+    p = prepared or ml.run_prepare()
+    data = p["data"]
+    if before is None:
+        folds = make_folds(data["train"]["meta"], data["train"]["y"])
+        before = before_scores(data, folds)[1]
+    summaries = {k: search_summary(k, optimize(k, prepared=p, project_root=project_root), before[k])
+                 for k in N_TRIALS}
+    checks = search_checks(summaries, CHOSEN)
+    return {"summary": pd.DataFrame([s["row"] for s in summaries.values()]),
+            "trials": {k: s["table"] for k, s in summaries.items()},
+            "picked": {k: s["picked"] for k, s in summaries.items()},
+            "studies": {k: load_study(k, project_root) for k in N_TRIALS}, "checks": checks,
+            "decision": "GO" if (checks["résultat"] == "OK").all() else "NO-GO"}
+
+
+def plot_history(search: dict, before: dict):
+    """Historique des deux études : score de chaque essai terminé, meilleur score cumulé, niveau « avant »."""
+    import matplotlib.pyplot as plt
+
+    fig, axes = plt.subplots(1, 2, figsize=(12, 3.6), sharey=True)
+    for ax, k in zip(axes, N_TRIALS):
+        t = search["trials"][k]
+        done = t[t["état"] == "terminé"]
+        ax.scatter(done["essai"], done["PR-AUC moyenne (VC)"], s=14, color=gold.BLUE, alpha=0.6, label="essai terminé")
+        pr = t[t["état"] == "élagué"]
+        if len(pr):
+            ax.scatter(pr["essai"], pr["PR-AUC à l'élagage"], s=14, marker="x", color="#b2bec3",
+                       label="essai élagué (moyenne des plis 1-2)")
+        best = done.set_index("essai")["PR-AUC moyenne (VC)"].reindex(t["essai"]).cummax().ffill()
+        ax.plot(t["essai"], best, color=gold.ORANGE, linewidth=2, label="meilleur jusqu'ici")
+        ax.axhline(before[k]["mean"], color="grey", linestyle=":", linewidth=1.2, label="avant (réglage actuel)")
+        pk = search["picked"][k]
+        ax.scatter([pk.number], [pk.value], s=80, facecolor="none", edgecolor="#d63031", linewidth=1.5,
+                   label=f"retenu (essai {pk.number})")
+        ax.set_title(f"{NAMES[k]} — {len(t)} essais")
+        ax.set_xlabel("essai")
+        ax.spines[["top", "right"]].set_visible(False)
+        ax.legend(frameon=False, fontsize=7, loc="lower right")
+    axes[0].set_ylabel("PR-AUC moyenne (validation croisée)")
+    fig.tight_layout()
+    return fig
+
+
+# Réglages retenus en O3 par la règle de `pick_trial` (essais 31 et 38), figés ici comme `CHOSEN` en C2 ; vérifiés
+# par run_search. La logistique a un poids libre de 1,8 au lieu de « balanced » (≈ 23).
+CHOSEN: dict[str, dict] = {
+    "logistic": {"C": 0.014785195463659837, "l1_ratio": 0.01001126375775077, "weight": "libre",
+                 "w_pos": 1.8354087831446961},
+    "boosting": {"learning_rate": 0.15960090298891963, "max_iter": 278, "max_leaf_nodes": 26, "min_samples_leaf": 38,
+                 "l2_regularization": 2.5878931845497632, "max_features": 0.8102805482440181},
+}
+
+
+if __name__ == "__main__":       # uv run python -m indusense.ml_optimize logistic|boosting
+    import sys
+    optimize(sys.argv[1], progress=True)
