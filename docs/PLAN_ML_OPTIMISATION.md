@@ -167,14 +167,33 @@ c'est une information en soi.
 >   - décision : **`tol=1e-3` fixé pour la recherche**, le budget de 200 essais reste tenable (environ 10 à 20 min).
 > - **`.gitignore`** : `mlflow.db`, `mlruns/`, `mlartifacts/`, `optuna.db`.
 
-### Phase O1 — Validation croisée temporelle sur le train
-- [ ] Plis par blocs de dates en fenêtre croissante, purge de 7 jours
-- [ ] Contrôles :
+### Phase O1 — Validation croisée temporelle sur le train — ✅ 09/12
+- [x] Plis par blocs de dates en fenêtre croissante, purge de 7 jours
+- [x] Contrôles :
   - aucun recouvrement ;
   - au moins 2 arrêts par pli d'évaluation ;
   - préprocesseur réajusté dans chaque pli ;
   - test et validation jamais lus.
-- [ ] Score « avant » : `model-v1` et le boosting C2 évalués avec les **mêmes plis** (la référence de la recherche)
+- [x] Score « avant » : `model-v1` et le boosting C2 évalués avec les **mêmes plis** (la référence de la recherche)
+
+> **Résultat phase O1 (09/12)** — GO, 10 contrôles OK.
+>
+> - **3 plis au lieu de 4 (repli prévu par le plan).** Les bornes sont placées entre deux arrêts, à une date
+>   autorisée : aucun arrêt à moins de 7 jours, comme dans le split du Gold. Aucun arrêt n'est coupé et aucune
+>   journée positive n'est purgée. Avec des bornes en jours entiers, seuls 3 intervalles entre arrêts admettent
+>   une borne (11/07 → 27/07, 28/07 → 21/08, 09/10 → 15/11) : 4 plis auraient obligé à couper un arrêt.
+> - **Les plis** : évaluation du 20/07 au 09/08, du 10/08 au 27/10 et du 28/10 au 04/12, avec **2, 7 et 3 arrêts**.
+>   Les entraînements portent sur 4, 6 et 13 arrêts. 2 070 lignes du train sur 2 685 sont évaluées une fois.
+> - **Prétraitement** : réajusté dans chaque pli. Les médianes sont celles du pli, et 72 à 83 variables ont une
+>   médiane différente de celle de tout le train.
+> - **Score « avant »** (PR-AUC moyenne sur les plis) :
+>   - logistique `model-v1` : **0,129** ± 0,008, soit 3,2 fois le plancher ; PR-AUC train des plis de 0,26 à 0,53 ;
+>   - boosting C2 : **0,079** ± 0,041, soit 1,9 fois le plancher ; PR-AUC train de **1,00** dans tous les plis.
+> - **Constat** : la ROC-AUC de la logistique en validation croisée est proche de 0,5 (0,47 à 0,62).
+>   - Dans presque chaque arrêt, une ou deux journées sont classées tout en haut (rang 0,97 à 1,00), et les autres
+>     sont classées au milieu.
+>   - Le modèle prévient surtout juste avant l'arrêt. La PR-AUC, métrique optimisée (O4), récompense ces premières
+>     places.
 
 ### Phase O2 — Méthode et espace de recherche
 - [ ] Méthode justifiée (tableau ci-dessus, dans le notebook et la synthèse)
@@ -211,7 +230,7 @@ Toutes les recommandations sont retenues, sans commentaire.
 |---|---|---|
 | O1 | Méthode | **Optuna** (TPE et élagage) ; plus une **grille de référence de 15 valeurs de `C`** (log) pour la logistique |
 | O2 | Modèles optimisés | **logistique (`model-v1`) et gradient boosting** ; pas la forêt |
-| O3 | Validation croisée | **4 plis temporels** en fenêtre croissante sur le train, **purge de 7 jours**, au moins 2 arrêts par pli d'évaluation |
+| O3 | Validation croisée | **4 plis temporels** en fenêtre croissante sur le train, **purge de 7 jours**, au moins 2 arrêts par pli d'évaluation. **Appliqué en O1 : 3 plis**, car 4 auraient obligé à couper un arrêt (repli prévu par le plan) |
 | O4 | Métrique optimisée | **PR-AUC moyenne sur les plis** ; écart-type entre plis et ROC-AUC suivis |
 | O5 | Budget | **200 essais** pour la logistique, **60 avec élagage** pour le boosting |
 | O6 | Espaces | poids des arrêts **cherché** (`balanced` ou poids libre de 1 à 50, en log) ; logistique : **`C` et `l1_ratio`** (`saga`) ; boosting : **plages du plan** |
