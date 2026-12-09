@@ -277,10 +277,31 @@ c'est une information en soi.
 >     validation est inchangé (0,030 contre 0,034) : la recherche n'a pas sur-ajusté les plis ;
 >   - boosting : il mémorise toujours, et cet écart grandit (de 0,045 à 0,069).
 
-### Phase O5 — MLflow (optionnel)
-- [ ] Suivi local (`mlruns/` ou `mlflow.db`, ignorés par Git) : un run par essai (hyperparamètres, métriques), et le
+### Phase O5 — MLflow (optionnel) — ✅ 09/12
+- [x] Suivi local (`mlruns/` ou `mlflow.db`, ignorés par Git) : un run par essai (hyperparamètres, métriques), et le
       modèle final enregistré
-- [ ] Lancement de `mlflow ui` et captures de la comparaison des runs
+- [x] Lancement de `mlflow ui` (vérifié : page servie sur 127.0.0.1:5000) ; la comparaison des runs est guidée dans
+      le notebook. Les captures d'écran sont à faire par l'utilisateur.
+
+> **Résultat phase O5 (09/12)** — GO, 8 contrôles OK.
+>
+> - **Expérience `indusense-optimisation`** :
+>   - un run parent par étude, et un run enfant par essai (200 et 60). Chaque essai porte ses hyperparamètres, la
+>     PR-AUC moyenne, son écart-type, la ROC-AUC, la PR-AUC train, la PR-AUC par pli et son état ;
+>   - 4 runs finaux (avant / après) avec leurs mesures en validation croisée, en validation et sur le test, et le
+>     modèle.
+> - **Registre** : `indusense-arret-7j`, version 1 = `model-v1`, version 2 = `model-v2`. Les versions de référence
+>   restent sous DVC.
+> - **Callback Optuna** `mlflow_callback` : il trace chaque essai dès sa fin. Ici, il rejoue les études depuis
+>   `optuna.db`, et la phase peut être rejouée.
+> - **Sécurité** :
+>   - **la télémétrie de MLflow est désactivée** (`MLFLOW_DISABLE_TELEMETRY`, `DO_NOT_TRACK`, et réinitialisation du
+>     client créé à l'import) ;
+>   - les types acceptés par skops sont limités à `numpy.dtype`, plus `TreePredictor` pour le boosting : ce sont nos
+>     propres modèles.
+> - **Constat** : la télémétrie était encore active pendant l'essai à blanc de O0 et pendant une première tentative
+>   de O5. MLflow a pu envoyer des statistiques d'usage anonymes (type d'événement, type de modèle), sans données ni
+>   modèles. Elle est désormais coupée par le code.
 
 ### Phase O6 — Synthèse et livraison
 - [ ] `docs/OPTIMISATION_ML.md` : **une page** (méthode, justification, espace, résultats, conclusion), prête pour

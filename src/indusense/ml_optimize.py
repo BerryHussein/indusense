@@ -1081,6 +1081,193 @@ def save_model_v2(prepared: dict | None = None, project_root=None) -> dict:
     return {"card": card, "md5": md5, "checks": chk, "decision": "GO" if (chk["résultat"] == "OK").all() else "NO-GO"}
 
 
+
+# =============================================================================================
+# Phase O5 — MLflow : suivi local des essais et des modèles finaux
+# =============================================================================================
+
+MLFLOW_DB = "mlflow.db"              # ignorés par Git (O0)
+MLFLOW_ARTIFACTS = "mlruns"
+EXPERIMENT = "indusense-optimisation"
+REGISTERED_MODEL = "indusense-arret-7j"
+
+
+def mlflow_setup(project_root=None):
+    """Suivi local : base sqlite `mlflow.db` et fichiers dans `mlruns/`, à la racine du projet."""
+    import os
+
+    import mlflow
+    from indusense.db import PROJECT_ROOT
+
+    os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
+    os.environ["MLFLOW_DISABLE_TELEMETRY"] = "true"      # rien ne sort de la machine (statistiques d'usage)
+    os.environ["DO_NOT_TRACK"] = "true"
+    from mlflow.telemetry import set_telemetry_client
+    set_telemetry_client()                               # le client créé à l'import est remplacé par « aucun »
+    root = Path(project_root or PROJECT_ROOT)
+    mlflow.set_tracking_uri(f"sqlite:///{(root / MLFLOW_DB).as_posix()}")
+    client = mlflow.MlflowClient()
+    exp = client.get_experiment_by_name(EXPERIMENT)
+    if exp is None:
+        client.create_experiment(EXPERIMENT, artifact_location=(root / MLFLOW_ARTIFACTS).as_uri())
+    mlflow.set_experiment(EXPERIMENT)
+    return client
+
+
+def mlflow_callback(key: str, parent_run_id: str):
+    """Callback Optuna : à brancher sur `study.optimize(..., callbacks=[mlflow_callback(key, parent)])` pour tracer
+    **chaque essai dès qu'il se termine** (un run enfant par essai). Sert aussi à rejouer une étude terminée."""
+    import mlflow
+    import optuna
+
+    def log_trial(study, trial):
+        state = {optuna.trial.TrialState.COMPLETE: "terminé", optuna.trial.TrialState.PRUNED: "élagué"}.get(
+            trial.state, trial.state.name.lower())
+        with mlflow.start_run(run_name=f"{key}-essai-{trial.number:03d}", nested=True, parent_run_id=parent_run_id):
+            mlflow.set_tags({"modèle": NAMES[key], "étude": study.study_name, "essai": trial.number, "état": state,
+                             "phase": "O3"})
+            mlflow.log_params(trial.params)
+            if trial.value is not None:
+                mlflow.log_metric("pr_auc_vc", trial.value)
+                for name, attr in (("pr_auc_vc_std", "std"), ("roc_auc_vc", "roc_mean"),
+                                   ("pr_auc_train_plis", "train_pr_auc"), ("duree_ajustements_s", "fit_s")):
+                    if attr in trial.user_attrs:
+                        mlflow.log_metric(name, trial.user_attrs[attr])
+                for i, v in enumerate(trial.user_attrs.get("folds", []), start=1):
+                    mlflow.log_metric("pr_auc_pli", v, step=i)
+            for step, v in sorted(trial.intermediate_values.items()):
+                mlflow.log_metric("pr_auc_cumulee", v, step=step)     # ce que voit l'élagage
+    return log_trial
+
+
+def _reset_experiment(client):
+    """Rend la phase rejouable : supprime les runs et les versions enregistrées d'une exécution précédente."""
+    exp = client.get_experiment_by_name(EXPERIMENT)
+    for r in client.search_runs([exp.experiment_id], max_results=5000):
+        client.delete_run(r.info.run_id)
+    try:
+        client.delete_registered_model(REGISTERED_MODEL)
+    except Exception:
+        pass
+
+
+def log_studies(project_root=None) -> dict:
+    """Un run parent par étude (méthode, espace, budget, meilleur essai), un run enfant par essai."""
+    import mlflow
+
+    ids = {}
+    for k in N_TRIALS:
+        st = load_study(k, project_root)
+        picked = pick_trial(st, k)
+        with mlflow.start_run(run_name=f"etude-{k}") as parent:
+            mlflow.set_tags({"modèle": NAMES[k], "étude": st.study_name, "phase": "O3", "méthode": "Optuna TPE"})
+            mlflow.log_params({"n_essais": N_TRIALS[k], "essais_hasard_depart": N_STARTUP[k], "graine": RANDOM_STATE,
+                               "elagage": "médian après le pli 2" if k == "boosting" else "aucun",
+                               "metrique": "PR-AUC moyenne, VC temporelle 3 plis",
+                               "espace": "; ".join(f"{r['hyperparamètre']} {r['plage']}" for r in
+                                                   (LOGISTIC_SPACE if k == "logistic" else BOOSTING_SPACE))[:500]})
+            mlflow.log_metric("pr_auc_vc_retenue", picked.value)
+            mlflow.log_metric("essai_retenu", picked.number)
+            cb = mlflow_callback(k, parent.info.run_id)
+            for t in st.trials:
+                cb(st, t)
+            ids[k] = parent.info.run_id
+    return ids
+
+
+def log_final_models(analysis: dict, data: dict) -> pd.DataFrame:
+    """Un run par variante finale (avant / après) : réglage, seuil, mesures VC / validation / test, modèle.
+    `model-v1` et `model-v2` sont inscrits au registre (`indusense-arret-7j`, versions 1 et 2)."""
+    import warnings
+
+    import mlflow
+    import mlflow.sklearn
+
+    va, te = analysis["valid"].set_index("modèle"), analysis["test"].set_index("modèle")
+    rows = []
+    order = ["logistic_before", "logistic_after", "boosting_before", "boosting_after"]
+    register = {"logistic_before": ml.MODEL_VERSION, "logistic_after": MODEL_V2}
+    for v in order:
+        m, thr = analysis["models"][v]
+        n = variant_name(v)
+        est = m.named_steps["model"]
+        params = {a: est.get_params()[a] for a in (
+            ("C", "l1_ratio", "class_weight", "solver") if VARIANTS[v][0] == "logistic" else
+            ("learning_rate", "max_iter", "max_leaf_nodes", "min_samples_leaf", "l2_regularization", "max_features"))}
+        with mlflow.start_run(run_name=f"final-{v}") as run:
+            mlflow.set_tags({"modèle": NAMES[VARIANTS[v][0]], "réglage": VARIANTS[v][1], "phase": "O4",
+                             "version": register.get(v, "non versionné")})
+            mlflow.log_params({**{a: str(x) for a, x in params.items()}, "seuil_f2": thr})
+            mlflow.log_metrics({"pr_auc_vc": analysis["cv"][v], "pr_auc_valid": va.loc[n, "PR-AUC valid"],
+                                "pr_auc_test": te.loc[n, "PR-AUC"], "roc_auc_test": te.loc[n, "ROC-AUC"],
+                                "fausses_alertes_semaine_test": te.loc[n, "fausses alertes / semaine"],
+                                "pr_auc_test_ic_bas": te.loc[n, "IC 90 % bas"],
+                                "pr_auc_test_ic_haut": te.loc[n, "IC 90 % haut"]})
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                # skops (format par défaut de MLflow 3) refuse les types non listés : numpy.dtype (nos encodeurs,
+                # dtype="int8") et, pour le boosting, ses arbres (TreePredictor). Modèles produits ici : types sûrs.
+                trusted = ["numpy.dtype"] + (["sklearn.ensemble._hist_gradient_boosting.predictor.TreePredictor"]
+                                             if VARIANTS[v][0] == "boosting" else [])
+                info = mlflow.sklearn.log_model(m, name="modele", input_example=data["valid"]["X"].head(3),
+                                                skops_trusted_types=trusted,
+                                                registered_model_name=REGISTERED_MODEL if v in register else None)
+            rows.append({"variante": n, "run": run.info.run_id[:8], "modèle enregistré":
+                         f"{REGISTERED_MODEL} v{info.registered_model_version}" if v in register else "—"})
+    return pd.DataFrame(rows)
+
+
+def mlflow_checks(client, ids: dict, final: pd.DataFrame, project_root=None) -> pd.DataFrame:
+    rows = []
+
+    def add(label, ok, detail=""):
+        rows.append({"contrôle": label, "résultat": "OK" if ok else "KO", "détail": detail})
+
+    exp = client.get_experiment_by_name(EXPERIMENT)
+    for k, pid in ids.items():
+        kids = client.search_runs([exp.experiment_id], f"tags.mlflow.parentRunId = '{pid}'", max_results=5000)
+        n_trials = len(load_study(k, project_root).trials)
+        add(f"{NAMES[k]} : un run enfant par essai", len(kids) == n_trials, f"{len(kids)} runs / {n_trials} essais")
+        best = max((r.data.metrics.get("pr_auc_vc", -1) for r in kids))
+        add(f"{NAMES[k]} : meilleur score dans MLflow = meilleur essai Optuna",
+            np.isclose(best, load_study(k, project_root).best_value), f"{best:.4f}")
+    versions = client.search_model_versions(f"name = '{REGISTERED_MODEL}'")
+    add("Registre : model-v1 et model-v2 inscrits (versions 1 et 2)", sorted(int(m.version) for m in versions) == [1, 2])
+    add("4 modèles finaux tracés", len(final) == 4)
+    from mlflow.telemetry import get_telemetry_client
+    from mlflow.telemetry.utils import is_telemetry_disabled
+    add("Télémétrie MLflow désactivée (aucune statistique d'usage envoyée)",
+        is_telemetry_disabled() and get_telemetry_client() is None)
+    from indusense.db import PROJECT_ROOT
+    import subprocess
+    root = Path(project_root or PROJECT_ROOT)
+    ignored = subprocess.run(["git", "check-ignore", MLFLOW_DB, MLFLOW_ARTIFACTS], cwd=root, capture_output=True,
+                             text=True).stdout.split()
+    add("mlflow.db et mlruns/ ignorés par Git", len(ignored) == 2, ", ".join(ignored))
+    return pd.DataFrame(rows)
+
+
+def run_mlflow(analysis: dict, prepared: dict | None = None, project_root=None) -> dict:
+    """Phase O5 : rejoue les deux études (callback) et trace les modèles finaux dans MLflow, en local."""
+    import mlflow
+
+    p = prepared or ml.run_prepare()
+    client = mlflow_setup(project_root)
+    _reset_experiment(client)
+    ids = log_studies(project_root)
+    final = log_final_models(analysis, p["data"])
+    exp = client.get_experiment_by_name(EXPERIMENT)
+    runs = mlflow.search_runs([exp.experiment_id], filter_string="tags.phase = 'O4'",
+                              order_by=["metrics.pr_auc_valid DESC"])
+    cols = ["tags.mlflow.runName", "tags.réglage", "tags.version", "metrics.pr_auc_vc", "metrics.pr_auc_valid",
+            "metrics.pr_auc_test", "metrics.fausses_alertes_semaine_test"]
+    checks = mlflow_checks(client, ids, final, project_root)
+    return {"final": final, "comparison": runs[cols].round(4), "checks": checks,
+            "ui": ("$env:MLFLOW_DISABLE_TELEMETRY='true'; $env:DO_NOT_TRACK='true'; "
+                   f"uv run mlflow ui --backend-store-uri sqlite:///{MLFLOW_DB} --port 5000"),
+            "decision": "GO" if (checks["résultat"] == "OK").all() else "NO-GO"}
+
+
 if __name__ == "__main__":       # uv run python -m indusense.ml_optimize logistic|boosting
     import sys
     optimize(sys.argv[1], progress=True)
