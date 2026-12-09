@@ -303,10 +303,10 @@ c'est une information en soi.
 >   de O5. MLflow a pu envoyer des statistiques d'usage anonymes (type d'événement, type de modèle), sans données ni
 >   modèles. Elle est désormais coupée par le code.
 
-### Phase O6 — Synthèse et livraison
-- [ ] `docs/OPTIMISATION_ML.md` : **une page** (méthode, justification, espace, résultats, conclusion), prête pour
+### Phase O6 — Synthèse et livraison — ✅ 09/12
+- [x] `docs/OPTIMISATION_ML.md` : **une page** (méthode, justification, espace, résultats, conclusion), prête pour
       l'oral
-- [ ] Notebook, README, `CONTEXTE.md`, journal
+- [x] Notebook, README, `CONTEXTE.md`, journal
 - [x] `model-v2` (DVC et tag) seulement si la règle d'adoption le décide. **Fait le 09/12, sur décision de
       l'utilisateur après O4** :
   - `models/logreg_v2/` (modèle et fiche JSON) suivi par DVC et poussé dans la réserve locale ;
@@ -314,7 +314,7 @@ c'est une information en soi.
   - 7 contrôles OK : rechargement identique, écriture reproductible, réglage figé, gold-v1, aucune colonne
     interdite, `model-v1` intact ;
   - `ml.load_model(model_dir=…)` charge l'une ou l'autre version.
-- [ ] Commit ; push et tag avec accord
+- [x] Commit ; push et tag avec accord (tag `model-v2` posé en local ; push à faire avec accord)
 
 ## Décisions (formulaire [FORMULAIRE_ML_OPTIMISATION.md](FORMULAIRE_ML_OPTIMISATION.md) rempli le 09/12/2026)
 

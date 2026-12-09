@@ -228,10 +228,52 @@ Résultats sur le test :
   alertes ; à écart non significatif, la règle est de garder le modèle le plus simple.
 - La logistique est aussi la plus interprétable et la moins chère.
 
-Aucun `model-v2` n'est produit.
+Aucun `model-v2` n'est produit à cette étape. Il viendra de l'optimisation, ci-dessous.
 
 Pour reproduire : `uv run dvc pull`, puis ouvrir `IA_ML_Comparaison.ipynb` et lancer **Run All**. Comptez plusieurs
 minutes : les grilles de réglage sont recalculées.
+
+### Optimisation des hyperparamètres (`model-v2`)
+
+Synthèse d'une page : [docs/OPTIMISATION_ML.md](docs/OPTIMISATION_ML.md) ; plan :
+[docs/PLAN_ML_OPTIMISATION.md](docs/PLAN_ML_OPTIMISATION.md) ; choix :
+[docs/FORMULAIRE_ML_OPTIMISATION.md](docs/FORMULAIRE_ML_OPTIMISATION.md).
+
+**Méthode** :
+- **Optuna** (TPE et élagage), avec une validation croisée **temporelle** sur le train uniquement : 3 plis, purge de
+  7 jours, aucun arrêt coupé ;
+- métrique optimisée : la PR-AUC moyenne ;
+- essais : 200 pour la logistique, 60 pour le boosting.
+
+**Résultat** : la logistique optimisée devient **`model-v2`**.
+- Réglage : `C` = 0,015, presque L2, poids des arrêts 1,8.
+- Sur le test : PR-AUC de 0,055 à 0,072 et fausses alertes de 6,7 à 4,7 par semaine, avec les mêmes 3 arrêts annoncés
+  sur 5. Le gain n'est pas significatif, mais il va dans le même sens en validation croisée, en validation et sur le
+  test.
+- Le boosting optimisé n'est pas adopté : il apprend le train par cœur.
+
+**Pour reproduire** : `uv run dvc pull`, puis ouvrir `IA_ML_Optimisation.ipynb` et lancer **Run All**.
+- Les études Optuna sont relues depuis `optuna.db` (hors de Git). Si le fichier est absent, elles sont relancées :
+  environ 55 min, avec des résultats identiques grâce à la graine.
+- On peut aussi lancer chaque étude à part, avec `uv run python -m indusense.ml_optimize logistic` (ou `boosting`).
+
+**Charger un modèle versionné** :
+
+```python
+from pathlib import Path
+from indusense import ml
+model, card = ml.load_model(model_dir=Path("models") / "logreg_v2")   # model-v2 ; sans argument : model-v1
+alerte = model.predict_proba(X)[:, 1] >= card["decision_threshold"]
+```
+
+**MLflow** : le suivi est local (`mlflow.db` et `mlruns/`, hors de Git), et la télémétrie est coupée. Pour ouvrir
+l'interface, dans PowerShell :
+
+```
+$env:MLFLOW_DISABLE_TELEMETRY='true'; $env:DO_NOT_TRACK='true'; uv run mlflow ui --backend-store-uri sqlite:///mlflow.db --port 5000
+```
+
+Puis ouvrir http://127.0.0.1:5000 et l'expérience `indusense-optimisation` : 260 essais et 4 modèles finaux.
 
 ## Étape 6 — Versionner avec Git
 

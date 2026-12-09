@@ -68,6 +68,25 @@ référentiel machines/maintenance).
     10 fois plus de fausses alertes.
   - **Recommandation : garder `model-v1`.** Pas de `model-v2`. Pas de `tests/test_ml.py` (C5).
 
+- **Optimisation des hyperparamètres terminée** (09/12, branche `feature/ml-optimisation`, créée depuis
+  `feature/ml-comparaison`).
+  - Documents : plan `docs/PLAN_ML_OPTIMISATION.md`, formulaire `docs/FORMULAIRE_ML_OPTIMISATION.md` (O1–O11),
+    synthèse d'une page `docs/OPTIMISATION_ML.md`.
+  - Code : module `src/indusense/ml_optimize.py`, notebook `IA_ML_Optimisation.ipynb` (parties 1 à 5).
+  - Méthode : Optuna (TPE, graine 0), avec une validation croisée temporelle sur le train (**3 plis** : 4 auraient
+    coupé un arrêt), une purge de 7 jours et la PR-AUC moyenne comme métrique.
+  - Recherches : logistique 200 essais (`saga`, `tol=1e-3`), boosting 60 essais (élagage après le pli 2). Elles sont
+    enregistrées dans `optuna.db`, hors de Git.
+  - **`model-v2`** = logistique optimisée : `C` = 0,0148, `l1_ratio` 0,01, poids des arrêts 1,8, seuil 0,195.
+    - Validation croisée 0,135, validation 0,105, test 0,072 (contre 0,055 pour `model-v1`) ; 4,7 fausses alertes par
+      semaine ; non significatif.
+    - Dossier `models/logreg_v2/` suivi par DVC ; tag `model-v2` local, non poussé ; fiche dans
+      `docs/MODEL_VERSIONS.md`.
+    - `ml.load_model(model_dir=…)` charge l'une ou l'autre version.
+  - Boosting optimisé non adopté (il apprend le train par cœur).
+  - MLflow local (`mlflow.db`, `mlruns/`, hors de Git) : 260 essais, 4 modèles finaux, registre
+    `indusense-arret-7j` (versions 1 et 2). **Télémétrie de MLflow coupée** dans le code.
+
 ## Règles et décisions en vigueur
 
 - `datas/` n'est **pas versionné** (noms et badges opérateurs) ; aucun nom ni badge réel dans les fichiers versionnés. Les colonnes personnelles sont marquées `pii: true` dans les contrats et masquées dans les rapports.
@@ -99,6 +118,7 @@ référentiel machines/maintenance).
 - Windows, VS Code, projet uv, Python 3.15. Kernel : `.venv\Scripts\python.exe`.
 - Dépendances : pandas, sqlglot, pyyaml, sqlalchemy, psycopg[binary], python-dotenv, matplotlib, seaborn, scipy,
   scikit-learn, pyarrow 26.0.1, dvc 3.67.1, optuna 5.1.0, mlflow 3.18.1 (+ ipykernel, pytest en dev).
+  MLflow : toujours couper la télémétrie (`MLFLOW_DISABLE_TELEMETRY=true`, `DO_NOT_TRACK=true`).
 - Docker Desktop ; infra de la formation dans `C:\hber\6 - Formation\IA\TP\tools` (`docker-compose.yml`, `dock.env`) :
   `docker compose --env-file dock.env up -d db admin`.
 - PostgreSQL : `127.0.0.1:5434`, base `indusense_db`, utilisateur `indusense_user`.
@@ -125,11 +145,7 @@ référentiel machines/maintenance).
 
 - PR `feature/machine-learning` après validation du formateur.
 - PR `feature/ml-comparaison` → `feature/machine-learning` après validation du formateur (branche poussée le 09/12).
-- **Optimisation des hyperparamètres** (09/12, branche `feature/ml-optimisation`) :
-  - documents : plan `docs/PLAN_ML_OPTIMISATION.md`, formulaire `docs/FORMULAIRE_ML_OPTIMISATION.md` (O1–O11) ;
-  - méthode : Optuna, validation croisée temporelle sur le train (4 plis, purge de 7 jours) ;
-  - modèles : la logistique et le boosting ; MLflow en local ;
-  - phase O0 faite (`saga` avec `tol=1e-3`).
+- Pousser `feature/ml-optimisation` et le tag `model-v2` (avec accord) ; PR après validation du formateur.
 - B7 (optimisation) : arbres / XGBoost (`scale_pos_weight`), calibration, grille de `C` élargie, validation croisée
   temporelle, variables relatives à la machine ou à la saison (gold-v2). B8 : documentation.
 
@@ -148,4 +164,4 @@ référentiel machines/maintenance).
 - [2026-11-30](2026-11-30.md) — formulaires de questions, réponses du formateur appliquées au Silver (Q03, Q05, Q07, C5, G-Q3), plan Gold (DVC), Gold phases 0 à 4.
 - [2026-12-07](2026-12-07.md) — Gold phases 5 (split temporel, purge 7 jours), 6 (encodage / mise à l'échelle ajustés sur le train) 7 (export parquet, contrat Gold), 8 (DVC, gold-v1) et 9 (documentation : méthodologie, choix, skill gold-dvc) ; rapport des algorithmes de ML (branche `feature/machine-learning`).
 - [2026-12-08](2026-12-08.md) — rapport des métriques d'évaluation ; ML B5 phases 1 à 7 (préparation, déséquilibre, logistique, réglage sans machine, seuil F2, test, modèle `model-v1` versionné par DVC).
-- [2026-12-09](2026-12-09.md) — comparaison de modèles : plan, formulaire (C1–C7), branche `feature/ml-comparaison`, phases C0 à C5 (forêt aléatoire et gradient boosting contre `model-v1`, rapport `docs/COMPARAISON_ML.md`, `model-v1` gardé) ; optimisation des hyperparamètres : plan, formulaire (O1–O11), branche `feature/ml-optimisation`, phase O0 (optuna, mlflow).
+- [2026-12-09](2026-12-09.md) — comparaison de modèles : plan, formulaire (C1–C7), branche `feature/ml-comparaison`, phases C0 à C5 (forêt aléatoire et gradient boosting contre `model-v1`, rapport `docs/COMPARAISON_ML.md`, `model-v1` gardé) ; optimisation des hyperparamètres : plan, formulaire (O1–O11), branche `feature/ml-optimisation`, phases O0 à O6 (Optuna, validation croisée temporelle, `model-v2`, MLflow, synthèse `docs/OPTIMISATION_ML.md`).
