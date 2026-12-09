@@ -240,7 +240,7 @@ Synthèse d'une page : [docs/OPTIMISATION_ML.md](docs/OPTIMISATION_ML.md) ; plan
 [docs/FORMULAIRE_ML_OPTIMISATION.md](docs/FORMULAIRE_ML_OPTIMISATION.md).
 
 **Méthode** :
-- **Optuna** (TPE et élagage), avec une validation croisée **temporelle** sur le train uniquement : 3 plis, purge de
+- **Optuna** (TPE et pruning), avec une validation croisée **temporelle** sur le train uniquement : 3 plis, purge de
   7 jours, aucun arrêt coupé ;
 - métrique optimisée : la PR-AUC moyenne ;
 - essais : 200 pour la logistique, 60 pour le boosting.

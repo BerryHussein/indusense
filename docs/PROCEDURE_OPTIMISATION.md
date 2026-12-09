@@ -27,7 +27,7 @@ choix et leurs raisons, et les questions probables. Les chiffres et le détail s
 | O0 | Cadrage | Installé Optuna et MLflow, essai à blanc ; solveur `saga` avec `tol=1e-3` | `saga` est le seul solveur qui accepte le mélange L1 / L2, mais il prenait jusqu'à 28 s par ajustement. Avec `tol=1e-3`, 3,7 s pour le même score |
 | O1 | Validation croisée | **3 plis temporels** sur le train, en fenêtre croissante, avec une purge de 7 jours | Ne jamais prédire le passé avec le futur ; la purge couvre l'horizon du label |
 | O2 | Méthode et plages | Optuna ; plages de recherche ; grille de référence sur `C` | La grille sert de point de comparaison : Optuna fait-il mieux qu'une méthode simple ? |
-| O3 | Optimisation | 200 essais (logistique), 60 avec élagage (boosting) | Budget adapté au coût d'un essai : environ 3 s contre 50 s |
+| O3 | Optimisation | 200 essais (logistique), 60 avec pruning (boosting) | Budget adapté au coût d'un essai : environ 3 s contre 50 s |
 | O4 | Analyse | Seuil et décision sur la validation, **puis** test ; importance ; surapprentissage | Choisir sur le test rendrait le score annoncé faussement optimiste |
 | O5 | MLflow | Un run par essai, 4 modèles finaux, registre (`model-v1`, `model-v2`) | Tracer et comparer les essais (option de la consigne) |
 | O6 | Livraison | Synthèse, README, `model-v2` versionné (DVC et tag) | Livrables demandés |
@@ -45,11 +45,13 @@ choix et leurs raisons, et les questions probables. Les chiffres et le détail s
 
 > **À dire** : « Optuna construit deux modèles de probabilité, l'un pour les bons réglages et l'autre pour les
 > mauvais. Il propose le réglage où le rapport des deux est le plus favorable. Il arrête aussi en cours de route les
-> essais qui s'annoncent mauvais : c'est l'élagage. »
+> essais qui s'annoncent mauvais : c'est le **pruning**. Concrètement, après 2 plis sur 3, si un essai est sous la
+> médiane des essais précédents au même stade, on ne calcule pas le troisième pli. »
 
 **Trois raisons propres à notre cas** :
 
-1. **Des essais coûteux** (50 s pour le boosting) : l'élagage en a arrêté **25 sur 60**.
+1. **Des essais coûteux** (50 s pour le boosting) : le pruning en a arrêté **25 sur 60**, ce qui économise environ
+   un tiers du temps de chacun.
 2. **Des plages continues et conditionnelles** : `C` couvre 6 ordres de grandeur, et le poids des arrêts n'est tiré
    que si l'essai choisit un poids « libre ».
 3. **La consigne demande les hyperparamètres influents** : Optuna les calcule directement (fANOVA).
@@ -93,7 +95,8 @@ choix et leurs raisons, et les questions probables. Les chiffres et le détail s
 ### Choix 6 — Des garde-fous contre le bruit (12 arrêts évalués)
 
 1. **À 0,002 près du meilleur score**, on retient le réglage le plus simple.
-2. **L'élagage n'intervient qu'après le pli 2**, jamais sur le pli 1 seul (2 arrêts, trop bruité).
+2. **Le pruning n'intervient qu'après le pli 2**, jamais sur le pli 1 seul (2 arrêts, trop bruité), et pas pendant
+   les 10 premiers essais, le temps d'avoir une médiane fiable.
 3. **La validation**, jamais vue par la recherche, sert de **contrôle indépendant**.
 4. **Une grille de référence** sur `C` sert de point de comparaison.
 
@@ -199,9 +202,11 @@ avec ses paramètres et ses mesures, consultables dans une interface.
    - partie 1 : la frise des plis ;
    - partie 3 : l'historique des essais ;
    - partie 4 : le tableau avant / après et les graphiques « slice ».
-2. Lancer MLflow (PowerShell, à la racine du projet) :
+2. Lancer MLflow dans PowerShell, **depuis la racine du projet** : sinon `uv` ne trouve pas l'environnement du
+   projet (« program not found ») et `sqlite:///mlflow.db` pointe vers une base vide.
 
    ```
+   Set-Location 'C:\hber\6 - Formation\IA\TP\indusense'
    $env:MLFLOW_DISABLE_TELEMETRY='true'; $env:DO_NOT_TRACK='true'; uv run mlflow ui --backend-store-uri sqlite:///mlflow.db --port 5000
    ```
 
