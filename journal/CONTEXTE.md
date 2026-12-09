@@ -1,6 +1,6 @@
 # Contexte du projet indusense
 
-_Dernière mise à jour : 2026-12-08_
+_Dernière mise à jour : 2026-12-09_
 
 ## Objectif
 
@@ -114,6 +114,8 @@ référentiel machines/maintenance).
 ## Prochaines étapes
 
 - PR `feature/machine-learning` après validation du formateur.
+- **Comparaison de modèles** (09/12, branche `feature/ml-comparaison`) : plan `docs/PLAN_ML_COMPARAISON.md`, formulaire
+  `docs/FORMULAIRE_ML_COMPARAISON.md` (C1–C7) ; forêt aléatoire + gradient boosting contre `model-v1` ; phase C0 faite.
 - B7 (optimisation) : arbres / XGBoost (`scale_pos_weight`), calibration, grille de `C` élargie, validation croisée
   temporelle, variables relatives à la machine ou à la saison (gold-v2). B8 : documentation.
 
@@ -132,3 +134,4 @@ référentiel machines/maintenance).
 - [2026-11-30](2026-11-30.md) — formulaires de questions, réponses du formateur appliquées au Silver (Q03, Q05, Q07, C5, G-Q3), plan Gold (DVC), Gold phases 0 à 4.
 - [2026-12-07](2026-12-07.md) — Gold phases 5 (split temporel, purge 7 jours), 6 (encodage / mise à l'échelle ajustés sur le train) 7 (export parquet, contrat Gold), 8 (DVC, gold-v1) et 9 (documentation : méthodologie, choix, skill gold-dvc) ; rapport des algorithmes de ML (branche `feature/machine-learning`).
 - [2026-12-08](2026-12-08.md) — rapport des métriques d'évaluation ; ML B5 phases 1 à 7 (préparation, déséquilibre, logistique, réglage sans machine, seuil F2, test, modèle `model-v1` versionné par DVC).
+- [2026-12-09](2026-12-09.md) — comparaison de modèles : plan, formulaire (C1–C7), branche `feature/ml-comparaison`, phase C0.
