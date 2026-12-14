@@ -322,7 +322,7 @@ uv run python scripts/run_maintenance_pipeline.py --horizon 7 --model xgboost --
 - `--horizon 24` refusé (code 2) avec l'explication gold-v1.
 - `tests/test_pipeline.py` (4 tests) ; suite complète : **64 passed**. Notebook B7, partie 6 : 68 cellules OK.
 
-### Phase B7-7 — Pipeline DL (étape 13) : **squelette seulement (décision B7-Q13 : option a)**
+### Phase B7-7 — Pipeline DL (étape 13) : **squelette seulement (décision B7-Q13 : option a)** — ✅ 14/12
 
 Deux obstacles :
 1. **B6 n'est pas fait** : pas d'auto-encodeur, pas de données MVTec AD, pas de notebook DL à refactorer.
@@ -333,6 +333,22 @@ Options étudiées (retenue : **a**) :
   conventions que le ML : `config.py`, argparse, MLflow, CodeCarbon) ;
 - (b) faire B6 et la pipeline DL **avec PyTorch** (disponible pour Python 3.15) ;
 - (c) un environnement séparé en Python 3.12 pour TensorFlow.
+
+**Résultats (14/12)** — squelette symétrique de la pipeline ML, sans framework ni données installés :
+
+- `src/indusense/vision/` : `dataset.py` (inventaire MVTec AD, contrôles GO / NO GO, split saines train / valid à
+  graine fixe, test saines + défauts), `anomaly.py` (carte d'erreur, score = moyenne du 1 % des pixels les plus mal
+  reconstruits, seuil = 99e centile des saines de validation, AUROC, heatmap) : **codés et testés** ;
+  `augment.py`, `model.py` (architecture décrite), `train.py` (`fit`, `reconstruct`, `save`) : interfaces qui lèvent
+  `NotImplementedError` « à écrire avec B6 » ; `train.prerequisites` codé.
+- `config.py` : `MVTEC_DIR`, `MVTEC_CATEGORY` (à choisir en B6), `VISION_MODELS_DIR`, `VISION_REPORTS_DIR`,
+  `IMG_SIZE = 128`, `EPOCHS = 30`, `BATCH_SIZE = 32`. `.gitignore` : `data/mvtec/`, `models/vision/`.
+- `scripts/run_vision_pipeline.py` : `--category --epochs --img-size --batch-size --loss --seed --no-mlflow
+  --no-carbon --data-dir --out-dir` ; étapes de la consigne dans l'ordre, MLflow et CodeCarbon **repris de
+  `maintenance`**. Aujourd'hui : contrôle des prérequis (catégorie, données, framework, auto-encodeur) puis arrêt
+  propre, code 3, avec ce qui manque.
+- `tests/test_vision.py` (10 tests) ; suite complète : **74 passed**. Notebook B7, partie 7 (prérequis, exemple
+  synthétique du score d'anomalie, tableau ML / DL : ce qui change et ce qui reste identique).
 
 ### Phase B7-8 — Synthèse et livraison (partie E)
 

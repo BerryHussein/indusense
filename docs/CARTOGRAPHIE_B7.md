@@ -122,7 +122,7 @@ Les anciens modules `ml.py`, `ml_compare.py`, `ml_optimize.py`, `ml_b7.py` sont 
 | 34 | `o5["checks"]` | affichage / figures | — (reste au notebook) |
 | 35 | `print(o5["ui"])` | affichage / figures | — (reste au notebook) |
 
-## IA_B7_Optimisation_Explicabilite.ipynb — 38 cellules de code
+## IA_B7_Optimisation_Explicabilite.ipynb — 40 cellules de code
 
 | # | Début du code | Responsabilité | Module `src/` |
 |---|---|---|---|
@@ -164,6 +164,8 @@ Les anciens modules `ml.py`, `ml_compare.py`, `ml_optimize.py`, `ml_b7.py` sont 
 | 36 | `import json` | affichage / figures | — (reste au notebook) |
 | 37 | `pd.DataFrame(run["mesures"])[["étape", "durée (s)", "énergie (Wh)", "g…` | affichage / figures | — (reste au notebook) |
 | 38 | `img = plt.imread(out / "figures" / "shap_summary.png")` | affichage / figures | — (reste au notebook) |
+| 39 | `from indusense.vision import train as vtrain, anomaly` | affichage / figures | — (reste au notebook) |
+| 40 | `rng = np.random.default_rng(0)` | affichage / figures | — (reste au notebook) |
 
 ## Où est passé le code des anciens modules
 

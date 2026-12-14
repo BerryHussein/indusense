@@ -25,6 +25,16 @@ FIGURES_DIR = REPORTS_DIR / "figures"
 MLFLOW_DB = PROJECT_ROOT / "mlflow.db"
 OPTUNA_DB = PROJECT_ROOT / "optuna.db"
 
+# Deep Learning (vision, B6 / B7-7) : squelette seulement, données et modèle à venir avec B6
+MVTEC_DIR = PROJECT_ROOT / "data" / "mvtec"                 # MVTec AD (à télécharger en B6, hors Git)
+MVTEC_CATEGORY = None                                       # catégorie choisie en B6 (ex. « bottle »)
+VISION_MODELS_DIR = MODELS_DIR / "vision"
+VISION_REPORTS_DIR = PROJECT_ROOT / "reports" / "vision"
+VISION_FIGURES_DIR = VISION_REPORTS_DIR / "figures"
+IMG_SIZE = 128
+EPOCHS = 30
+BATCH_SIZE = 32
+
 # Reproductibilité et mesure
 RANDOM_SEED = 0
 N_JOBS = 4                      # nombre de threads fixé : même résultat d'une exécution à l'autre

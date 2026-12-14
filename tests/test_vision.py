@@ -1,0 +1,123 @@
+"""Tests du squelette DL (B7-7) : ce qui ne dépend pas du framework (score d'anomalie, inventaire MVTec, split)
+et le comportement du script tant que B6 n'est pas fait."""
+
+from __future__ import annotations
+
+import importlib.util
+
+import numpy as np
+import pytest
+
+from indusense import config
+from indusense.vision import anomaly, augment, dataset, model, train
+
+SCRIPT = config.PROJECT_ROOT / "scripts" / "run_vision_pipeline.py"
+
+
+# ------------------------------------------------------------------ anomalie (numpy)
+
+def test_carte_erreur_moyenne_sur_les_canaux():
+    a = np.zeros((2, 4, 4, 3))
+    b = a.copy()
+    b[0, 1, 1, :] = 1.0
+    m = anomaly.error_map(a, b)
+    assert m.shape == (2, 4, 4) and m[0, 1, 1] == 1.0 and m.sum() == 1.0
+    with pytest.raises(ValueError):
+        anomaly.error_map(a, np.zeros((2, 4, 4)))
+
+
+def test_score_sensible_a_un_petit_defaut_localise():
+    maps = np.zeros((2, 100, 100))
+    maps[1, :10, :10] = 1.0                     # 1 % de l'image très mal reconstruite
+    s = anomaly.image_scores(maps)
+    assert s[0] == 0.0 and s[1] == 1.0          # la moyenne globale (0,01) aurait noyé le défaut
+
+
+def test_seuil_sur_saines_et_auroc():
+    healthy = np.linspace(0, 1, 101)
+    thr = anomaly.choose_threshold(healthy, quantile=0.99)
+    assert thr == pytest.approx(0.99)
+    r = anomaly.evaluate(np.array([0.1, 0.2, 2.0, 3.0]), np.array([0, 0, 1, 1]), thr)
+    assert r["AUROC"] == 1.0 and r["défauts détectés"] == 2 and r["fausses alertes"] == 0
+
+
+def test_heatmap_dans_0_1():
+    h = anomaly.heatmap(np.array([[2.0, 4.0], [6.0, 10.0]]))
+    assert h.min() == 0.0 and h.max() == 1.0
+    assert (anomaly.heatmap(np.ones((2, 2))) == 0).all()
+
+
+# ------------------------------------------------------------------ inventaire et split MVTec
+
+@pytest.fixture
+def fake_mvtec(tmp_path):
+    root = tmp_path / "bottle"
+    for i in range(10):
+        (root / "train" / "good").mkdir(parents=True, exist_ok=True)
+        (root / "train" / "good" / f"{i:03d}.png").write_bytes(b"")
+    for cls, n in (("good", 3), ("broken", 2)):
+        (root / "test" / cls).mkdir(parents=True, exist_ok=True)
+        for i in range(n):
+            (root / "test" / cls / f"{i:03d}.png").write_bytes(b"")
+    (root / "ground_truth" / "broken").mkdir(parents=True)
+    for i in range(2):
+        (root / "ground_truth" / "broken" / f"{i:03d}_mask.png").write_bytes(b"")
+    return root
+
+
+def test_inventaire_et_controles(fake_mvtec):
+    inv = dataset.inventory(fake_mvtec)
+    assert len(inv) == 15
+    assert inv.loc[inv["classe"] == "broken", "label"].eq(1).all()
+    assert inv.loc[inv["classe"] == "good", "label"].eq(0).all()
+    assert inv.loc[inv["classe"] == "broken", "masque"].notna().all()
+    assert dataset.inventory_checks(inv)["ok"].all()
+
+
+def test_split_sans_defaut_a_l_apprentissage_et_deterministe(fake_mvtec):
+    inv = dataset.inventory(fake_mvtec)
+    a, b = dataset.split(inv, seed=0), dataset.split(inv, seed=0)
+    assert a["train"].equals(b["train"]) and a["valid"].equals(b["valid"])
+    assert (a["train"]["label"] == 0).all() and (a["valid"]["label"] == 0).all()
+    assert len(a["valid"]) == 2 and len(a["train"]) == 8
+    assert not set(a["train"]["image"]) & set(a["valid"]["image"])
+    assert len(a["test"]) == 5
+
+
+def test_categorie_obligatoire(tmp_path):
+    with pytest.raises(ValueError):
+        dataset.category_dir(None, tmp_path)
+
+
+def test_parties_b6_signalees():
+    for call in (lambda: dataset.load_images(None, None), lambda: augment.make_augmenter(128),
+                 lambda: model.make_autoencoder(128), lambda: train.fit(None, None, None, 1, 1),
+                 lambda: train.reconstruct(None, None), lambda: train.save(None, None, {})):
+        with pytest.raises(NotImplementedError, match="B6"):
+            call()
+
+
+# ------------------------------------------------------------------ script
+
+@pytest.fixture(scope="module")
+def script():
+    spec = importlib.util.spec_from_file_location("run_vision_pipeline", SCRIPT)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_options_du_script(script):
+    a = script.parse_args([])
+    assert (a.epochs, a.img_size, a.batch_size, a.loss) == (30, 128, 32, "mse")
+    with pytest.raises(SystemExit) as e:
+        script.parse_args(["--epochs", "0"])
+    assert e.value.code == 2
+
+
+def test_script_s_arrete_proprement_sans_b6(script, fake_mvtec, capsys):
+    with pytest.raises(SystemExit) as e:
+        script.main(["--category", "bottle", "--data-dir", str(fake_mvtec.parent), "--no-mlflow", "--no-carbon"])
+    assert e.value.code == script.MISSING_PREREQUISITES
+    out = capsys.readouterr().out
+    assert "[OK] données MVTec AD présentes" in out and "B7-Q13" in out

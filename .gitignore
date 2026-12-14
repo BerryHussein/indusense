@@ -24,3 +24,7 @@ mlflow.db
 mlruns/
 mlartifacts/
 optuna.db
+
+# Deep Learning (B6 / B7-7) : images MVTec AD et modèles entraînés, jamais dans Git (DVC si besoin)
+data/mvtec/
+models/vision/
