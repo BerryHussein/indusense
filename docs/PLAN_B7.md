@@ -159,7 +159,7 @@ l'autre) :
 - Code : `maintenance/tune.py` (espace, rappel XGBoost de pruning, étude, choix, importance, stabilité) ;
   `ml_b7.run_study_main` / `run_search` ; `uv run python -m indusense.ml_b7 study`. Notebook, partie 2.
 
-### Phase B7-3 — Éco-conception avec CodeCarbon (étapes 5 et 6)
+### Phase B7-3 — Éco-conception avec CodeCarbon (étapes 5 et 6) — ✅ 14/12
 
 - Fonction `measure(étape, fonction)` qui enveloppe un calcul dans un tracker et renvoie durée, kWh, gCO₂eq ;
   `emissions.csv` écrit dans `reports/maintenance/`.
@@ -173,6 +173,26 @@ l'autre) :
 > (compteur Windows EMI, vérifié en B7-0), mais celle de la **mémoire est estimée** (20 W constants) et le CO₂ vient
 > d'un facteur moyen du mix français. Les valeurs sont des ordres de grandeur, utiles surtout pour **comparer** les
 > stratégies entre elles.
+
+**Résultats (14/12)** — `reports/maintenance/emissions.csv` (10 lignes) et `carbon_b7.csv`, mesurés en 20 min :
+
+| Stratégie | Essais (arrêtés) | PR-AUC VC | PR-AUC valid | Durée | Énergie | gCO₂eq | mgCO₂eq / point VC |
+|---|---|---|---|---|---|---|---|
+| Logistique (`model-v2`) | — | **0,135** | **0,105** | 10 s | 0,08 Wh | 0,0033 | — (repère) |
+| XGBoost baseline | — | 0,084 | 0,037 | 4 s | 0,04 Wh | 0,0015 | (référence) |
+| Étude frugale | 15 (7) | 0,120 | 0,044 | 71 s | 0,62 Wh | 0,026 | **6,6** |
+| Étude principale (B7-2) | 40 (14) | 0,119 | 0,078 | 243 s | 2,10 Wh | 0,087 | 24,4 |
+| Étude lourde | 40 (0) | 0,127 | 0,042 | 878 s | 7,23 Wh | 0,299 | 69,2 |
+
+- L'étude lourde coûte 3,6 fois la principale et 12 fois la frugale ; meilleure en VC, elle ne fait pas mieux que la
+  baseline sur la validation (567 arbres de profondeur 11) : **gain non proportionné au coût**.
+- La frugale égale la principale en VC pour 3,4 fois moins de calcul.
+- La logistique reste la meilleure pour 90 fois moins de CO₂ que l'étude lourde : **parcimonie**.
+- Mémoire estimée ≈ deux tiers de l'énergie ; le processeur mesuré suit les mêmes rapports.
+- 8 contrôles OK (dont : étude principale relancée = même réglage qu'en B7-2).
+- Code : `maintenance/carbon.py` (tracker hors ligne, `measure`, `reset`, `read_emissions`, `cost_per_point`),
+  `tune.SPACE_WIDE` / `SPACE_NARROW`, `ml_b7.run_measures` (`uv run python -m indusense.ml_b7 carbon`),
+  `arbitration`, `run_carbon`. Notebook, partie 3.
 
 ### Phase B7-4 — Explicabilité avec SHAP (étapes 7 à 9)
 

@@ -31,6 +31,33 @@ SPACE_MAIN = [
     ("scale_pos_weight", "float", 1.0, 40.0, True),
 ]
 
+# B7-3 — étude lourde : espace large (plages « ouvertes en grand »), sans pruning
+SPACE_WIDE = [
+    ("n_estimators", "int", 50, 2000, True),
+    ("max_depth", "int", 2, 12, False),
+    ("learning_rate", "float", 0.001, 1.0, True),
+    ("subsample", "float", 0.3, 1.0, False),
+    ("colsample_bytree", "float", 0.1, 1.0, False),
+    ("min_child_weight", "float", 0.01, 200.0, True),
+    ("reg_lambda", "float", 1e-3, 1000.0, True),
+    ("reg_alpha", "float", 1e-4, 100.0, True),
+    ("scale_pos_weight", "float", 0.5, 100.0, True),
+]
+
+# B7-3 — étude frugale : espace resserré (arbres simples et feuilles larges, la piste ouverte par B7-2), pruning
+# agressif, 15 essais
+SPACE_NARROW = [
+    ("n_estimators", "int", 50, 300, True),
+    ("max_depth", "int", 2, 4, False),
+    ("learning_rate", "float", 0.05, 0.3, True),
+    ("subsample", "float", 0.7, 1.0, False),
+    ("colsample_bytree", "float", 0.3, 0.7, False),
+    ("min_child_weight", "float", 20.0, 100.0, True),
+    ("reg_lambda", "float", 0.5, 10.0, True),
+    ("reg_alpha", "float", 1e-3, 1.0, True),
+    ("scale_pos_weight", "float", 3.0, 20.0, True),
+]
+
 SPACE_WHY = {
     "n_estimators": "nombre d'arbres ; au-delà de 600, le gain est nul avec si peu de données",
     "max_depth": "profondeur ; la baseline (6) apprend par cœur, on autorise des arbres plus simples",

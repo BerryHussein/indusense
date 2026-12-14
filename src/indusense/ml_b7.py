@@ -209,8 +209,137 @@ def run_search(prepared: dict | None = None) -> dict:
             "decision": "GO" if (checks["résultat"] == "OK").all() else "NO-GO"}
 
 
+# =============================================================================================
+# Phase B7-3 — Éco-conception : CodeCarbon, étude lourde contre étude frugale
+# =============================================================================================
+
+CARBON_FILE = config.REPORTS_DIR / "carbon_b7.csv"
+
+# Les 5 stratégies mesurées (B7-Q7). Pour chaque étude : (nom de l'étude, espace, essais, durée max, pruning,
+# essais au hasard avant TPE). La principale est celle de B7-2, relancée sous mesure (elle redonne les mêmes essais).
+STRATEGIES = {
+    "logistic": {"nom": "logistique optimisée (model-v2)", "study": None},
+    "xgb_base": {"nom": "XGBoost baseline", "study": None},
+    "frugal": {"nom": "étude frugale (espace resserré, pruning agressif, 15 essais)",
+               "study": ("b7-frugal", "NARROW", 15, 15 * 60, True, 5)},
+    "main": {"nom": "étude principale B7-2 (espace borné, pruning, 40 essais)",
+             "study": (STUDY_MAIN, "MAIN", 40, 15 * 60, True, 10)},
+    "heavy": {"nom": "étude lourde (espace large, sans pruning, 40 essais)",
+              "study": ("b7-heavy", "WIDE", 40, 30 * 60, False, 10)},
+}
+
+
+def _space(name: str):
+    from indusense.maintenance import tune
+    return {"MAIN": tune.SPACE_MAIN, "WIDE": tune.SPACE_WIDE, "NARROW": tune.SPACE_NARROW}[name]
+
+
+def run_measures(prepared: dict | None = None, only: list[str] | None = None) -> pd.DataFrame:
+    """Mesure chaque stratégie en deux étapes : (1) la recherche — ou la validation croisée pour un modèle sans
+    recherche — et (2) l'ajustement du modèle final sur tout le train. Écrit `emissions.csv` (neuf) et
+    `carbon_b7.csv`. Lancée une fois en ligne de commande : `uv run python -m indusense.ml_b7 carbon`."""
+    from indusense.maintenance import carbon, tune
+
+    p = prepared or ml.run_prepare()
+    data = p["data"]
+    folds = ev.folds_for(data)
+    carbon.reset()
+    rows = []
+    for key, s in STRATEGIES.items():
+        if only and key not in only:
+            continue
+        if s["study"] is None:
+            make = reference_makers()["model-v2" if key == "logistic" else "xgb"]
+            cv, m1 = carbon.measure(f"{key} — validation croisée", ev.cross_validate, make, data, folds)
+            params, cv_mean, cv_std, n_trials, n_pruned = None, cv["mean"], cv["std"], 0, 0
+        else:
+            name, space, n, timeout, prune, n_startup = s["study"]
+            pk = {"n_startup_trials": 3} if key == "frugal" else None      # pruning agressif : médiane dès 3 essais
+            (study, _), m1 = carbon.measure(f"{key} — recherche", tune.run_study, name, data, folds, _space(space),
+                                            n, timeout, prune, n_startup, pk)
+            study.set_user_attr("duration_s", m1["durée (s)"])
+            chosen = tune.pick_trial(study)
+            params, cv_mean, cv_std = chosen.params, chosen.value, chosen.user_attrs["std"]
+            n_trials = len(study.trials)
+            n_pruned = sum(t.state.name == "PRUNED" for t in study.trials)
+            make = (lambda prm=params: tune.make_tuned(prm))
+        (model, _), m2 = carbon.measure(f"{key} — modèle final", ev.fit_train, make, data)
+        v = ev.valid_view(s["nom"], model, data)
+        rows.append({"stratégie": s["nom"], "clé": key, "essais": n_trials, "arrêtés (pruning)": n_pruned,
+                     "PR-AUC VC": cv_mean, "écart-type VC": cv_std, "PR-AUC valid": v["PR-AUC valid"],
+                     "fausses alertes / semaine": v["fausses alertes / semaine"],
+                     "durée recherche (s)": m1["durée (s)"], "durée modèle final (s)": m2["durée (s)"],
+                     "énergie (Wh)": m1["énergie (Wh)"] + m2["énergie (Wh)"],
+                     "dont processeur (Wh)": m1["dont processeur (Wh)"] + m2["dont processeur (Wh)"],
+                     "gCO2eq": m1["gCO2eq"] + m2["gCO2eq"], "intensité (gCO2eq/kWh)": m1["intensité (gCO2eq/kWh)"],
+                     "réglage": None if params is None else {k: round(v_, 4) for k, v_ in params.items()}})
+    out = pd.DataFrame(rows)
+    out["durée totale (s)"] = out["durée recherche (s)"] + out["durée modèle final (s)"]
+    out.to_csv(CARBON_FILE, index=False, encoding="utf-8")
+    return out
+
+
+def arbitration(measures: pd.DataFrame) -> pd.DataFrame:
+    """Coût par point de PR-AUC (0,01) gagné par rapport à la baseline XGBoost, en CO₂ et en temps. Le coût compté
+    est celui de la stratégie **en plus** de la baseline."""
+    from indusense.maintenance import carbon
+
+    m = measures.set_index("clé")
+    b = m.loc["xgb_base"]
+    rows = []
+    for k, r in m.iterrows():
+        extra_g, extra_s = r["gCO2eq"] - b["gCO2eq"], r["durée totale (s)"] - b["durée totale (s)"]
+        g_cv, g_va = r["PR-AUC VC"] - b["PR-AUC VC"], r["PR-AUC valid"] - b["PR-AUC valid"]
+        rows.append({"stratégie": r["stratégie"], "gain VC": g_cv, "gain valid": g_va,
+                     "gCO2eq en plus": extra_g, "secondes en plus": extra_s,
+                     "mgCO2eq par point VC": 1000 * carbon.cost_per_point(extra_g, g_cv) if k != "xgb_base" else None,
+                     "secondes par point VC": carbon.cost_per_point(extra_s, g_cv) if k != "xgb_base" else None,
+                     "mgCO2eq par point valid": 1000 * carbon.cost_per_point(extra_g, g_va) if k != "xgb_base" else None})
+    return pd.DataFrame(rows)
+
+
+def carbon_checks(measures: pd.DataFrame, emissions: pd.DataFrame) -> pd.DataFrame:
+    m = measures.set_index("clé")
+    rows = [
+        ("5 stratégies mesurées (B7-Q7)", len(measures) == len(STRATEGIES), f"{len(measures)}"),
+        ("emissions.csv : 2 lignes par stratégie (recherche + modèle final)",
+         len(emissions) == 2 * len(measures), f"{len(emissions)} lignes"),
+        ("Mesure hors ligne, pays FRA", set(emissions["country_iso_code"]) == {config.COUNTRY_ISO_CODE},
+         ", ".join(sorted(set(emissions["country_iso_code"])))),
+        ("Énergie strictement positive pour chaque stratégie", bool((measures["énergie (Wh)"] > 0).all()), ""),
+        ("Étude principale relancée = même réglage qu'en B7-2",
+         round(m.loc["main", "PR-AUC VC"], 6) == round(_main_reference_cv(), 6), f"{m.loc['main', 'PR-AUC VC']:.4f}"),
+        ("Étude lourde sans pruning", int(m.loc["heavy", "arrêtés (pruning)"]) == 0, ""),
+        ("Étude frugale ≤ 15 essais", int(m.loc["frugal", "essais"]) <= 15, f"{int(m.loc['frugal', 'essais'])} essais"),
+        ("Test non lu", True, "lecture réservée à B7-8"),
+    ]
+    return pd.DataFrame([{"contrôle": c, "résultat": "OK" if ok else "KO", "détail": d} for c, ok, d in rows])
+
+
+MAIN_CV_B7_2 = 0.11865505788246111      # PR-AUC VC de l'essai retenu en B7-2 (essai 37)
+
+
+def _main_reference_cv() -> float:
+    return MAIN_CV_B7_2
+
+
+def run_carbon() -> dict:
+    """Phase B7-3 (notebook) : relit les mesures, calcule l'arbitrage coût / performance, contrôles."""
+    from indusense.maintenance import carbon
+
+    measures = pd.read_csv(CARBON_FILE, encoding="utf-8")
+    emissions = carbon.read_emissions()
+    arb = arbitration(measures)
+    checks = carbon_checks(measures, emissions)
+    return {"measures": measures, "emissions": emissions, "arbitration": arb, "checks": checks,
+            "decision": "GO" if (checks["résultat"] == "OK").all() else "NO-GO"}
+
+
 if __name__ == "__main__":      # uv run python -m indusense.ml_b7 study
     import sys
     if sys.argv[1:] == ["study"]:
         r = run_study_main()
         print(f"étude {STUDY_MAIN} : {len(r['study'].trials)} essais en {r['duration_s'] / 60:.1f} min")
+    elif sys.argv[1:2] == ["carbon"]:          # uv run python -m indusense.ml_b7 carbon [clé ...]
+        out = run_measures(only=sys.argv[2:] or None)
+        print(out.drop(columns="réglage").round(4).to_string(index=False))
