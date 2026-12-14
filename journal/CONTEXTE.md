@@ -1,6 +1,6 @@
 # Contexte du projet indusense
 
-_Dernière mise à jour : 2026-12-09_
+_Dernière mise à jour : 2026-12-14_
 
 ## Objectif
 
@@ -87,6 +87,14 @@ référentiel machines/maintenance).
   - MLflow local (`mlflow.db`, `mlruns/`, hors de Git) : 260 essais, 4 modèles finaux, registre
     `indusense-arret-7j` (versions 1 et 2). **Télémétrie de MLflow coupée** dans le code.
 
+- **B7 en cours** (14/12, branche `feature/b7-optimisation-explicabilite`, créée depuis `feature/ml-optimisation`) :
+  optimisation (Optuna sur XGBoost), éco-conception (CodeCarbon), explicabilité (SHAP), industrialisation
+  (`src/indusense/maintenance/`, `config.py`, `scripts/run_maintenance_pipeline.py`).
+  - Plan `docs/PLAN_B7.md`, formulaire `docs/FORMULAIRE_B7.md` (Q1–Q16, toutes les recommandations).
+  - B7-0 fait : groupe `ml` (xgboost 3.4.1, shap 0.54.1, codecarbon 3.3.3) ; CodeCarbon **hors ligne** (`FRA`),
+    aucune connexion réseau constatée.
+  - DL (B6) reporté : B6 pas fait ; TensorFlow indisponible pour Python 3.15.
+
 ## Règles et décisions en vigueur
 
 - `datas/` n'est **pas versionné** (noms et badges opérateurs) ; aucun nom ni badge réel dans les fichiers versionnés. Les colonnes personnelles sont marquées `pii: true` dans les contrats et masquées dans les rapports.
@@ -117,7 +125,9 @@ référentiel machines/maintenance).
 
 - Windows, VS Code, projet uv, Python 3.15. Kernel : `.venv\Scripts\python.exe`.
 - Dépendances : pandas, sqlglot, pyyaml, sqlalchemy, psycopg[binary], python-dotenv, matplotlib, seaborn, scipy,
-  scikit-learn, pyarrow 26.0.1, dvc 3.67.1, optuna 5.1.0, mlflow 3.18.1 (+ ipykernel, pytest en dev).
+  scikit-learn, pyarrow 26.0.1, dvc 3.67.1, optuna 5.1.0, mlflow 3.18.1 (+ ipykernel, pytest en dev ; xgboost, shap,
+  codecarbon dans le groupe `ml`, installé par défaut).
+  CodeCarbon : toujours `OfflineEmissionsTracker(country_iso_code="FRA")` (aucun appel réseau).
   MLflow : toujours couper la télémétrie (`MLFLOW_DISABLE_TELEMETRY=true`, `DO_NOT_TRACK=true`).
 - Docker Desktop ; infra de la formation dans `C:\hber\6 - Formation\IA\TP\tools` (`docker-compose.yml`, `dock.env`) :
   `docker compose --env-file dock.env up -d db admin`.
@@ -146,6 +156,7 @@ référentiel machines/maintenance).
 - PR `feature/machine-learning` après validation du formateur.
 - PR `feature/ml-comparaison` → `feature/machine-learning` après validation du formateur (branche poussée le 09/12).
 - PR `feature/ml-optimisation` → `feature/ml-comparaison` après validation du formateur (branche et tag `model-v2` poussés le 09/12).
+- B7 : phases B7-1 à B7-8 (voir `docs/PLAN_B7.md`).
 - B7 (optimisation) : arbres / XGBoost (`scale_pos_weight`), calibration, grille de `C` élargie, validation croisée
   temporelle, variables relatives à la machine ou à la saison (gold-v2). B8 : documentation.
 
@@ -165,3 +176,4 @@ référentiel machines/maintenance).
 - [2026-12-07](2026-12-07.md) — Gold phases 5 (split temporel, purge 7 jours), 6 (encodage / mise à l'échelle ajustés sur le train) 7 (export parquet, contrat Gold), 8 (DVC, gold-v1) et 9 (documentation : méthodologie, choix, skill gold-dvc) ; rapport des algorithmes de ML (branche `feature/machine-learning`).
 - [2026-12-08](2026-12-08.md) — rapport des métriques d'évaluation ; ML B5 phases 1 à 7 (préparation, déséquilibre, logistique, réglage sans machine, seuil F2, test, modèle `model-v1` versionné par DVC).
 - [2026-12-09](2026-12-09.md) — comparaison de modèles : plan, formulaire (C1–C7), branche `feature/ml-comparaison`, phases C0 à C5 (forêt aléatoire et gradient boosting contre `model-v1`, rapport `docs/COMPARAISON_ML.md`, `model-v1` gardé) ; optimisation des hyperparamètres : plan, formulaire (O1–O11), branche `feature/ml-optimisation`, phases O0 à O6 (Optuna, validation croisée temporelle, `model-v2`, MLflow, synthèse `docs/OPTIMISATION_ML.md`).
+- [2026-12-14](2026-12-14.md) — B7 : plan, formulaire (Q1–Q16), branche `feature/b7-optimisation-explicabilite`, phase B7-0 (xgboost, shap, codecarbon hors ligne, essai à blanc réseau bloqué).

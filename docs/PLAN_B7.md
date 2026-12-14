@@ -1,0 +1,276 @@
+# Plan — B7 : optimisation, éco-conception, explicabilité et industrialisation
+
+_Consigne : `../b7_optimisation_explicabilite.md` (lue le 14/12/2026). Ce plan s'appuie sur ce qui existe déjà
+dans le projet (B5, comparaison, optimisation du 09/12)._
+
+## 1. La consigne en clair
+
+Le Product Owner pose deux problèmes :
+
+1. **Analyser le modèle de panne sous trois angles** (chantier 1) :
+   - **Optimiser** avec Optuna, mais dans un budget borné (nombre d'essais + durée) ;
+   - **Mesurer** le coût énergétique et carbone avec CodeCarbon, et raisonner en « coût par point de PR-AUC » ;
+   - **Expliquer** les décisions avec SHAP (global, local, dépendances) et vérifier la cohérence métier.
+2. **Industrialiser** (chantier 2) : sortir la logique des notebooks vers des fichiers `.py` rangés par
+   responsabilité (`src/`), et écrire des **pipelines exécutables en une commande** (`scripts/`), pour le ML
+   (maintenance) **et** le Deep Learning (anomalies).
+
+**La règle des trois couches**, fil rouge de tout le B7 :
+
+| Couche | Rôle | Ce qu'elle ne fait pas |
+|---|---|---|
+| Notebook | explorer, raconter, afficher les figures | contenir la logique |
+| `src/indusense/` | la logique : fonctions qui **renvoient** des valeurs, testables | `print` décoratifs, chemins en dur |
+| `scripts/` | enchaîner les briques de `src/` en une commande, avec des options | calculer quoi que ce soit lui-même |
+
+**Livrables attendus** : notebook d'optimisation et d'explicabilité, tableau baseline → tuné, historique et
+importance Optuna, comparatif éco (tableau + graphe perf vs CO₂), SHAP (summary + waterfall commentés + diagnostic),
+code dans `src/indusense/{maintenance,vision}/` sans chemin en dur, deux pipelines `scripts/run_*_pipeline.py`,
+tableau d'arbitrage avec une recommandation.
+
+## 2. Écarts entre la consigne et notre projet
+
+La consigne est écrite pour un projet « type ». Le nôtre diffère sur plusieurs points ; il faut les assumer et
+les expliquer à l'oral plutôt que de les masquer.
+
+| Consigne | Notre projet | Conséquence |
+|---|---|---|
+| Gold **horaire**, labels multi-horizons (`label_failure_next_24h`, 6 h, 48 h) | Gold **journalier**, un seul label : arrêt non planifié **dans les 7 jours** | L'option `--horizon` n'accepte que 7 ; changer d'horizon = nouveau Gold (gold-v2), hors B7 |
+| Fichier `indusense_gold.parquet` | `data/gold/gold.parquet` (gold-v1, suivi par DVC) | Chemin pris dans `config.py` |
+| Modèle de départ : le meilleur **XGBoost** de B5 | Pas de XGBoost : logistique (`model-v1`, `model-v2`), forêt et `HistGradientBoosting` | Construire une **baseline XGBoost** (phase B7-1) avec le même protocole |
+| CV temporelle (`TimeSeriesSplit`) | Déjà fait : **3 plis** à fenêtre croissante, purge de 7 jours, bornes qui ne coupent aucun arrêt | On réutilise nos plis, plus honnêtes que `TimeSeriesSplit` |
+| Optuna TPE + pruning | Déjà fait le 09/12 (logistique et boosting) | On réutilise le code ; nouveauté : XGBoost, budget en temps, pruning par itérations |
+| Suivi MLflow | Déjà en place (local, télémétrie coupée, registre `indusense-arret-7j`) | Réutilisé tel quel |
+| Notebooks `01_maintenance_ml.ipynb`, `04_deep_learning_anomalies.ipynb` | `IA_ML.ipynb`, `IA_ML_Comparaison.ipynb`, `IA_ML_Optimisation.ipynb` ; **pas de notebook DL** | Cartographie sur nos notebooks |
+| Auto-encodeur MVTec AD (B6) | **B6 pas encore fait** (ni consigne, ni données MVTec, ni modèle) | La pipeline DL ne peut pas « repartir » d'un modèle existant (voir B7-7) |
+| `uv sync --group dl` avec **TensorFlow** | Python **3.15** : TensorFlow n'a **aucune** version installable (vérifié) ; PyTorch 2.15 l'est | Choix à faire pour le DL : PyTorch, ou un environnement Python 3.12 séparé |
+| Notebooks qui contiennent la logique | Nos notebooks **importent déjà** `src/` (`run_*`) | Le refactor est une **réorganisation par responsabilité**, pas une extraction depuis zéro |
+| `config.py`, `MODELS_DIR`, `RANDOM_SEED`… | Pas de `config.py` ; chaque module a ses constantes (`PROJECT_ROOT` dans `db.py`) | À créer (B7-5) |
+
+Paquets à ajouter, disponibles pour Python 3.15 (vérifié) : `xgboost` 3.4.1, `shap` 0.54.1, `codecarbon` 3.3.3.
+
+## 3. Ce qu'on garde des exercices précédents
+
+- **Gold gold-v1** et son split temporel : train 2 685 / validation 765 / test 1 590 lignes ; le **test reste
+  intouché** jusqu'à la synthèse.
+- **Plis de validation croisée** de `ml_optimize.make_folds` (3 plis, purge 7 jours) et la **PR-AUC moyenne**.
+- **Règles de prudence** : réglage figé avant le test, règle d'adoption décidée d'avance, bootstrap apparié par
+  arrêt, « à quasi-égalité, le plus simple ».
+- **Références à battre** : `model-v1` (CV 0,129, validation 0,095) et `model-v2` (CV 0,135, validation 0,105).
+
+## 4. Les phases
+
+Chaque phase suit le rythme habituel : code dans `src/`, appel dans le notebook, contrôles OK / KO, journal, commit
+avec accord.
+
+### Phase B7-0 — Cadrage et environnement — ✅ 14/12
+
+- Branche `feature/b7-optimisation-explicabilite`, créée depuis `feature/ml-optimisation`.
+- Groupe de dépendances `ml` dans `pyproject.toml` (`xgboost`, `shap`, `codecarbon`), comme le demande la consigne
+  (`uv sync --group ml`).
+- Essai à blanc : XGBoost entraîné sur le train, `TreeExplainer` SHAP, tracker CodeCarbon.
+- **Vérifier que CodeCarbon n'envoie rien sur internet** : utiliser `OfflineEmissionsTracker(country_iso_code="FRA")`
+  (pas de géolocalisation par IP, pas d'API), et contrôler qu'il n'y a pas de télémétrie, comme pour MLflow.
+
+> **Pourquoi** : on vérifie que tout s'installe et fonctionne avant de construire, et on évite qu'un outil de mesure
+> communique à notre insu.
+
+**Résultats (14/12)** :
+- Branche `feature/b7-optimisation-explicabilite` créée depuis `feature/ml-optimisation` (`42e7733`).
+- `uv add --group ml` : `xgboost` 3.4.1, `shap` 0.54.1, `codecarbon` 3.3.3 (+ 13 dépendances). **Aucune version de
+  paquet existant n'a changé** (comparaison de `uv.lock`). `[tool.uv] default-groups = ["dev", "ml"]` : un simple
+  `uv sync` ne retire pas le groupe `ml`.
+- Essai à blanc, **avec toute connexion réseau bloquée** dans le processus : **0 tentative de connexion**.
+  - CodeCarbon : le client de télémétrie existe dans le paquet mais n'est appelé nulle part ;
+    `OfflineEmissionsTracker(country_iso_code="FRA")` ne géolocalise pas et n'utilise pas l'API.
+  - **Mesure réelle du processeur** : CodeCarbon lit le compteur d'énergie de Windows (« Windows EMI », équivalent
+    RAPL) sur l'AMD Ryzen 5 PRO 5650U ; la mémoire vive, elle, est **estimée** (20 W constants). Pas de GPU.
+  - XGBoost par défaut (`scale_pos_weight` = 23,0, `tree_method="hist"`, graine 0) : ajustement 1,5 s, 0,012 Wh,
+    0,0005 gCO₂eq. PR-AUC validation **0,037** (ROC-AUC 0,41), train **1,00** : par défaut, XGBoost apprend le train
+    par cœur, comme les arbres du 09/12.
+  - Deux ajustements identiques : probabilités **exactement égales** (déterminisme).
+  - SHAP `TreeExplainer` : 765 × 126 valeurs en 0,1 s ; `LinearExplainer` sur `model-v2` : OK. Le prétraitement
+    produit **126 variables** (sans le one-hot machine, M14).
+  - Callback XGBoost lu tous les 25 arbres : OK (base du pruning par itérations).
+- 42 tests OK.
+- À noter pour la suite : `save_to_file` est déprécié dans CodeCarbon 3.3 (utiliser `output_methods`).
+
+### Phase B7-1 — Baseline XGBoost et métrique de référence figée (étape 1)
+
+- `XGBClassifier` avec les réglages par défaut, `scale_pos_weight` = négatifs / positifs du train, même
+  prétraitement que `model-v1`, graine fixée, `tree_method="hist"`.
+- Évaluation : PR-AUC moyenne en CV temporelle (3 plis), puis PR-AUC et ROC-AUC sur la validation.
+- **Tableau de référence figé** : `model-v1`, `model-v2`, `HistGradientBoosting` (C2), XGBoost baseline →
+  PR-AUC CV, PR-AUC validation, ROC-AUC validation.
+
+> **Pourquoi figer avant de tuner** : si on choisit le critère de succès après avoir vu les résultats, on finit
+> toujours par trouver une métrique qui « montre » un progrès (biais de confirmation). La référence est écrite avant
+> la première recherche.
+
+### Phase B7-2 — Étude Optuna bornée sur XGBoost (étapes 2 à 4)
+
+- **Espace borné** pour les 9 hyperparamètres de la consigne (`n_estimators`, `max_depth`, `learning_rate`,
+  `subsample`, `colsample_bytree`, `min_child_weight`, `reg_lambda`, `reg_alpha`, `scale_pos_weight`), avec des
+  plages plausibles pour 2 685 lignes et 16 arrêts (arbres peu profonds, forte régularisation).
+- `objective(trial)` : PR-AUC moyenne sur les 3 plis, **jamais** sur le test.
+- Étude : TPE (graine 0), `MedianPruner`, **budget double** : 40 essais **et** un `timeout` (ex. 15 min).
+- **Pruning par itérations XGBoost** : sur chaque pli, la PR-AUC est rapportée tous les N arbres ; un essai sous la
+  médiane au même stade est arrêté.
+- Analyse : historique, importance des hyperparamètres (`optuna.importance`), slice plots des 2-3 dominants,
+  **stabilité** (écart-type entre plis, dispersion des essais proches du meilleur).
+- Règle d'adoption décidée d'avance (comme O8) : le XGBoost tuné doit battre sa baseline en CV **et** sur la
+  validation.
+
+> **Pourquoi borner** : un espace immense coûte cher et tombe souvent sur des optima fragiles (un pic chanceux sur un
+> pli). Avec 16 arrêts dans le train, le risque de « tuner le bruit » est réel : on l'a observé le 09/12 sur le
+> boosting (plis 0,05 / 0,21 / 0,05).
+
+### Phase B7-3 — Éco-conception avec CodeCarbon (étapes 5 et 6)
+
+- Fonction `measure(étape, fonction)` qui enveloppe un calcul dans un tracker et renvoie durée, kWh, gCO₂eq ;
+  `emissions.csv` écrit dans `reports/maintenance/`.
+- Mesures : entraînement de la logistique, baseline XGBoost, **étude lourde** (espace large, 40 essais, sans
+  pruning), **étude frugale** (espace resserré, pruning agressif, 15 essais).
+- **Coût par point de PR-AUC** = gCO₂eq dépensé / gain de PR-AUC par rapport à la baseline.
+- Graphe **performance vs CO₂** (et vs temps) : baseline, frugal, lourd, et la logistique comme repère.
+
+> **Pourquoi** : sur un signal faible, le tuning apporte souvent peu. La question « green AI » est de savoir si le
+> gain justifie la dépense. Limite à dire à l'oral : sur ce PC, la consommation du **processeur est mesurée**
+> (compteur Windows EMI, vérifié en B7-0), mais celle de la **mémoire est estimée** (20 W constants) et le CO₂ vient
+> d'un facteur moyen du mix français. Les valeurs sont des ordres de grandeur, utiles surtout pour **comparer** les
+> stratégies entre elles.
+
+### Phase B7-4 — Explicabilité avec SHAP (étapes 7 à 9)
+
+- `TreeExplainer` sur le XGBoost retenu, valeurs SHAP sur la validation (765 lignes), avec les **noms des 126
+  variables** après prétraitement.
+- **Global** : summary plot (beeswarm) et barres (moyenne des |SHAP|), **top 10** avec le sens de l'effet.
+- **Local** : waterfall d'une journée-machine alertée (un vrai positif, et si utile un faux positif), commentée
+  « plausible / surprenant ».
+- **Dépendances** : 2-3 dependence plots sur le top.
+- **Diagnostic** : impact concentré ou diffus ; contrôle de **fuite** si une variable domine (lien avec les
+  contrôles anti-fuite du Gold).
+- Recommandé : `LinearExplainer` sur `model-v2` pour comparer ce qu'ont appris le linéaire et les arbres (la
+  forêt du 09/12 reconstituait l'identité de la machine par l'âge et la capacité).
+- **Décision** parmi les trois suites de la consigne : feature engineering, autre horizon, ou accepter un modèle
+  modeste mais honnête.
+
+> **Pourquoi** : SHAP dit **ce que le modèle utilise**, pas ce qui **cause** les pannes. Une importance est une
+> corrélation apprise ; elle se vérifie avec le métier.
+
+### Phase B7-5 — Refactor : cartographie puis `src/` par responsabilité (étapes 10 et 11)
+
+- **Cartographie** : pour chaque cellule de `IA_ML.ipynb`, `IA_ML_Comparaison.ipynb`, `IA_ML_Optimisation.ipynb`,
+  sa responsabilité et son module cible (tableau `docs/CARTOGRAPHIE_B7.md`).
+- **`src/indusense/config.py`** : `PROJECT_ROOT` (calculé depuis l'emplacement du fichier), `GOLD_FILE`,
+  `MODELS_DIR`, `REPORTS_DIR`, `FIGURES_DIR`, `MLFLOW_DB`, `RANDOM_SEED = 0`, `COUNTRY_ISO_CODE = "FRA"`,
+  `HORIZON_DAYS = 7`.
+- **`src/indusense/maintenance/`** :
+
+  | Module | Contenu | Repris de |
+  |---|---|---|
+  | `data.py` | chargement du Gold, version DVC, X / y par partie, plis de CV | `ml.py`, `ml_optimize.py` |
+  | `model.py` | fabriques : logistique, forêt, HistGB, XGBoost | `ml.py`, `ml_compare.py`, `ml_optimize.py` |
+  | `train.py` | ajustement, sauvegarde / rechargement, MLflow | `ml.py`, `ml_optimize.py` |
+  | `tune.py` | espaces, `objective`, étude Optuna | `ml_optimize.py`, B7-2 |
+  | `carbon.py` | tracker hors ligne, agrégation de `emissions.csv` | B7-3 |
+  | `explain.py` | SHAP : valeurs, top, données des figures | B7-4 |
+  | `evaluate.py` | PR-AUC, ROC-AUC, CV, seuil F2, lecture par arrêt, bootstrap, tableau d'arbitrage | `ml.py`, `ml_compare.py`, `ml_optimize.py` |
+
+- Les anciens modules `ml.py`, `ml_compare.py`, `ml_optimize.py` deviennent de simples **réexports** vers
+  `maintenance/`, pour que les notebooks B5 et du 09/12 tournent encore sans modification.
+- **Non-régression** : les probabilités de `model-v1` et `model-v2` rechargés doivent être identiques, et les
+  notebooks réexécutés doivent redonner les mêmes chiffres.
+- **Tests pytest** sur `maintenance/` (plis sans fuite, split, métriques, config sans chemin absolu).
+
+> **Pourquoi aucun chemin en dur** : le code doit tourner sur la machine du formateur et en CI, quel que soit le
+> dossier de lancement. Notre erreur MLflow du 09/12 (« program not found » depuis `system32`) en est un exemple
+> concret.
+
+### Phase B7-6 — Pipeline ML en une commande (étape 12)
+
+- `scripts/run_maintenance_pipeline.py` : charger → construire → entraîner + MLflow → [option] Optuna → CodeCarbon →
+  évaluer + tableau d'arbitrage → SHAP → sauvegarder modèle (`models/`) et rapports (`reports/maintenance/`).
+- Options `argparse` : `--horizon 7` (seule valeur acceptée, message clair sinon), `--model {logreg,xgboost}`,
+  `--tune`, `--n-trials 40`, `--timeout`, `--seed`, `--no-mlflow`, `--no-carbon`, `--no-shap`.
+- **Idempotence** : relancé deux fois, le script écrase les mêmes fichiers, nomme le run MLflow de façon
+  déterministe (avec le commit Git en tag) et donne **le même score** (graine fixée, nombre de threads fixé). Un
+  contrôle compare deux exécutions.
+- Le script n'affiche que l'avancement et un résumé ; aucune logique métier dedans.
+
+```bash
+uv run python scripts/run_maintenance_pipeline.py --horizon 7 --model xgboost --tune --n-trials 40
+```
+
+### Phase B7-7 — Pipeline DL (étape 13) : **squelette seulement (décision B7-Q13 : option a)**
+
+Deux obstacles :
+1. **B6 n'est pas fait** : pas d'auto-encodeur, pas de données MVTec AD, pas de notebook DL à refactorer.
+2. **TensorFlow** n'existe pas pour Python 3.15.
+
+Options étudiées (retenue : **a**) :
+- (a) **Reporter** la pipeline DL après B6, en préparant seulement le squelette `vision/` et le script (les mêmes
+  conventions que le ML : `config.py`, argparse, MLflow, CodeCarbon) ;
+- (b) faire B6 et la pipeline DL **avec PyTorch** (disponible pour Python 3.15) ;
+- (c) un environnement séparé en Python 3.12 pour TensorFlow.
+
+### Phase B7-8 — Synthèse et livraison (partie E)
+
+- **Tableau d'arbitrage** : `modèle | PR-AUC (CV, validation, test) | gCO₂eq | interprétabilité | décision`.
+- **Test lu une seule fois**, pour les modèles candidats figés.
+- Recommandation d'**un** modèle candidat, point de départ de la model card B8, régénérable par le script.
+- Notebook `IA_B7_Optimisation_Explicabilite.ipynb` (équivalent de `02_optimisation_explicabilite.ipynb`), qui
+  importe `maintenance/` et ne contient que des appels et des figures.
+- Synthèse `docs/B7_SYNTHESE.md`, README, `CONTEXTE.md`, journal, push avec accord.
+
+## 5. Décisions (formulaire rempli le 14/12/2026)
+
+Réponses de [FORMULAIRE_B7.md](FORMULAIRE_B7.md), reportées le 14/12/2026. **Toutes les recommandations sont
+retenues** ; aucun commentaire libre.
+
+| # | Sujet | Décision |
+|---|---|---|
+| B7-Q1 | Horizon | **7 jours (gold-v1)** ; `--horizon` n'accepte que 7 et le dit clairement |
+| B7-Q2 | Modèle de départ | **Baseline XGBoost** (défauts, `scale_pos_weight`, même prétraitement, mêmes plis), comparée à `model-v1`, `model-v2` et `HistGradientBoosting` dans un tableau figé |
+| B7-Q3 | Pruning | **Par itérations XGBoost** (PR-AUC du pli tous les 25 arbres), **`MedianPruner`** |
+| B7-Q4 | Budget | Étude principale : **40 essais et 15 min** (le premier atteint arrête). Lourde : espace large, 40 essais, sans pruning ; frugale : espace resserré, pruning agressif, 15 essais |
+| B7-Q5 | Adoption | XGBoost optimisé adopté s'il bat la baseline XGBoost **en CV et sur la validation** ; à 0,002 près, le réglage le plus simple |
+| B7-Q6 | CodeCarbon | **Hors ligne, pays `FRA`** (`OfflineEmissionsTracker`) |
+| B7-Q7 | Mesures | Logistique, baseline XGBoost, études lourde et frugale, calcul SHAP, pipeline complète |
+| B7-Q8 | SHAP, modèles | **XGBoost retenu (`TreeExplainer`) et `model-v2` (`LinearExplainer`)** |
+| B7-Q9 | SHAP, données | **Validation** (765 lignes) ; waterfalls : un **vrai positif** et une **fausse alerte** (pas d'arrêt manqué) |
+| B7-Q10 | Refactor | Logique déplacée dans `maintenance/{data,model,train,tune,carbon,explain,evaluate}.py` ; `ml.py`, `ml_compare.py`, `ml_optimize.py` gardés en **réexports** ; `config.py` pour tout le code ML (Bronze / Silver / Gold inchangés) |
+| B7-Q11 | Tests | **pytest sur `maintenance/`** : plis sans fuite, split, métriques, absence de chemin absolu, non-régression `model-v1` / `model-v2` |
+| B7-Q12 | Options du script | `--horizon`, `--tune`, `--n-trials`, `--no-mlflow`, `--model {logreg,xgboost}`, `--timeout`, `--seed`, `--no-carbon`, `--no-shap`. **Pas** de commande courte `[project.scripts]` |
+| B7-Q13 | Deep Learning | **(a) Reporté après B6** : squelette `vision/` et `scripts/run_vision_pipeline.py` seulement, sans modèle entraîné |
+| B7-Q14 | Test | Lu **une seule fois**, à la synthèse (B7-8), pour les candidats figés |
+| B7-Q15 | Livrables | Notebook `IA_B7_Optimisation_Explicabilite.ipynb`, synthèse `docs/B7_SYNTHESE.md`, cartographie `docs/CARTOGRAPHIE_B7.md`, support pour l'oral. **Pas de `model-v3`** versionné, même si un modèle est adopté (à reposer le cas échéant) |
+| B7-Q16 | Branche | Nouvelle branche **`feature/b7-optimisation-explicabilite`**, créée depuis `feature/ml-optimisation` |
+
+**Conséquences pour les phases** :
+- B7-4 : deux waterfalls par modèle expliqué (vrai positif, fausse alerte).
+- B7-6 : pas d'entrée `[project.scripts]` ; lancement par `uv run python scripts/run_maintenance_pipeline.py`.
+- B7-7 : squelette DL seulement.
+- B7-8 : le modèle recommandé n'est pas versionné en `model-v3` ; si le XGBoost optimisé l'emporte, la question
+  sera reposée avant toute sauvegarde.
+
+## 6. Durées et risques
+
+| Élément | Estimation | Risque |
+|---|---|---|
+| XGBoost sur 2 685 lignes | environ 1 s par ajustement | faible |
+| Étude 40 essais × 3 plis | quelques minutes | faible |
+| Étude lourde sans pruning | 2 à 3 fois l'étude frugale | faible |
+| SHAP `TreeExplainer` | quelques secondes | faible |
+| Refactor de 2 700 lignes (`ml*.py`) | le plus long du B7 | **régression** : couvert par la non-régression et les tests |
+| Mesure CodeCarbon sous Windows | — | processeur mesuré (Windows EMI), mémoire **estimée** : à dire comme limite |
+| Pipeline DL | — | **bloquée** sans B6 et sans TensorFlow pour Python 3.15 |
+| Gain du tuning XGBoost | — | probablement petit, voire nul : la consigne dit que **les deux cas sont instructifs** |
+
+## 7. Ordre proposé
+
+B7-0 → B7-1 → B7-2 → B7-3 → B7-4 → B7-5 → B7-6 → B7-7 (squelette DL) → B7-8.
+
+Variante possible : faire le refactor (B7-5) **avant** les phases 1 à 4, pour écrire directement le nouveau code
+dans `maintenance/`. Recommandé plutôt **après** : on refactore du code qui fonctionne et dont on connaît les
+résultats, ce qui rend la non-régression vérifiable.

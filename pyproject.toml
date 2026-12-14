@@ -37,3 +37,12 @@ dev = [
     "ipykernel>=7.4.0",
     "pytest>=9.2.0",
 ]
+ml = [
+    "codecarbon>=3.3.3",
+    "shap>=0.54.1",
+    "xgboost>=3.4.1",
+]
+
+[tool.uv]
+# B7 : le groupe ml (xgboost, shap, codecarbon) est installé par défaut avec dev, pour que `uv sync` ne le retire pas.
+default-groups = ["dev", "ml"]
