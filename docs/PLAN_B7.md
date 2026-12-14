@@ -236,7 +236,7 @@ l'autre) :
   concentration, contrôle de fuite, cas locaux, comparaison) ; `ml_b7.run_explain` (`XGB_CHOSEN` figé). Notebook,
   partie 4 (beeswarm, barres, familles, 4 waterfalls, 3 dependence plots, concentration).
 
-### Phase B7-5 — Refactor : cartographie puis `src/` par responsabilité (étapes 10 et 11)
+### Phase B7-5 — Refactor : cartographie puis `src/` par responsabilité (étapes 10 et 11) — ✅ 14/12
 
 - **Cartographie** : pour chaque cellule de `IA_ML.ipynb`, `IA_ML_Comparaison.ipynb`, `IA_ML_Optimisation.ipynb`,
   sa responsabilité et son module cible (tableau `docs/CARTOGRAPHIE_B7.md`).
@@ -264,6 +264,25 @@ l'autre) :
 > **Pourquoi aucun chemin en dur** : le code doit tourner sur la machine du formateur et en CI, quel que soit le
 > dossier de lancement. Notre erreur MLflow du 09/12 (« program not found » depuis `system32`) en est un exemple
 > concret.
+
+**Résultats (14/12)** :
+
+- **Cartographie** `docs/CARTOGRAPHIE_B7.md` (générée) : chaque cellule de code des 4 notebooks ML → sa
+  responsabilité → son module cible, plus un tableau « où est passé le code » (ancien module → nouveau).
+- **Briques** `src/indusense/maintenance/` : `data.py`, `model.py`, `train.py`, `evaluate.py`, `tune.py`,
+  `carbon.py`, `explain.py` (une responsabilité chacune ; `HORIZON` dédoublonné ; `cross_validate` à un seul endroit).
+- **Phases** `src/indusense/maintenance/phases/` : `b5.py`, `comparison.py`, `optimization.py`, `b7.py` — le
+  déroulé de chaque exercice (contrôles GO / NO GO), qui assemble les briques.
+- **Façades** : `ml.py`, `ml_compare.py`, `ml_optimize.py`, `ml_b7.py` ne font plus que réexporter (7 à 16
+  lignes) ; les notebooks B5 et du 09/12 tournent sans modification.
+- **Non-régression** : empreinte (hachage des résultats, durées exclues) des **21 fonctions de phase** avant et
+  après → **21 / 21 identiques**. La seule différence brute (`run_baseline`) venait des durées d'ajustement
+  rangées dans les tuples `(modèle, durée)` ; sans elles, empreinte identique avec l'ancien et le nouveau code.
+- **Tests** `tests/test_maintenance.py` (18) : config sans chemin absolu, seuil F2, matrice de confusion, poids
+  XGBoost appris sur le train seul, plis purgés et disjoints, déterminisme, `model-v1` / `model-v2` rechargés
+  (0,0950 / 0,1052 avec le md5 du Gold), façades fidèles. Suite complète : **60 passed**.
+- Notebook B7, partie 5 (industrialisation) : 63 cellules exécutées sans erreur.
+- Erreur rattrapée par les tests : `import warnings` perdu dans `evaluate.py` lors de la fusion.
 
 ### Phase B7-6 — Pipeline ML en une commande (étape 12)
 

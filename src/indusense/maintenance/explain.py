@@ -5,6 +5,8 @@
   et sont comparables d'un modèle à l'autre. Pour chaque journée : base + somme des SHAP = score du modèle.
 - On explique la **validation** (B7-Q9) ; le test reste intouché.
 - SHAP dit **ce que le modèle utilise**, pas ce qui **cause** les pannes.
+
+B7-5 : on y ajoute `top_coefficients` (lecture des coefficients de la logistique, B5).
 """
 
 from __future__ import annotations
@@ -152,3 +154,16 @@ def compare_models(imp_a: pd.DataFrame, imp_b: pd.DataFrame, top: int = 10) -> d
     return {"variables communes au top 10": sorted(set(imp_a["variable"][:top]) & set(imp_b["variable"][:top])),
             "corrélation de rang des importances": float(spearmanr(a.loc[common, "|SHAP| moyen"],
                                                                    b.loc[common, "|SHAP| moyen"]).statistic)}
+
+
+# ---------------------------------------------------------------- coefficients du modèle linéaire (B5)
+
+def top_coefficients(model, n: int = 15) -> pd.DataFrame:
+    """Coefficients après prétraitement (variables numériques à l'échelle médiane / IQR) : un coefficient positif
+    augmente le risque prédit. Lecture approfondie en phase 6."""
+    import numpy as np
+    lr = model.named_steps["model"]
+    names = model.named_steps["prep"].get_feature_names_out()
+    c = pd.DataFrame({"variable": names, "coefficient": lr.coef_[0]})
+    c["rapport de cotes"] = np.exp(c["coefficient"])
+    return c.reindex(c["coefficient"].abs().sort_values(ascending=False).index).head(n).round(3).reset_index(drop=True)
