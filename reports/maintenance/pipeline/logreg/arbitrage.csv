@@ -1,0 +1,3 @@
+modèle,PR-AUC VC,PR-AUC valid,IC 90 % valid,arrêts annoncés,fausses alertes / semaine,gCO2eq,interprétabilité (SHAP),décision
+régression logistique (recette model-v2),0.1351,0.1052,[0.050 ; 0.176],3 / 3,4.3,0.003141038799735826,"diffus (top 5 = 19%, 1re : rotation_mean_rpm_min_7d)",reproduit la référence (mêmes probabilités)
+"model-v2 (référence, DVC)",0.1351,0.1052,[0.050 ; 0.176],3 / 3,4.3,0.0016292743441309048,"diffus (top 5 = 19%, 1re : rotation_mean_rpm_min_7d)",référence

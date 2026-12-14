@@ -115,8 +115,9 @@ def make_logistic(C: float, l1_ratio: float, weight: str = "balanced", w_pos: fl
     from sklearn.pipeline import Pipeline
 
     cw = "balanced" if weight == "balanced" else {0: 1.0, 1: float(w_pos)}
+    fixed = {**LOGISTIC_FIXED, "random_state": config.RANDOM_SEED}     # graine lue à l'appel (option --seed)
     return Pipeline([("prep", gold.make_preprocessor(MODEL_ONE_HOT)),
-                     ("model", LogisticRegression(C=C, l1_ratio=l1_ratio, class_weight=cw, **LOGISTIC_FIXED))])
+                     ("model", LogisticRegression(C=C, l1_ratio=l1_ratio, class_weight=cw, **fixed))])
 
 
 # ---------------------------------------------------------------- XGBoost (B7-1)
@@ -146,7 +147,7 @@ class XGBoostModel(ClassifierMixin, BaseEstimator):
 
     `callbacks` : rappels XGBoost (pruning par itérations, B7-2), passés tels quels."""
 
-    def __init__(self, params: dict | None = None, scale_pos_weight="auto", random_state: int = config.RANDOM_SEED,
+    def __init__(self, params: dict | None = None, scale_pos_weight="auto", random_state: int | None = None,
                  n_jobs: int = config.N_JOBS, callbacks=None):
         self.params = params
         self.scale_pos_weight = scale_pos_weight
@@ -160,7 +161,8 @@ class XGBoostModel(ClassifierMixin, BaseEstimator):
         spw = positive_weight(y) if self.scale_pos_weight == "auto" else float(self.scale_pos_weight)
         self.scale_pos_weight_ = spw
         self.model_ = XGBClassifier(**{**XGB_DEFAULTS, **(self.params or {})}, **XGB_FIXED, scale_pos_weight=spw,
-                                    random_state=self.random_state, n_jobs=self.n_jobs, callbacks=self.callbacks)
+                                    random_state=(config.RANDOM_SEED if self.random_state is None else self.random_state),
+                                    n_jobs=self.n_jobs, callbacks=self.callbacks)
         self.model_.fit(X, y, eval_set=eval_set, verbose=False)
         self.classes_ = self.model_.classes_
         return self
@@ -175,3 +177,29 @@ class XGBoostModel(ClassifierMixin, BaseEstimator):
 def make_xgboost(params: dict | None = None, scale_pos_weight="auto", callbacks=None):
     """XGBoost dans le pipeline commun. Sans argument : la **baseline** (défauts XGBoost, classes équilibrées)."""
     return pipeline(XGBoostModel(params=params, scale_pos_weight=scale_pos_weight, callbacks=callbacks))
+
+
+# ---------------------------------------------------------------- recettes figées (B7-6)
+
+# model-v2 : réglage retenu en O3 (essai 31 de l'étude o3-logistic), versionné par DVC (models/logreg_v2).
+LOGISTIC_V2 = {"C": 0.014785195463659837, "l1_ratio": 0.01001126375775077, "weight": "libre",
+               "w_pos": 1.8354087831446961}
+
+# XGBoost optimisé : réglage retenu en B7-2 (essai 37 de l'étude b7-xgboost), figé pour ne pas dépendre de optuna.db.
+XGB_B7 = {"n_estimators": 76, "max_depth": 4, "learning_rate": 0.22670535428356853,
+          "subsample": 0.904553703994432, "colsample_bytree": 0.33044421616785544,
+          "min_child_weight": 56.92226894416282, "reg_lambda": 1.6514961225806163,
+          "reg_alpha": 0.019538263306935024, "scale_pos_weight": 6.860389628296484}
+
+# Familles de modèles du script de pipeline : nom affiché, réglage figé, type d'explainer SHAP.
+RECIPES = {"logreg": {"nom": "régression logistique (recette model-v2)", "params": LOGISTIC_V2, "shap": "linear"},
+           "xgboost": {"nom": "XGBoost (réglage B7-2)", "params": XGB_B7, "shap": "tree"}}
+
+
+def make_recipe(kind: str, params: dict | None = None):
+    """Pipeline neuf d'une famille du script (`logreg` ou `xgboost`), avec son réglage figé ou `params`."""
+    p = dict(RECIPES[kind]["params"] if params is None else params)
+    if kind == "logreg":
+        return make_logistic(**p)
+    spw = p.pop("scale_pos_weight", "auto")
+    return make_xgboost(p, scale_pos_weight=spw)

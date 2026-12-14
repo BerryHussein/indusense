@@ -151,7 +151,7 @@ EXPERIMENT = "indusense-optimisation"
 REGISTERED_MODEL = "indusense-arret-7j"
 
 
-def mlflow_setup(project_root=None):
+def mlflow_setup(project_root=None, experiment: str = EXPERIMENT):
     """Suivi local : base sqlite `mlflow.db` et fichiers dans `mlruns/`, à la racine du projet."""
     import os
 
@@ -166,8 +166,77 @@ def mlflow_setup(project_root=None):
     root = Path(project_root or PROJECT_ROOT)
     mlflow.set_tracking_uri(f"sqlite:///{(root / MLFLOW_DB).as_posix()}")
     client = mlflow.MlflowClient()
-    exp = client.get_experiment_by_name(EXPERIMENT)
+    exp = client.get_experiment_by_name(experiment)
     if exp is None:
-        client.create_experiment(EXPERIMENT, artifact_location=(root / MLFLOW_ARTIFACTS).as_uri())
-    mlflow.set_experiment(EXPERIMENT)
+        client.create_experiment(experiment, artifact_location=(root / MLFLOW_ARTIFACTS).as_uri())
+    mlflow.set_experiment(experiment)
     return client
+
+
+# ---------------------------------------------------------------- script de pipeline (B7-6)
+
+PIPELINE_EXPERIMENT = "indusense-pipeline"          # séparée de l'expérience de l'exercice O
+
+
+def save_pipeline_model(model, card: dict, model_dir: Path) -> dict:
+    """Écrit `model.joblib` + `card.json` dans `model_dir` (écrasés à chaque relance : idempotence)."""
+    import json
+
+    import joblib
+
+    model_dir = Path(model_dir)
+    model_dir.mkdir(parents=True, exist_ok=True)
+    f, c = model_dir / "model.joblib", model_dir / "card.json"
+    joblib.dump(model, f)
+    c.write_text(json.dumps(card, ensure_ascii=False, indent=2, default=str) + "\n", encoding="utf-8")
+    return {"model": f, "card": c, "model_md5": md5_file(f), "model_size": f.stat().st_size}
+
+
+def log_pipeline_run(run_name: str, params: dict, metrics: dict, tags: dict, artifacts: list[Path],
+                     project_root=None) -> str:
+    """Un run MLflow par configuration : le nom est déterministe et un run précédent du même nom est supprimé avant
+    d'écrire le nouveau. Relancer le script remplace donc le run au lieu d'en accumuler. Renvoie l'id du run."""
+    import math
+    import os
+
+    os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
+    os.environ["MLFLOW_DISABLE_TELEMETRY"] = "true"      # avant l'import : rien ne sort de la machine
+    os.environ["DO_NOT_TRACK"] = "true"
+    import mlflow
+
+    client = mlflow_setup(project_root, PIPELINE_EXPERIMENT)
+    exp = client.get_experiment_by_name(PIPELINE_EXPERIMENT)
+    for old in client.search_runs([exp.experiment_id], filter_string=f"attributes.run_name = '{run_name}'"):
+        client.delete_run(old.info.run_id)
+    with mlflow.start_run(run_name=run_name) as run:
+        mlflow.set_tags(tags)
+        mlflow.log_params({k: v for k, v in params.items() if v is not None})
+        mlflow.log_metrics({k: float(v) for k, v in metrics.items() if v is not None and not math.isnan(float(v))})
+        for a in artifacts:
+            mlflow.log_artifact(str(a))
+    return run.info.run_id
+
+
+def pipeline_card(kind: str, name: str, params: dict, prepared: dict, cv: dict, view: dict, decision: str,
+                  tuned: dict | None, project_root: Path = PROJECT_ROOT) -> dict:
+    """Fiche du modèle produit par le script : de quoi le refaire (code, données, graine, réglage) et ce qu'il vaut.
+    Ce n'est **pas** une version publiée : seul un humain crée model-v3 (B7-Q5)."""
+    import platform
+
+    import sklearn
+
+    return {
+        "produced_by": "scripts/run_maintenance_pipeline.py", "family": kind, "name": name,
+        "published_version": None,
+        "task": f"arrêt non planifié dans les {config.HORIZON_DAYS} jours, une prédiction par machine et par jour",
+        "code_commit": _git_head(project_root), "gold": {"tag": "gold-v1", "md5": prepared["version"]["md5_file"]},
+        "seed": config.RANDOM_SEED, "n_jobs": config.N_JOBS, "params": params,
+        "tuning": tuned, "fitted_on": "train",
+        "decision_threshold": float(view["_threshold"]),
+        "threshold_rule": "F2 maximal sur la validation, à égalité le seuil le plus haut",
+        "metrics": {"cv_pr_auc": cv["mean"], "cv_std": cv["std"], "valid_pr_auc": float(view["PR-AUC valid"]),
+                    "valid_roc_auc": float(view["ROC-AUC valid"]), "valid_stops_announced": view["arrêts annoncés"],
+                    "valid_false_alerts_per_week": view["fausses alertes / semaine"]},
+        "test": "non lu (réservé à B7-8)", "decision": decision,
+        "environment": {"python": platform.python_version(), "scikit-learn": sklearn.__version__},
+    }

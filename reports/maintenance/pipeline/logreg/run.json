@@ -1,0 +1,89 @@
+{
+  "configuration": {
+    "horizon": 7,
+    "model": "logreg",
+    "tune": false,
+    "n_trials": 40,
+    "timeout": 900,
+    "seed": 0,
+    "no_mlflow": false,
+    "no_carbon": false,
+    "no_shap": false,
+    "out_dir": null
+  },
+  "code_commit": "0c037ab",
+  "gold_md5": "d415e3c38428b7ccffa3806276a068a4",
+  "résultats": {
+    "PR-AUC VC": 0.1351011269,
+    "PR-AUC VC par pli": [
+      0.1077360073,
+      0.1658152179,
+      0.1317521555
+    ],
+    "PR-AUC valid": 0.1051826073,
+    "ROC-AUC valid": 0.5327700973,
+    "seuil F2": 0.1950381863,
+    "arrêts annoncés": "3 / 3",
+    "fausses alertes / semaine": 4.3,
+    "md5 des probabilités valid": "d7368a04bba8a3a0a1c6a79acbe205b6",
+    "référence PR-AUC VC": 0.1351011269,
+    "référence PR-AUC valid": 0.1051826073,
+    "décision": "reproduit la référence (mêmes probabilités)",
+    "SHAP": "diffus (top 5 = 19%, 1re : rotation_mean_rpm_min_7d)",
+    "params": {
+      "C": 0.014785195463659837,
+      "l1_ratio": 0.01001126375775077,
+      "weight": "libre",
+      "w_pos": 1.8354087831446961
+    }
+  },
+  "mesures": [
+    {
+      "étape": "validation croisée",
+      "durée (s)": 5.766170800023247,
+      "énergie (Wh)": 0.04617095583318824,
+      "dont processeur (Wh)": 0.014122737500000001,
+      "dont mémoire (Wh)": 0.03204821833318824,
+      "gCO2eq": 0.0019133244097273203,
+      "intensité (gCO2eq/kWh)": 41.43999999999999
+    },
+    {
+      "étape": "entraînement",
+      "durée (s)": 3.6777484999911394,
+      "énergie (Wh)": 0.029626312500205254,
+      "dont processeur (Wh)": 0.009177654167000001,
+      "dont mémoire (Wh)": 0.020448658333205257,
+      "gCO2eq": 0.0012277143900085057,
+      "intensité (gCO2eq/kWh)": 41.44
+    },
+    {
+      "étape": "référence — validation croisée",
+      "durée (s)": 5.019581100001233,
+      "énergie (Wh)": 0.039316465833274736,
+      "dont processeur (Wh)": 0.011415112500000001,
+      "dont mémoire (Wh)": 0.02790135333327473,
+      "gCO2eq": 0.0016292743441309048,
+      "intensité (gCO2eq/kWh)": 41.44
+    },
+    {
+      "étape": "SHAP",
+      "durée (s)": 0.9428178999805823,
+      "énergie (Wh)": 0.007897612222220459,
+      "dont processeur (Wh)": 0.00264095,
+      "dont mémoire (Wh)": 0.0052566622222204595,
+      "gCO2eq": 0.0003272770504888158,
+      "intensité (gCO2eq/kWh)": 41.44
+    }
+  ],
+  "fichiers": [
+    "arbitrage.csv",
+    "cv_folds.csv",
+    "emissions.csv",
+    "figures/shap_bar.png",
+    "figures/shap_summary.png",
+    "figures/shap_waterfall_fausse_alerte.png",
+    "figures/shap_waterfall_vrai_positif.png",
+    "shap_importance.csv",
+    "run.json"
+  ]
+}

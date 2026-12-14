@@ -1,0 +1,127 @@
+rang,variable,famille,|SHAP| moyen,sens,part de l'impact,part cumulée,lecture
+1,pressure_bar_max_7d,pression,0.57157385,-0.6090431172530473,0.073570065,0.073570065,valeur haute → ↓ risque
+2,temperature_c_slope_24h,température,0.4609832,0.6093964429681712,0.059335403,0.13290547,valeur haute → ↑ risque
+3,rotation_mean_rpm_min_7d,rotation,0.45073155,0.8845783556573721,0.05801586,0.19092134,valeur haute → ↑ risque
+4,temperature_c_mean_7d,température,0.33102033,0.758591409975779,0.042607244,0.23352858,valeur haute → ↑ risque
+5,incidents_7d,incidents,0.32351395,0.6935349112787743,0.041641064,0.27516964,valeur haute → ↑ risque
+6,days_since_reactive,maintenance,0.2922188,0.7528095765514309,0.03761291,0.31278256,valeur haute → ↑ risque
+7,days_since_incident,incidents,0.26512948,-0.09207419383767446,0.03412611,0.34690866,effet mêlé
+8,voltage_mean_v_max_7d,tension,0.26318642,-0.8591056553598059,0.033876013,0.38078466,valeur haute → ↓ risque
+9,maintenance_hours_30d,maintenance,0.2568253,-0.901523727237426,0.03305724,0.4138419,valeur haute → ↓ risque
+10,temperature_c_min_7d,température,0.24275306,-0.41286265640018305,0.031245934,0.44508785,valeur haute → ↓ risque
+11,pieces_produced_std_7d,production,0.23749019,-0.7474250339919103,0.030568525,0.4756564,valeur haute → ↓ risque
+12,machine_age_days,machine (âge),0.23703669,-0.5270960474203856,0.030510152,0.5061665,valeur haute → ↓ risque
+13,voltage_mean_v_slope_24h,tension,0.20327942,0.8688526316112997,0.026165089,0.5323316,valeur haute → ↑ risque
+14,temperature_c_delta_24h_vs_prev7d,température,0.19412385,0.7627957646434108,0.02498663,0.5573182,valeur haute → ↑ risque
+15,incidents_30d,incidents,0.1738405,0.7253106414852543,0.022375861,0.5796941,valeur haute → ↑ risque
+16,temperature_c_max_7d,température,0.17003956,0.6614160427019717,0.021886624,0.60158074,valeur haute → ↑ risque
+17,pressure_bar_min_7d,pression,0.16776885,-0.19987037865094576,0.02159435,0.6231751,effet mêlé
+18,voltage_mean_v_min_7d,tension,0.13875568,-0.7285812310233559,0.017859923,0.641035,valeur haute → ↓ risque
+19,temperature_c_max_72h,température,0.1346795,0.7525874742851428,0.017335257,0.65837026,valeur haute → ↑ risque
+20,pieces_produced_min_7d,production,0.13260108,-0.09697998219685036,0.017067734,0.675438,effet mêlé
+21,model_InduPress-X2,machine (modèle),0.12687561,0.8641378613762853,0.01633078,0.69176877,valeur haute → ↑ risque
+22,voltage_mean_v_std_72h,tension,0.12255557,-0.6358143551517053,0.015774727,0.7075435,valeur haute → ↓ risque
+23,days_since_maintenance,maintenance,0.117578536,0.769689257363535,0.015134108,0.7226776,valeur haute → ↑ risque
+24,rotation_mean_rpm_max_7d,rotation,0.10786387,-0.17425773918851523,0.013883687,0.7365613,effet mêlé
+25,pieces_produced_std_72h,production,0.10636917,-0.7327244771013888,0.013691296,0.7502526,valeur haute → ↓ risque
+26,pieces_produced_mean_72h,production,0.09257131,-0.7050859002827796,0.011915307,0.76216793,valeur haute → ↓ risque
+27,pieces_produced_max_7d,production,0.09015364,-0.41888897399900205,0.011604116,0.77377206,valeur haute → ↓ risque
+28,rotation_mean_rpm_mean_7d,rotation,0.08780149,0.8439055863880683,0.01130136,0.7850734,valeur haute → ↑ risque
+29,pieces_produced_slope_24h,production,0.086639725,-0.47191304617945873,0.011151823,0.79622525,valeur haute → ↓ risque
+30,pieces_produced_delta_24h_vs_prev7d,production,0.08160762,-0.7456576307457309,0.010504115,0.8067294,valeur haute → ↓ risque
+31,voltage_mean_v_std_7d,tension,0.08051969,-0.6648704107068074,0.010364084,0.81709343,valeur haute → ↓ risque
+32,production_ratio_7d,production,0.076200336,0.3665510439891437,0.009808118,0.82690156,valeur haute → ↑ risque
+33,temperature_c_slope_72h,température,0.074645184,0.8059096226094434,0.0096079465,0.8365095,valeur haute → ↑ risque
+34,voltage_mean_v_delta_24h_vs_prev7d,tension,0.073386654,0.8592007913867127,0.009445955,0.8459555,valeur haute → ↑ risque
+35,rotation_mean_rpm_std_72h,rotation,0.07129243,-0.7619494321403295,0.009176398,0.85513186,valeur haute → ↓ risque
+36,missing_hours_7d,qualité Silver,0.07054237,-0.8047586577654099,0.009079854,0.86421174,valeur haute → ↓ risque
+37,rotation_mean_rpm_max_72h,rotation,0.070344836,0.6624131785200666,0.009054428,0.87326616,valeur haute → ↑ risque
+38,pressure_bar_mean_7d,pression,0.06820342,-0.09501381156508215,0.008778796,0.882045,effet mêlé
+39,rotation_mean_rpm_slope_72h,rotation,0.05771225,0.7984183618038564,0.007428426,0.8894734,valeur haute → ↑ risque
+40,temperature_c_std_7d,température,0.05762999,0.805170875750445,0.007417838,0.89689124,valeur haute → ↑ risque
+41,rotation_mean_rpm_min_24h,rotation,0.056285962,0.7461548308308555,0.0072448417,0.90413606,valeur haute → ↑ risque
+42,maintenances_30d,maintenance,0.055730008,-0.7559033516343943,0.007173282,0.91130936,valeur haute → ↓ risque
+43,temperature_c_min_72h,température,0.0412749,0.20645560753364298,0.0053126947,0.91662204,effet mêlé
+44,rotation_mean_rpm_min_72h,rotation,0.04012296,0.7307903253647805,0.0051644226,0.9217865,valeur haute → ↑ risque
+45,type_defaut_qualite_7d,incidents,0.03891002,0.6165366481420871,0.005008299,0.92679477,valeur haute → ↑ risque
+46,pressure_bar_delta_24h_vs_prev7d,pression,0.03834487,-0.7908116570906504,0.004935556,0.93173033,valeur haute → ↓ risque
+47,rotation_mean_rpm_mean_24h,rotation,0.0382875,-0.7840219641803252,0.0049281716,0.9366585,valeur haute → ↓ risque
+48,voltage_mean_v_min_24h,tension,0.03777153,-0.8435676523517024,0.0048617586,0.9415203,valeur haute → ↓ risque
+49,never_reactive,historique (jamais vu),0.036136124,0.7848293240297733,0.0046512573,0.9461715,valeur haute → ↑ risque
+50,temperature_c_mean_24h,température,0.035824016,-0.38739306735752127,0.0046110842,0.9507826,valeur haute → ↓ risque
+51,max_hourly_capacity_pieces,machine (capacité),0.034753274,-0.12483066047290381,0.004473264,0.95525587,effet mêlé
+52,pressure_bar_max_24h,pression,0.034541816,0.16291153651289536,0.004446046,0.9597019,effet mêlé
+53,temperature_c_std_72h,température,0.03295468,0.656289245406355,0.0042417585,0.96394366,valeur haute → ↑ risque
+54,rotation_mean_rpm_std_7d,rotation,0.032782517,-0.710531887271205,0.004219598,0.96816325,valeur haute → ↓ risque
+55,pieces_produced_max_24h,production,0.03276973,-0.4908249653850587,0.004217952,0.9723812,valeur haute → ↓ risque
+56,temperature_c_max_24h,température,0.029358214,0.5077173035848608,0.0037788393,0.97616,valeur haute → ↑ risque
+57,temperature_c_mean_72h,température,0.028075289,0.3643120355455917,0.0036137078,0.9797737,valeur haute → ↑ risque
+58,pressure_bar_slope_24h,pression,0.025938628,0.7702788733364054,0.0033386878,0.9831124,valeur haute → ↑ risque
+59,pressure_bar_std_72h,pression,0.024312928,-0.7769306687323017,0.003129436,0.9862418,valeur haute → ↓ risque
+60,pieces_produced_min_24h,production,0.024170166,0.7590908307623704,0.0031110602,0.9893529,valeur haute → ↑ risque
+61,days_since_proactive,maintenance,0.023846382,-0.2782632969289578,0.0030693845,0.9924223,effet mêlé
+62,atypical_hours_24h,qualité Silver,0.021502947,0.8574858120316871,0.0027677496,0.99519,valeur haute → ↑ risque
+63,pressure_bar_mean_24h,pression,0.018946242,-0.7243245046418479,0.0024386635,0.9976287,valeur haute → ↓ risque
+64,voltage_mean_v_max_72h,tension,0.018422864,-0.6167204470516476,0.002371297,1.0,valeur haute → ↓ risque
+65,rotation_mean_rpm_slope_24h,rotation,0.0,,0.0,1.0,constante
+66,rotation_mean_rpm_max_24h,rotation,0.0,,0.0,1.0,constante
+67,rotation_mean_rpm_mean_72h,rotation,0.0,,0.0,1.0,constante
+68,voltage_mean_v_min_72h,tension,0.0,,0.0,1.0,constante
+69,voltage_mean_v_slope_72h,tension,0.0,,0.0,1.0,constante
+70,voltage_mean_v_slope_7d,tension,0.0,,0.0,1.0,constante
+71,rotation_mean_rpm_std_24h,rotation,0.0,,0.0,1.0,constante
+72,voltage_mean_v_max_24h,tension,0.0,,0.0,1.0,constante
+73,voltage_mean_v_mean_24h,tension,0.0,,0.0,1.0,constante
+74,voltage_mean_v_std_24h,tension,0.0,,0.0,1.0,constante
+75,pressure_bar_slope_7d,pression,0.0,,0.0,1.0,constante
+76,pressure_bar_max_72h,pression,0.0,,0.0,1.0,constante
+77,pressure_bar_min_72h,pression,0.0,,0.0,1.0,constante
+78,pressure_bar_std_7d,pression,0.0,,0.0,1.0,constante
+79,pressure_bar_mean_72h,pression,0.0,,0.0,1.0,constante
+80,pressure_bar_min_24h,pression,0.0,,0.0,1.0,constante
+81,temperature_c_slope_7d,température,0.0,,0.0,1.0,constante
+82,pressure_bar_std_24h,pression,0.0,,0.0,1.0,constante
+83,pressure_bar_slope_72h,pression,0.0,,0.0,1.0,constante
+84,temperature_c_min_24h,température,0.0,,0.0,1.0,constante
+85,temperature_c_std_24h,température,0.0,,0.0,1.0,constante
+86,voltage_mean_v_mean_7d,tension,0.0,,0.0,1.0,constante
+87,voltage_mean_v_mean_72h,tension,0.0,,0.0,1.0,constante
+88,pieces_produced_mean_7d,production,0.0,,0.0,1.0,constante
+89,pieces_produced_max_72h,production,0.0,,0.0,1.0,constante
+90,pieces_produced_slope_72h,production,0.0,,0.0,1.0,constante
+91,pieces_produced_std_24h,production,0.0,,0.0,1.0,constante
+92,pieces_produced_min_72h,production,0.0,,0.0,1.0,constante
+93,rotation_mean_rpm_slope_7d,rotation,0.0,,0.0,1.0,constante
+94,rotation_mean_rpm_delta_24h_vs_prev7d,rotation,0.0,,0.0,1.0,constante
+95,production_ratio_24h,production,0.0,,0.0,1.0,constante
+96,atypical_hours_7d,qualité Silver,0.0,,0.0,1.0,constante
+97,physical_limit_hours_7d,qualité Silver,0.0,,0.0,1.0,constante
+98,history_days,autre,0.0,,0.0,1.0,constante
+99,physical_limit_hours_24h,qualité Silver,0.0,,0.0,1.0,constante
+100,missing_hours_72h,qualité Silver,0.0,,0.0,1.0,constante
+101,atypical_hours_72h,qualité Silver,0.0,,0.0,1.0,constante
+102,physical_limit_hours_72h,qualité Silver,0.0,,0.0,1.0,constante
+103,missing_hours_24h,qualité Silver,0.0,,0.0,1.0,constante
+104,pieces_produced_slope_7d,production,0.0,,0.0,1.0,constante
+105,pieces_produced_mean_24h,production,0.0,,0.0,1.0,constante
+106,type_vibration_7d,vibration,0.0,,0.0,1.0,constante
+107,type_surchauffe_7d,incidents,0.0,,0.0,1.0,constante
+108,type_baisse_pression_7d,incidents,0.0,,0.0,1.0,constante
+109,type_bruit_mecanique_7d,incidents,0.0,,0.0,1.0,constante
+110,max_severity_7d,incidents,0.0,,0.0,1.0,constante
+111,type_arret_urgence_7d,incidents,0.0,,0.0,1.0,constante
+112,type_alarme_capteur_7d,incidents,0.0,,0.0,1.0,constante
+113,type_blocage_mecanique_7d,incidents,0.0,,0.0,1.0,constante
+114,type_surconsommation_7d,incidents,0.0,,0.0,1.0,constante
+115,model_InduPress-X3,machine (modèle),0.0,,0.0,1.0,constante
+116,model_InduPress-Z1,machine (modèle),0.0,,0.0,1.0,constante
+117,production_line_Ligne-A,machine (ligne),0.0,,0.0,1.0,constante
+118,model_InduPress-X1,machine (modèle),0.0,,0.0,1.0,constante
+119,production_line_Ligne-B,machine (ligne),0.0,,0.0,1.0,constante
+120,production_line_Ligne-C,machine (ligne),0.0,,0.0,1.0,constante
+121,never_maintenance,historique (jamais vu),0.0,,0.0,1.0,constante
+122,criticality,machine (criticité),0.0,,0.0,1.0,constante
+123,never_proactive,historique (jamais vu),0.0,,0.0,1.0,constante
+124,never_incident,historique (jamais vu),0.0,,0.0,1.0,constante
+125,dow_sin,calendrier,0.0,,0.0,1.0,constante
+126,dow_cos,calendrier,0.0,,0.0,1.0,constante

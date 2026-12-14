@@ -30,9 +30,16 @@ def tracker(step: str, output_dir: Path | None = None):
                                    log_level="error", allow_multiple_runs=True)
 
 
-def measure(step: str, fn, *args, output_dir: Path | None = None, **kwargs) -> tuple[object, dict]:
+def measure(step: str, fn, *args, output_dir: Path | None = None, enabled: bool = True, **kwargs) -> tuple[object, dict]:
     """Exécute `fn(*args, **kwargs)` sous un tracker ; renvoie (résultat, mesure). La mesure est enregistrée même si
-    `fn` échoue (l'exception est relancée)."""
+    `fn` échoue (l'exception est relancée). `enabled=False` (option `--no-carbon`) : durée seule, énergie inconnue."""
+    if not enabled:
+        t0 = time.perf_counter()
+        result = fn(*args, **kwargs)
+        nan = float("nan")
+        return result, {"étape": step, "durée (s)": time.perf_counter() - t0, "énergie (Wh)": nan,
+                        "dont processeur (Wh)": nan, "dont mémoire (Wh)": nan, "gCO2eq": nan,
+                        "intensité (gCO2eq/kWh)": nan}
     t = tracker(step, output_dir)
     t.start()
     t0 = time.perf_counter()

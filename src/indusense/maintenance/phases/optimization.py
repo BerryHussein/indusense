@@ -44,6 +44,7 @@ from indusense.maintenance.evaluate import (  # noqa: F401
     cross_validate,
 )
 from indusense.maintenance.model import (  # noqa: F401
+    LOGISTIC_V2,
     LOGISTIC_FIXED,
     RANDOM_STATE,
     SAGA_MAX_ITER,
@@ -577,8 +578,7 @@ def plot_history(search: dict, before: dict):
 # Réglages retenus en O3 par la règle de `pick_trial` (essais 31 et 38), figés ici comme `CHOSEN` en C2 ; vérifiés
 # par run_search. La logistique a un poids libre de 1,8 au lieu de « balanced » (≈ 23).
 CHOSEN: dict[str, dict] = {
-    "logistic": {"C": 0.014785195463659837, "l1_ratio": 0.01001126375775077, "weight": "libre",
-                 "w_pos": 1.8354087831446961},
+    "logistic": dict(LOGISTIC_V2),          # figé dans maintenance/model.py (recette du script B7-6)
     "boosting": {"learning_rate": 0.15960090298891963, "max_iter": 278, "max_leaf_nodes": 26, "min_samples_leaf": 38,
                  "l2_regularization": 2.5878931845497632, "max_features": 0.8102805482440181},
 }

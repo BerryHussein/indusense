@@ -1,0 +1,3 @@
+modèle,PR-AUC VC,PR-AUC valid,IC 90 % valid,arrêts annoncés,fausses alertes / semaine,gCO2eq,interprétabilité (SHAP),décision
+XGBoost (réglage B7-2),0.1187,0.0781,[0.023 ; 0.157],3 / 3,38.4,0.08679581412789591,"diffus (top 5 = 28%, 1re : pressure_bar_max_7d)",pas meilleur que la référence partout : garder la référence
+"model-v2 (référence, DVC)",0.1351,0.1052,[0.050 ; 0.176],3 / 3,4.3,0.0017502177553778548,"diffus (top 5 = 19%, 1re : rotation_mean_rpm_min_7d)",référence

@@ -32,3 +32,10 @@ COUNTRY_ISO_CODE = "FRA"        # CodeCarbon hors ligne, mix électrique frança
 
 # Problème (gold-v1) : un seul horizon disponible (B7-Q1)
 HORIZON_DAYS = 7
+
+
+def set_seed(seed: int) -> None:
+    """Change la graine de tout le code ML (option `--seed` des scripts). Les fabriques de modèles et Optuna lisent
+    `RANDOM_SEED` au moment de l'appel : il suffit de la changer avant de construire les modèles."""
+    global RANDOM_SEED
+    RANDOM_SEED = int(seed)

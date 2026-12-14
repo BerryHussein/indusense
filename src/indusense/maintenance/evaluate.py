@@ -269,3 +269,26 @@ def same_predictions(make, data: dict) -> bool:
 
 def to_frame(rows: list[dict]) -> pd.DataFrame:
     return pd.DataFrame(rows)[REFERENCE_COLUMNS]
+
+
+# ---------------------------------------------------------------- tableau d'arbitrage du script (B7-6, partie E)
+
+ARBITRATION_COLUMNS = ["modèle", "PR-AUC VC", "PR-AUC valid", "IC 90 % valid", "arrêts annoncés",
+                       "fausses alertes / semaine", "gCO2eq", "interprétabilité (SHAP)", "décision"]
+
+
+def arbitration_row(name: str, cv: dict, view: dict, gco2: float, shap_text: str, decision: str) -> dict:
+    return {"modèle": name, "PR-AUC VC": round(cv["mean"], 4), "PR-AUC valid": round(view["PR-AUC valid"], 4),
+            "IC 90 % valid": f"[{view['IC 90 % bas']:.3f} ; {view['IC 90 % haut']:.3f}]",
+            "arrêts annoncés": view["arrêts annoncés"], "fausses alertes / semaine": view["fausses alertes / semaine"],
+            "gCO2eq": gco2, "interprétabilité (SHAP)": shap_text, "décision": decision}
+
+
+def decide(cand_cv: float, cand_valid: float, ref_cv: float, ref_valid: float, same: bool) -> str:
+    """Règle d'adoption B7 (B7-Q5), fixée avant de lancer : meilleur que la référence en VC **et** sur la validation.
+    Le script ne crée jamais de nouvelle version : il propose, l'humain décide (pas de model-v3 automatique)."""
+    if same:
+        return "reproduit la référence (mêmes probabilités)"
+    if cand_cv > ref_cv and cand_valid > ref_valid:
+        return "meilleur que la référence en VC et en validation : candidat à une nouvelle version (à valider)"
+    return "pas meilleur que la référence partout : garder la référence"

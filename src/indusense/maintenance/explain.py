@@ -11,6 +11,8 @@ B7-5 : on y ajoute `top_coefficients` (lecture des coefficients de la logistique
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 
@@ -154,6 +156,46 @@ def compare_models(imp_a: pd.DataFrame, imp_b: pd.DataFrame, top: int = 10) -> d
     return {"variables communes au top 10": sorted(set(imp_a["variable"][:top]) & set(imp_b["variable"][:top])),
             "corrélation de rang des importances": float(spearmanr(a.loc[common, "|SHAP| moyen"],
                                                                    b.loc[common, "|SHAP| moyen"]).statistic)}
+
+
+# ---------------------------------------------------------------- résumé et figures du script (B7-6)
+
+def summarize(pipeline, data: dict, kind: str, threshold: float, part: str = "valid") -> dict:
+    """Tout ce que le script garde de SHAP : explication, importance globale, concentration, fuite, cas locaux."""
+    ex = explain(pipeline, data, kind, part)
+    imp = global_importance(ex)
+    conc = concentration(imp)
+    proba = pipeline.predict_proba(data[part]["X"])[:, 1]
+    return {"explanation": ex, "importance": imp, "concentration": conc, "leak": leak_check(imp),
+            "additivity": additivity_error(ex), "cases": pick_cases(data[part]["meta"], data[part]["y"], proba, threshold),
+            "text": f"{conc['diagnostic']} (top 5 = {conc['part du top 5']:.0%}, 1re : {imp['variable'].iloc[0]})"}
+
+
+def save_figures(summary: dict, out_dir: Path, max_display: int = 15) -> list[Path]:
+    """Summary plot (beeswarm), barres et un waterfall par cas local, en PNG dans `out_dir` (écrasés à chaque relance)."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import shap
+
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    ex, paths = summary["explanation"], []
+
+    def save(name):
+        f = out_dir / name
+        plt.gcf().savefig(f, dpi=110, bbox_inches="tight")
+        plt.close("all")
+        paths.append(f)
+
+    shap.plots.beeswarm(ex, max_display=max_display, show=False)
+    save("shap_summary.png")
+    shap.plots.bar(ex, max_display=max_display, show=False)
+    save("shap_bar.png")
+    for case, c in summary["cases"].items():
+        shap.plots.waterfall(ex[c["position"]], max_display=10, show=False)
+        save("shap_waterfall_" + ("vrai_positif" if case == "vrai positif" else "fausse_alerte") + ".png")
+    return paths
 
 
 # ---------------------------------------------------------------- coefficients du modèle linéaire (B5)

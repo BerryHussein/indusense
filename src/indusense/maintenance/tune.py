@@ -295,3 +295,25 @@ def summary(study, duration_s: float, baseline_cv: float, n_trials: int = N_TRIA
             "gain vs baseline (VC)": chosen.value - baseline_cv,
             "arrêt par": "durée" if len(study.trials) < n_trials else "nombre d'essais",
             "graine": config.RANDOM_SEED, "version optuna": optuna.__version__}
+
+
+# ------------------------------------------------------------------ recherche du script de pipeline (B7-6)
+def tune_recipe(kind: str, data: dict, folds: list[dict], n_trials: int = N_TRIALS, timeout: float | None = TIMEOUT_S):
+    """Étude Optuna neuve (même nom à chaque relance : `pipeline-<famille>`) pour une famille du script.
+    - `xgboost` : espace borné et pruning par itérations de B7-2 ;
+    - `logreg` : espace et objectif de l'exercice O (model-v2), sans pruning (un ajustement saga ne se coupe pas).
+    Renvoie {"study", "params" (essai retenu), "trial", "duration_s"}."""
+    name = f"pipeline-{kind}"
+    t0 = time.perf_counter()
+    if kind == "xgboost":
+        study, _ = run_study(name, data, folds, SPACE_MAIN, n_trials=n_trials, timeout=timeout)
+        best = pick_trial(study)
+    else:
+        from indusense.maintenance.phases import optimization as mo   # espace de l'exercice O, non dupliqué
+
+        study = make_study(name, n_startup=mo.N_STARTUP["logistic"], prune=False)
+        study.optimize(mo.objective("logistic", data, folds, prune=False), n_trials=n_trials, timeout=timeout,
+                       gc_after_trial=True)
+        best = mo.pick_trial(study, "logistic")
+    return {"study": study, "params": dict(best.params), "trial": best.number, "cv": float(best.value),
+            "duration_s": time.perf_counter() - t0}

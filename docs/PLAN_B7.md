@@ -284,7 +284,7 @@ l'autre) :
 - Notebook B7, partie 5 (industrialisation) : 63 cellules exécutées sans erreur.
 - Erreur rattrapée par les tests : `import warnings` perdu dans `evaluate.py` lors de la fusion.
 
-### Phase B7-6 — Pipeline ML en une commande (étape 12)
+### Phase B7-6 — Pipeline ML en une commande (étape 12) — ✅ 14/12
 
 - `scripts/run_maintenance_pipeline.py` : charger → construire → entraîner + MLflow → [option] Optuna → CodeCarbon →
   évaluer + tableau d'arbitrage → SHAP → sauvegarder modèle (`models/`) et rapports (`reports/maintenance/`).
@@ -298,6 +298,29 @@ l'autre) :
 ```bash
 uv run python scripts/run_maintenance_pipeline.py --horizon 7 --model xgboost --tune --n-trials 40
 ```
+
+**Résultats (14/12)** — `scripts/run_maintenance_pipeline.py` (aucune logique : il appelle les briques) :
+
+- Étapes : Gold et contrôles → construction → [`--tune`] Optuna → VC + train → validation avec `model-v2` (DVC) en
+  référence → SHAP (summary, barres, 2 waterfalls) → tableau d'arbitrage → modèle + fiche → MLflow. Chaque étape
+  mesurée par CodeCarbon hors ligne.
+- Sorties : `reports/maintenance/pipeline/<modèle>/` (`run.json`, `arbitrage.csv`, `cv_folds.csv`,
+  `emissions.csv`, `shap_importance.csv`, `optuna_trials.csv`, `figures/`) ; `models/pipeline/<modèle>/`
+  (`model.joblib`, `card.json`, ignorés par Git). La fiche dit `published_version: null` : pas de model-v3 automatique.
+- Briques ajoutées : `model.RECIPES` / `make_recipe` (recettes figées `LOGISTIC_V2`, `XGB_B7`, reprises par les
+  phases), `tune.tune_recipe`, `evaluate.decide` / `arbitration_row`, `explain.summarize` / `save_figures`,
+  `train.save_pipeline_model` / `pipeline_card` / `log_pipeline_run`, `carbon.measure(enabled=…)`,
+  `config.set_seed` (la graine est lue au moment de construire les modèles). Option en plus : `--out-dir` (tests).
+- **Idempotence** : deux exécutions → `run.json` identique (scores, md5 des probabilités, décision), `model.joblib` et
+  `card.json` identiques à l'octet, un seul run MLflow actif (`pipeline-xgboost-h7-seed0`, l'ancien du même nom est
+  supprimé ; commit Git et md5 du Gold en tags). Seules les durées et les émissions changent.
+- `--model xgboost` : 0,119 VC / 0,078 valid (= B7-2), 0,0011 gCO₂eq ; décision « garder la référence ».
+- `--model logreg` : **mêmes probabilités que `model-v2`** versionné : le modèle en production est régénérable.
+- `--tune --n-trials 40` : 4 min, 0,087 gCO₂eq ; **40 essais identiques** à l'étude `b7-xgboost` ; essai 37 retenu.
+  Le réglage figé `XGB_B7` (copié au premier lancement de B7-2) en diffère à la 7e décimale (l'étude a été relancée
+  en B7-3) : PR-AUC identiques à 4 décimales, on garde le réglage figé.
+- `--horizon 24` refusé (code 2) avec l'explication gold-v1.
+- `tests/test_pipeline.py` (4 tests) ; suite complète : **64 passed**. Notebook B7, partie 6 : 68 cellules OK.
 
 ### Phase B7-7 — Pipeline DL (étape 13) : **squelette seulement (décision B7-Q13 : option a)**
 

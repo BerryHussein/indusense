@@ -98,7 +98,9 @@ référentiel machines/maintenance).
     reste sous `model-v2` (0,135 / 0,105) ; décision SHAP proposée (accepter `model-v2`, gold-v2 ensuite) non confirmée.
   - B7-5 fait : code ML découpé en briques `src/indusense/maintenance/` (data, model, train, evaluate, tune,
     carbon, explain) et phases `maintenance/phases/` (b5, comparison, optimization, b7) ; `ml*.py` = réexports ;
-    non-régression 21 / 21 ; 60 tests. Prochaine : B7-6 (`scripts/run_maintenance_pipeline.py`).
+    non-régression 21 / 21 ; 60 tests.
+  - B7-6 fait : `scripts/run_maintenance_pipeline.py` (idempotent, `logreg` régénère `model-v2`, `--tune` reproductible),
+    sorties `reports/maintenance/pipeline/` et `models/pipeline/` (hors Git) ; 64 tests. Prochaine : B7-7 (squelette DL).
 
 ## Règles et décisions en vigueur
 
@@ -181,4 +183,4 @@ référentiel machines/maintenance).
 - [2026-12-07](2026-12-07.md) — Gold phases 5 (split temporel, purge 7 jours), 6 (encodage / mise à l'échelle ajustés sur le train) 7 (export parquet, contrat Gold), 8 (DVC, gold-v1) et 9 (documentation : méthodologie, choix, skill gold-dvc) ; rapport des algorithmes de ML (branche `feature/machine-learning`).
 - [2026-12-08](2026-12-08.md) — rapport des métriques d'évaluation ; ML B5 phases 1 à 7 (préparation, déséquilibre, logistique, réglage sans machine, seuil F2, test, modèle `model-v1` versionné par DVC).
 - [2026-12-09](2026-12-09.md) — comparaison de modèles : plan, formulaire (C1–C7), branche `feature/ml-comparaison`, phases C0 à C5 (forêt aléatoire et gradient boosting contre `model-v1`, rapport `docs/COMPARAISON_ML.md`, `model-v1` gardé) ; optimisation des hyperparamètres : plan, formulaire (O1–O11), branche `feature/ml-optimisation`, phases O0 à O6 (Optuna, validation croisée temporelle, `model-v2`, MLflow, synthèse `docs/OPTIMISATION_ML.md`).
-- [2026-12-14](2026-12-14.md) — B7 : plan, formulaire (Q1–Q16), branche `feature/b7-optimisation-explicabilite`, phase B7-0 (xgboost, shap, codecarbon hors ligne, essai à blanc réseau bloqué), B7-1 à B7-4 (baseline XGBoost, Optuna, CodeCarbon, SHAP), B7-5 (refactor `maintenance/`, 60 tests).
+- [2026-12-14](2026-12-14.md) — B7 : plan, formulaire (Q1–Q16), branche `feature/b7-optimisation-explicabilite`, phase B7-0 (xgboost, shap, codecarbon hors ligne, essai à blanc réseau bloqué), B7-1 à B7-4 (baseline XGBoost, Optuna, CodeCarbon, SHAP), B7-5 (refactor `maintenance/`, 60 tests), B7-6 (pipeline ML en une commande).

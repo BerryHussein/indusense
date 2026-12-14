@@ -1,0 +1,104 @@
+{
+  "configuration": {
+    "horizon": 7,
+    "model": "xgboost",
+    "tune": true,
+    "n_trials": 40,
+    "timeout": 900,
+    "seed": 0,
+    "no_mlflow": false,
+    "no_carbon": false,
+    "no_shap": false,
+    "out_dir": null
+  },
+  "code_commit": "0c037ab",
+  "gold_md5": "d415e3c38428b7ccffa3806276a068a4",
+  "résultats": {
+    "PR-AUC VC": 0.1186550579,
+    "PR-AUC VC par pli": [
+      0.0473728713,
+      0.2513972731,
+      0.0571950292
+    ],
+    "PR-AUC valid": 0.078116409,
+    "ROC-AUC valid": 0.5067844342,
+    "seuil F2": 0.0470849574,
+    "arrêts annoncés": "3 / 3",
+    "fausses alertes / semaine": 38.4,
+    "md5 des probabilités valid": "bf8e4eeb961426fd4cdbc7555c970348",
+    "référence PR-AUC VC": 0.1351011269,
+    "référence PR-AUC valid": 0.1051826073,
+    "décision": "pas meilleur que la référence partout : garder la référence",
+    "SHAP": "diffus (top 5 = 28%, 1re : pressure_bar_max_7d)",
+    "params": {
+      "n_estimators": 76,
+      "max_depth": 4,
+      "learning_rate": 0.22670496061754922,
+      "subsample": 0.9045542741175812,
+      "colsample_bytree": 0.33044388524995544,
+      "min_child_weight": 56.922269434867765,
+      "reg_lambda": 1.6514945196119957,
+      "reg_alpha": 0.01953784863106113,
+      "scale_pos_weight": 6.860390113609547
+    }
+  },
+  "mesures": [
+    {
+      "étape": "optuna",
+      "durée (s)": 240.49160859998665,
+      "énergie (Wh)": 2.0750097502779976,
+      "dont processeur (Wh)": 0.7391425291670001,
+      "dont mémoire (Wh)": 1.3358672211109983,
+      "gCO2eq": 0.08598840405152024,
+      "intensité (gCO2eq/kWh)": 41.440000000000005
+    },
+    {
+      "étape": "validation croisée",
+      "durée (s)": 1.7575238000135869,
+      "énergie (Wh)": 0.014265509722466006,
+      "dont processeur (Wh)": 0.0044861791670000005,
+      "dont mémoire (Wh)": 0.009779330555466004,
+      "gCO2eq": 0.0005911627228989912,
+      "intensité (gCO2eq/kWh)": 41.44
+    },
+    {
+      "étape": "entraînement",
+      "durée (s)": 0.6236873000161722,
+      "énergie (Wh)": 0.00521832416690844,
+      "dont processeur (Wh)": 0.0017374291670000002,
+      "dont mémoire (Wh)": 0.0034808949999084386,
+      "gCO2eq": 0.00021624735347668572,
+      "intensité (gCO2eq/kWh)": 41.44
+    },
+    {
+      "étape": "référence — validation croisée",
+      "durée (s)": 5.346715000021504,
+      "énergie (Wh)": 0.04223498444444631,
+      "dont processeur (Wh)": 0.0125161,
+      "dont mémoire (Wh)": 0.029718884444446307,
+      "gCO2eq": 0.0017502177553778548,
+      "intensité (gCO2eq/kWh)": 41.44
+    },
+    {
+      "étape": "SHAP",
+      "durée (s)": 0.9255286999978125,
+      "énergie (Wh)": 0.00804230499961792,
+      "dont processeur (Wh)": 0.002884133333,
+      "dont mémoire (Wh)": 0.005158171666617919,
+      "gCO2eq": 0.0003332731191841666,
+      "intensité (gCO2eq/kWh)": 41.44
+    }
+  ],
+  "fichiers": [
+    "arbitrage.csv",
+    "cv_folds.csv",
+    "emissions.csv",
+    "figures/shap_bar.png",
+    "figures/shap_summary.png",
+    "figures/shap_waterfall_fausse_alerte.png",
+    "figures/shap_waterfall_vrai_positif.png",
+    "optuna_trials.csv",
+    "shap_importance.csv",
+    "run.json"
+  ]
+}

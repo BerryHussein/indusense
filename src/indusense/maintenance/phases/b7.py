@@ -340,10 +340,7 @@ def run_carbon() -> dict:
 
 # Réglage du XGBoost optimisé retenu en B7-2 (essai 37 de l'étude b7-xgboost), figé ici : l'explication ne dépend
 # pas de optuna.db (hors Git).
-XGB_CHOSEN = {"n_estimators": 76, "max_depth": 4, "learning_rate": 0.22670535428356853,
-              "subsample": 0.904553703994432, "colsample_bytree": 0.33044421616785544,
-              "min_child_weight": 56.92226894416282, "reg_lambda": 1.6514961225806163,
-              "reg_alpha": 0.019538263306935024, "scale_pos_weight": 6.860389628296484}
+XGB_CHOSEN = dict(mm.XGB_B7)        # réglage retenu en B7-2, figé dans model.py (recette du script)
 
 
 SHAP_DIR = config.REPORTS_DIR / "shap"
