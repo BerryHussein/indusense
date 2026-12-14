@@ -194,7 +194,7 @@ l'autre) :
   `tune.SPACE_WIDE` / `SPACE_NARROW`, `ml_b7.run_measures` (`uv run python -m indusense.ml_b7 carbon`),
   `arbitration`, `run_carbon`. Notebook, partie 3.
 
-### Phase B7-4 — Explicabilité avec SHAP (étapes 7 à 9)
+### Phase B7-4 — Explicabilité avec SHAP (étapes 7 à 9) — ✅ 14/12
 
 - `TreeExplainer` sur le XGBoost retenu, valeurs SHAP sur la validation (765 lignes), avec les **noms des 126
   variables** après prétraitement.
@@ -211,6 +211,30 @@ l'autre) :
 
 > **Pourquoi** : SHAP dit **ce que le modèle utilise**, pas ce qui **cause** les pannes. Une importance est une
 > corrélation apprise ; elle se vérifie avec le métier.
+
+**Résultats (14/12)** — validation, valeurs en log-odds, 12 contrôles OK (additivité < 1e-5, pas de fuite) :
+
+| | XGBoost optimisé (`TreeExplainer`) | `model-v2` (`LinearExplainer`) |
+|---|---|---|
+| 1re variable (part de l'impact) | `pressure_bar_max_7d` (7,4 %) | `rotation_mean_rpm_min_7d` (5,5 %) |
+| Top 5 / top 10 | 28 % / 45 % | 19 % / 32 % |
+| Variables pour 50 % / 80 % | 12 / 30 | 23 / 55 |
+| Familles « machine » | ≈ 5 % | ≈ 5 % |
+| Diagnostic | **diffus** | **diffus** |
+| Calcul SHAP | 0,8 s, 0,0003 gCO₂eq | 0,1 s, 0,00004 gCO₂eq |
+
+- **Pas de fuite** : aucune variable au-dessus de 30 % ; aucune colonne cible ou « futur » du Gold.
+- Les deux modèles se ressemblent peu (3 variables communes au top 10, corrélation de rang 0,36). La logistique
+  apprend des **contrastes** 24 h contre 7 jours (heures atypiques, température maximale) : un détecteur de
+  changement récent.
+- **Vrai positif** (les deux modèles) : MACH-11, 14/01/2026 — 4 incidents de surchauffe en 7 jours, +10 °C,
+  12 heures atypiques : plausible. **Fausses alertes** : MACH-14, 30/12/2025 (logistique, même signature de
+  surchauffe sans arrêt) ; MACH-15, 02/01/2026 (XGBoost, niveaux de capteurs hauts sans incident : surprenant).
+- **Décision proposée** : (3) accepter `model-v2`, modeste mais honnête, dès maintenant ; (1) feature engineering
+  relatif à chaque machine en prochaine étape (gold-v2) ; (2) changer d'horizon : non pour l'instant.
+- Code : `maintenance/explain.py` (familles, `explain`, additivité, importance globale et par famille,
+  concentration, contrôle de fuite, cas locaux, comparaison) ; `ml_b7.run_explain` (`XGB_CHOSEN` figé). Notebook,
+  partie 4 (beeswarm, barres, familles, 4 waterfalls, 3 dependence plots, concentration).
 
 ### Phase B7-5 — Refactor : cartographie puis `src/` par responsabilité (étapes 10 et 11)
 

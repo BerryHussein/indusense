@@ -335,6 +335,72 @@ def run_carbon() -> dict:
             "decision": "GO" if (checks["résultat"] == "OK").all() else "NO-GO"}
 
 
+# =============================================================================================
+# Phase B7-4 — Explicabilité avec SHAP (XGBoost optimisé et model-v2)
+# =============================================================================================
+
+# Réglage du XGBoost optimisé retenu en B7-2 (essai 37 de l'étude b7-xgboost), figé ici : l'explication ne dépend
+# pas de optuna.db (hors Git).
+XGB_CHOSEN = {"n_estimators": 76, "max_depth": 4, "learning_rate": 0.22670535428356853,
+              "subsample": 0.904553703994432, "colsample_bytree": 0.33044421616785544,
+              "min_child_weight": 56.92226894416282, "reg_lambda": 1.6514961225806163,
+              "reg_alpha": 0.019538263306935024, "scale_pos_weight": 6.860389628296484}
+SHAP_DIR = config.REPORTS_DIR / "shap"
+
+
+def explained_models(data: dict) -> dict:
+    """{clé: (nom, pipeline, type d'explainer)} : XGBoost optimisé réajusté sur le train, model-v2 rechargé (DVC)."""
+    from indusense.maintenance import tune
+    xgb, _ = ev.fit_train(lambda: tune.make_tuned(XGB_CHOSEN), data)
+    v2, _ = ml.load_model(config.PROJECT_ROOT, config.MODEL_V2_DIR.relative_to(config.PROJECT_ROOT))
+    return {"xgb": ("XGBoost optimisé (B7-2)", xgb, "tree"), "v2": ("logistique optimisée (model-v2)", v2, "linear")}
+
+
+def explain_checks(res: dict, chosen_ok: bool) -> pd.DataFrame:
+    rows = [("XGBoost réajusté = réglage retenu en B7-2 (même PR-AUC valid)", chosen_ok, "")]
+    for k, r in res.items():
+        rows.append((f"{r['nom']} : additivité base + Σ SHAP = score (écart < 1e-4)", r["additivity"] < 1e-4,
+                     f"{r['additivity']:.1e}"))
+        for _, c in r["leaks"].iterrows():
+            rows.append((f"{r['nom']} : {c['contrôle']}", bool(c["ok"]), c["détail"]))
+        rows.append((f"{r['nom']} : un vrai positif et une fausse alerte trouvés",
+                     set(r["cases"]) == {"vrai positif", "fausse alerte"}, ", ".join(r["cases"])))
+    rows.append(("Mesure CodeCarbon du calcul SHAP (hors ligne)", (SHAP_DIR / "emissions.csv").exists(), ""))
+    rows.append(("Test non lu (explications sur la validation)", True, "lecture réservée à B7-8"))
+    return pd.DataFrame([{"contrôle": c, "résultat": "OK" if ok else "KO", "détail": d} for c, ok, d in rows])
+
+
+def run_explain(prepared: dict | None = None) -> dict:
+    """Phase B7-4 : valeurs SHAP sur la validation pour les deux modèles (calcul mesuré par CodeCarbon dans
+    `reports/maintenance/shap/emissions.csv`), importance globale et par famille, concentration, contrôle de fuite,
+    cas locaux, comparaison des deux modèles."""
+    from indusense.maintenance import carbon
+    from indusense.maintenance import explain as ex
+
+    p = prepared or ml.run_prepare()
+    data = p["data"]
+    models = explained_models(data)
+    carbon.reset(SHAP_DIR)
+    res = {}
+    for k, (nom, pipe, kind) in models.items():
+        e, m = carbon.measure(f"shap — {k}", ex.explain, pipe, data, kind, output_dir=SHAP_DIR)
+        v = ev.valid_view(nom, pipe, data)
+        proba = pipe.predict_proba(data["valid"]["X"])[:, 1]
+        imp = ex.global_importance(e)
+        res[k] = {"nom": nom, "pipeline": pipe, "explanation": e, "importance": imp,
+                  "families": ex.family_importance(imp), "concentration": ex.concentration(imp),
+                  "leaks": ex.leak_check(imp), "additivity": ex.additivity_error(e),
+                  "cases": ex.pick_cases(data["valid"]["meta"], data["valid"]["y"], proba, v["_threshold"]),
+                  "threshold": v["_threshold"], "pr_auc_valid": v["PR-AUC valid"], "carbon": m}
+    chosen_ok = abs(res["xgb"]["pr_auc_valid"] - 0.0781) < 5e-4
+    conc = pd.DataFrame({r["nom"]: r["concentration"] for r in res.values()})
+    carbon_t = pd.DataFrame([{**r["carbon"], "modèle": r["nom"]} for r in res.values()])
+    checks = explain_checks(res, chosen_ok)
+    return {"models": res, "concentration": conc, "carbon": carbon_t,
+            "compare": ex.compare_models(res["xgb"]["importance"], res["v2"]["importance"]),
+            "checks": checks, "decision": "GO" if (checks["résultat"] == "OK").all() else "NO-GO"}
+
+
 if __name__ == "__main__":      # uv run python -m indusense.ml_b7 study
     import sys
     if sys.argv[1:] == ["study"]:
