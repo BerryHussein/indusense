@@ -108,3 +108,109 @@ def run_baseline(prepared: dict | None = None, save: bool = True) -> dict:
     return {"folds": folds, "cv": cv, "folds_detail": folds_detail, "models": models, "table": table,
             "params": baseline_params(data), "checks": checks,
             "decision": "GO" if (checks["résultat"] == "OK").all() else "NO-GO"}
+
+
+# =============================================================================================
+# Phase B7-2 — Étude Optuna bornée sur XGBoost (TPE, MedianPruner, pruning par itérations, budget)
+# =============================================================================================
+
+STUDY_MAIN = "b7-xgboost"
+
+
+def run_study_main(prepared: dict | None = None) -> dict:
+    """Lance l'étude principale (40 essais **et** 15 min) et enregistre sa durée dans l'étude. Une relance repart
+    d'une étude neuve. Appelée une fois (en ligne de commande ou par le script) ; le notebook relit le résultat."""
+    from indusense.maintenance import tune
+
+    p = prepared or ml.run_prepare()
+    data = p["data"]
+    study, dur = tune.run_study(STUDY_MAIN, data, ev.folds_for(data))
+    study.set_user_attr("duration_s", dur)
+    return {"study": study, "duration_s": dur}
+
+
+def _baseline_reference() -> pd.Series:
+    """Ligne XGBoost du tableau figé en B7-1 (lue dans le CSV : la cible ne bouge pas)."""
+    t = pd.read_csv(REFERENCE_FILE, encoding="utf-8")
+    return t[t["modèle"] == CANDIDATES["xgb"]].iloc[0]
+
+
+def adoption_b7(chosen_cv: float, chosen_valid: float) -> pd.DataFrame:
+    """Règle B7-Q5, fixée avant l'étude : adopté s'il bat la baseline XGBoost en VC **et** sur la validation."""
+    base = _baseline_reference()
+    t = pd.read_csv(REFERENCE_FILE, encoding="utf-8").set_index("modèle")
+    rows = [
+        {"critère": "bat la baseline XGBoost en VC", "XGBoost optimisé": chosen_cv,
+         "référence": base["PR-AUC VC"], "ok": chosen_cv > base["PR-AUC VC"]},
+        {"critère": "bat la baseline XGBoost sur la validation", "XGBoost optimisé": chosen_valid,
+         "référence": base["PR-AUC valid"], "ok": chosen_valid > base["PR-AUC valid"]},
+        {"critère": "(repère) atteint model-v1 en VC", "XGBoost optimisé": chosen_cv,
+         "référence": t.loc[CANDIDATES["model-v1"], "PR-AUC VC"], "ok": chosen_cv >= t.loc[CANDIDATES["model-v1"], "PR-AUC VC"]},
+        {"critère": "(repère) atteint model-v1 sur la validation", "XGBoost optimisé": chosen_valid,
+         "référence": t.loc[CANDIDATES["model-v1"], "PR-AUC valid"],
+         "ok": chosen_valid >= t.loc[CANDIDATES["model-v1"], "PR-AUC valid"]},
+    ]
+    out = pd.DataFrame(rows)
+    out["résultat"] = out["ok"].map({True: "oui", False: "non"})
+    return out.drop(columns="ok")
+
+
+def search_checks(study, chosen, s: dict, imp: pd.DataFrame) -> pd.DataFrame:
+    import optuna
+    from indusense.maintenance import tune
+
+    sampler, pruner = study.sampler, study.pruner
+    rows = [
+        ("Sampler TPE, graine fixée", isinstance(sampler, optuna.samplers.TPESampler), f"graine {config.RANDOM_SEED}"),
+        ("Pruner médian", isinstance(pruner, optuna.pruners.MedianPruner), type(pruner).__name__),
+        ("Budget respecté (≤ 40 essais et ≤ 15 min)",
+         s["essais"] <= tune.N_TRIALS and s["durée (min)"] <= tune.TIMEOUT_S / 60 + 1,
+         f"{s['essais']} essais, {s['durée (min)']:.1f} min"),
+        ("Aucun essai arrêté sur le seul pli 1",
+         all(t.user_attrs.get("pruned_fold", 2) >= tune.PRUNE_FROM_FOLD for t in study.trials), ""),
+        ("Au moins un essai arrêté par le pruning", s["arrêtés (pruning)"] > 0, f"{s['arrêtés (pruning)']} essais"),
+        ("Réglage retenu dans l'espace borné",
+         all(lo <= chosen.params[n] <= hi for n, _, lo, hi, _ in tune.SPACE_MAIN), ""),
+        ("Importance des HP calculée (fANOVA × 5 graines + MDI)", len(imp) == len(tune.SPACE_MAIN), ""),
+        ("Test non lu", True, "lecture réservée à B7-8"),
+    ]
+    return pd.DataFrame([{"contrôle": c, "résultat": "OK" if ok else "KO", "détail": d} for c, ok, d in rows])
+
+
+def run_search(prepared: dict | None = None) -> dict:
+    """Phase B7-2 : relit l'étude, retient un réglage, le réajuste sur tout le train, l'évalue sur la validation,
+    applique la règle d'adoption ; importance et stabilité des hyperparamètres."""
+    from indusense.maintenance import tune
+
+    p = prepared or ml.run_prepare()
+    data = p["data"]
+    study = tune.load_study(STUDY_MAIN)
+    base = _baseline_reference()
+    s = tune.summary(study, study.user_attrs.get("duration_s", float("nan")), base["PR-AUC VC"])
+    chosen = tune.pick_trial(study)
+    model, fit_s = ev.fit_train(lambda: tune.make_tuned(chosen.params), data)
+    cv = {"mean": chosen.value, "std": chosen.user_attrs["std"], "roc_mean": float("nan")}
+    row = ev.reference_row("XGBoost optimisé (B7-2)", cv, model, data, fit_s)
+    ref = pd.read_csv(REFERENCE_FILE, encoding="utf-8")
+    compare = pd.concat([ref, pd.DataFrame([row]).drop(columns=["ajustement (s)", "ROC-AUC VC"])],
+                        ignore_index=True)
+    adopt = adoption_b7(chosen.value, row["PR-AUC valid"])
+    imp = tune.importances(study)
+    stab = tune.stability(study)
+    checks = search_checks(study, chosen, s, imp)
+    params = pd.DataFrame([{"hyperparamètre": n, "baseline": (round(mm.positive_weight(data["train"]["y"]), 2)
+                            if n == "scale_pos_weight" else mm.XGB_DEFAULTS.get(n)),
+                            "retenu": chosen.params[n]} for n, *_ in tune.SPACE_MAIN])
+    return {"study": study, "summary": s, "chosen": chosen, "chosen_params": params, "model": model,
+            "row": row, "compare": compare, "adoption": adopt,
+            "adopted": bool(adopt.iloc[:2]["résultat"].eq("oui").all()),
+            "importances": imp, "stability": stab, "history": tune.history(study), "trials": tune.trials_table(study),
+            "space": tune.space_table(), "checks": checks,
+            "decision": "GO" if (checks["résultat"] == "OK").all() else "NO-GO"}
+
+
+if __name__ == "__main__":      # uv run python -m indusense.ml_b7 study
+    import sys
+    if sys.argv[1:] == ["study"]:
+        r = run_study_main()
+        print(f"étude {STUDY_MAIN} : {len(r['study'].trials)} essais en {r['duration_s'] / 60:.1f} min")

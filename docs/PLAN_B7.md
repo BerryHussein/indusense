@@ -127,7 +127,7 @@ l'autre) :
   explicitement), `maintenance/evaluate.py`, `ml_b7.py` (`run_baseline`). Notebook
   `IA_B7_Optimisation_Explicabilite.ipynb`, partie 1.
 
-### Phase B7-2 — Étude Optuna bornée sur XGBoost (étapes 2 à 4)
+### Phase B7-2 — Étude Optuna bornée sur XGBoost (étapes 2 à 4) — ✅ 14/12
 
 - **Espace borné** pour les 9 hyperparamètres de la consigne (`n_estimators`, `max_depth`, `learning_rate`,
   `subsample`, `colsample_bytree`, `min_child_weight`, `reg_lambda`, `reg_alpha`, `scale_pos_weight`), avec des
@@ -144,6 +144,20 @@ l'autre) :
 > **Pourquoi borner** : un espace immense coûte cher et tombe souvent sur des optima fragiles (un pic chanceux sur un
 > pli). Avec 16 arrêts dans le train, le risque de « tuner le bruit » est réel : on l'a observé le 09/12 sur le
 > boosting (plis 0,05 / 0,21 / 0,05).
+
+**Résultats (14/12)** — étude `b7-xgboost` dans `optuna.db` :
+- **40 essais en 3,9 min** (arrêt par le nombre d'essais, bien avant 15 min) ; **14 arrêtés par le pruning**, tous
+  au pli 2, dont 10 dès 50 arbres. **Reproductible** : une seconde étude donne les 40 mêmes essais.
+- Réglage retenu (essai 37) : 76 arbres, profondeur 4, `learning_rate` 0,23, `subsample` 0,90,
+  `colsample_bytree` 0,33, `min_child_weight` 56,9, `reg_lambda` 1,65, `reg_alpha` 0,02, `scale_pos_weight` 6,9.
+- **Avant → après** : VC 0,084 → **0,119** ; validation 0,037 → **0,078** (IC 0,023–0,157) ; fausses alertes
+  98 → 38 par semaine ; train 1,00 → 0,99. **Adopté** selon B7-Q5, mais **sous `model-v1` et `model-v2`**.
+- **Importance** (fANOVA, 5 graines, stable) : `min_child_weight` 0,34, `colsample_bytree` 0,17,
+  `scale_pos_weight` 0,16, `learning_rate` 0,11. MDI confirme le premier, mais classe `reg_lambda` plus haut.
+- **Stabilité** : l'essai retenu est un pic porté par le pli 2 (0,047 / 0,251 / 0,057, écart-type 0,115) ; les
+  suivants (0,106–0,109) sont plus réguliers. Signe d'un tuning qui exploite le bruit d'un pli.
+- Code : `maintenance/tune.py` (espace, rappel XGBoost de pruning, étude, choix, importance, stabilité) ;
+  `ml_b7.run_study_main` / `run_search` ; `uv run python -m indusense.ml_b7 study`. Notebook, partie 2.
 
 ### Phase B7-3 — Éco-conception avec CodeCarbon (étapes 5 et 6)
 
