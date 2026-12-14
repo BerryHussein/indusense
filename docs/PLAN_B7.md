@@ -95,7 +95,7 @@ avec accord.
 - 42 tests OK.
 - À noter pour la suite : `save_to_file` est déprécié dans CodeCarbon 3.3 (utiliser `output_methods`).
 
-### Phase B7-1 — Baseline XGBoost et métrique de référence figée (étape 1)
+### Phase B7-1 — Baseline XGBoost et métrique de référence figée (étape 1) — ✅ 14/12
 
 - `XGBClassifier` avec les réglages par défaut, `scale_pos_weight` = négatifs / positifs du train, même
   prétraitement que `model-v1`, graine fixée, `tree_method="hist"`.
@@ -106,6 +106,26 @@ avec accord.
 > **Pourquoi figer avant de tuner** : si on choisit le critère de succès après avoir vu les résultats, on finit
 > toujours par trouver une métrique qui « montre » un progrès (biais de confirmation). La référence est écrite avant
 > la première recherche.
+
+**Résultats (14/12)** — tableau figé dans `reports/maintenance/reference_b7.csv` (identique d'une exécution à
+l'autre) :
+
+| Modèle | PR-AUC VC (± é.-t.) | PR-AUC train | PR-AUC valid (IC 90 %) | ROC-AUC valid | Fausses alertes / sem. | Ajustement |
+|---|---|---|---|---|---|---|
+| `model-v1` | 0,129 ± 0,008 | 0,23 | 0,095 (0,038–0,166) | 0,52 | 5,1 | 0,2 s |
+| `model-v2` | **0,135** ± 0,029 | 0,34 | **0,105** (0,050–0,176) | 0,53 | 4,3 | 3,5 s |
+| HistGradientBoosting (C2) | 0,079 ± 0,041 | 1,00 | 0,034 (0,026–0,071) | 0,55 | 59,4 | 20,9 s |
+| **XGBoost baseline** | **0,084** ± 0,066 | 1,00 | **0,037** (0,020–0,114) | 0,41 | 98,0 | 1,1 s |
+
+- 7 contrôles OK : mêmes 3 plis, scores VC de `model-v1` / `model-v2` retrouvés, `scale_pos_weight` appris dans
+  chaque pli (17,8 / 19,0 / 21,3 ; 23,0 sur tout le train), déterminisme, test non lu.
+- La baseline XGBoost apprend le train par cœur et varie beaucoup d'un pli à l'autre (0,035 / 0,159 / 0,057).
+- **Objectif figé pour B7-2** : battre 0,084 en VC **et** 0,037 en validation (règle B7-Q5). Repères métier :
+  `model-v1` et `model-v2`.
+- Code : `src/indusense/config.py` (créé dès B7-1 pour que le nouveau code n'ait aucun chemin en dur),
+  `maintenance/model.py` (`XGBoostModel` : `scale_pos_weight="auto"` calculé au `fit`, défauts XGBoost écrits
+  explicitement), `maintenance/evaluate.py`, `ml_b7.py` (`run_baseline`). Notebook
+  `IA_B7_Optimisation_Explicabilite.ipynb`, partie 1.
 
 ### Phase B7-2 — Étude Optuna bornée sur XGBoost (étapes 2 à 4)
 
