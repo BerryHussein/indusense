@@ -104,7 +104,7 @@ référentiel machines/maintenance).
   - B7-7 fait : squelette `vision/` (dataset et anomaly codés, le reste « à écrire avec B6 »),
     `scripts/run_vision_pipeline.py` (arrêt propre, code 3, tant que B6 manque) ; 74 tests.
   - B7-8 fait : recommandation **`model-v2`** (fixée avant le test) ; test lu une fois : XGBoost devant en PR-AUC mais
-    écarts non significatifs ; `docs/B7_SYNTHESE.md`, `docs/SUPPORT_ORAL_B7.md`, README ; 75 tests. Branche non poussée.
+    écarts non significatifs ; `docs/B7_SYNTHESE.md`, `docs/SUPPORT_ORAL_B7.md`, README ; 75 tests. Branche poussée le 14/12 (`bffef8c`).
 
 ## Règles et décisions en vigueur
 
@@ -167,7 +167,7 @@ référentiel machines/maintenance).
 - PR `feature/machine-learning` après validation du formateur.
 - PR `feature/ml-comparaison` → `feature/machine-learning` après validation du formateur (branche poussée le 09/12).
 - PR `feature/ml-optimisation` → `feature/ml-comparaison` après validation du formateur (branche et tag `model-v2` poussés le 09/12).
-- B7 : confirmer la décision SHAP ; pousser `feature/b7-optimisation-explicabilite` (avec accord) ; PR après validation du formateur.
+- B7 : confirmer la décision SHAP ; PR `feature/b7-optimisation-explicabilite` → `feature/ml-optimisation` après validation du formateur.
 - B8 : note d'arbitrage et model card à partir de `model-v2`.
 - B7 (optimisation) : arbres / XGBoost (`scale_pos_weight`), calibration, grille de `C` élargie, validation croisée
   temporelle, variables relatives à la machine ou à la saison (gold-v2). B8 : documentation.
