@@ -1,0 +1,3 @@
+comparaison,écart de PR-AUC,IC 90 % bas,IC 90 % haut,part des tirages où le premier fait mieux,sens
+XGBoost optimisé (B7-2) − logistique optimisée (model-v2),0.0301,-0.0484,0.1511,0.611,non départagés
+XGBoost baseline − logistique optimisée (model-v2),0.07,-0.0695,0.3651,0.657,non départagés

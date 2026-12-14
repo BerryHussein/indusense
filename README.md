@@ -35,8 +35,17 @@ indusense/
 │   ├── silver.py                  # Silver phase 3 : les 6 gestes, chargement
 │   ├── visuals.py                 # Silver phase 4 : graphiques
 │   ├── gold.py                    # Gold : cible, variables, manquants, split, encodage, export, versions
-│   └── ml.py                      # ML B5 : préparation, déséquilibre, logistique, réglage, seuil, test, sauvegarde
-├── tests/                         # tests pytest (contrats, bronze, réception)
+│   ├── config.py                  # B7 : chemins (calculés depuis le projet), graine, pays CodeCarbon, horizon
+│   ├── maintenance/               # B7 : code ML par responsabilité
+│   │   ├── data.py  model.py  train.py  evaluate.py  tune.py  carbon.py  explain.py
+│   │   └── phases/                # déroulé de chaque exercice : b5, comparison, optimization, b7
+│   ├── vision/                    # B7 : squelette DL (MVTec AD, auto-encodeur à écrire avec B6)
+│   └── ml.py, ml_compare.py, ml_optimize.py, ml_b7.py   # réexports (compatibilité des notebooks)
+├── scripts/
+│   ├── run_maintenance_pipeline.py  # pipeline ML en une commande (B7)
+│   └── run_vision_pipeline.py       # pipeline DL (squelette, B7)
+├── reports/maintenance/           # rapports B7 : référence, carbone, SHAP, arbitrage, sorties du script
+├── tests/                         # tests pytest (contrats, bronze, réception, maintenance, pipeline, vision)
 ├── dictionary/silver.yaml         # dictionnaire Silver (règles de transformation)
 ├── dictionary/gold.yaml           # dictionnaire Gold (généré depuis gold.py)
 ├── contracts/gold/gold.yaml       # contrat du Gold (contrôlé à l'export)
@@ -50,6 +59,7 @@ indusense/
 ├── IA_Silver.ipynb                # notebook Silver (réception, dictionnaire, 6 gestes, graphiques)
 ├── IA_Gold.ipynb                  # notebook Gold (parties 1 à 7)
 ├── IA_ML.ipynb                    # notebook ML B5 : premier modèle de prédiction des pannes (parties 1 à 7)
+├── IA_B7_Optimisation_Explicabilite.ipynb  # B7 : Optuna, CodeCarbon, SHAP, industrialisation, synthèse (parties 1 à 8)
 ├── pyproject.toml / uv.lock       # dépendances (gérées avec uv)
 └── README.md
 ```
@@ -274,6 +284,36 @@ $env:MLFLOW_DISABLE_TELEMETRY='true'; $env:DO_NOT_TRACK='true'; uv run mlflow ui
 ```
 
 Puis ouvrir http://127.0.0.1:5000 et l'expérience `indusense-optimisation` : 260 essais et 4 modèles finaux.
+
+### B7 — Optimisation, éco-conception, explicabilité, industrialisation
+
+Synthèse : [docs/B7_SYNTHESE.md](docs/B7_SYNTHESE.md) ; support pour l'oral :
+[docs/SUPPORT_ORAL_B7.md](docs/SUPPORT_ORAL_B7.md) ; plan : [docs/PLAN_B7.md](docs/PLAN_B7.md) ; choix :
+[docs/FORMULAIRE_B7.md](docs/FORMULAIRE_B7.md) ; refactor : [docs/CARTOGRAPHIE_B7.md](docs/CARTOGRAPHIE_B7.md).
+
+- **Optimisation** : XGBoost avec Optuna (40 essais, pruning par itérations) : 0,119 en validation croisée,
+  0,078 en validation, sous `model-v2` (0,135 / 0,105).
+- **Éco-conception** : CodeCarbon **hors ligne** (France) ; chercher plus large coûte 3,4 fois plus de CO₂ sans gain.
+- **Explicabilité** : SHAP ; impact diffus, aucune fuite.
+- **Recommandation** : **`model-v2`**, décidée avant de lire le test ; sur le test (5 arrêts), aucun écart
+  significatif entre modèles.
+
+**Pipeline ML en une commande** (depuis la racine du projet) :
+
+```bash
+uv run python scripts/run_maintenance_pipeline.py --model xgboost --tune --n-trials 40
+uv run python scripts/run_maintenance_pipeline.py --model logreg          # régénère model-v2 à l'identique
+uv run python scripts/run_maintenance_pipeline.py --help                  # toutes les options
+```
+
+Sorties : `reports/maintenance/pipeline/<modèle>/` (tableau d'arbitrage, émissions, figures SHAP, `run.json`) et
+`models/pipeline/<modèle>/` (hors Git). Relancé, le script redonne les mêmes scores et remplace son run MLflow
+(expérience `indusense-pipeline`).
+
+**Pipeline DL** : `uv run python scripts/run_vision_pipeline.py --category bottle` ; squelette, il s'arrête en listant
+ce qui manque tant que B6 (auto-encodeur, données MVTec AD) n'est pas fait.
+
+**Tests** : `uv run pytest -q`.
 
 ## Étape 6 — Versionner avec Git
 

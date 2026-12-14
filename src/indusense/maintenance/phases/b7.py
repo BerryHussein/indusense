@@ -400,6 +400,15 @@ def run_explain(prepared: dict | None = None) -> dict:
 
 
 __all__ = [  # noms exposés par la façade indusense.ml_b7
+    'ARBITRAGE_FILE',
+    'FINALISTS',
+    'INTERPRETABILITY',
+    'TEST_FILE',
+    'PAIRED_FILE',
+    'finalists',
+    'recommend',
+    'run_synthesis',
+    'synthesis_checks',
     'CANDIDATES',
     'CARBON_FILE',
     'KNOWN_CV',
@@ -429,3 +438,96 @@ __all__ = [  # noms exposés par la façade indusense.ml_b7
     'run_study_main',
     'search_checks',
 ]
+
+
+# ---------------------------------------------------------------- B7-8 : synthèse, arbitrage, test lu une fois
+
+ARBITRAGE_FILE = config.REPORTS_DIR / "arbitrage_b7.csv"
+TEST_FILE = config.REPORTS_DIR / "test_b7.csv"
+PAIRED_FILE = config.REPORTS_DIR / "test_b7_apparie.csv"
+FINALISTS = {"model-v2": "logistique optimisée (model-v2)", "xgb_base": "XGBoost baseline",
+             "xgb_opt": "XGBoost optimisé (B7-2)"}
+INTERPRETABILITY = {"model-v2": "linéaire : coefficients lisibles + SHAP exact", "xgb_base": "arbres : SHAP seulement",
+                    "xgb_opt": "arbres : SHAP seulement"}
+
+
+def finalists(data: dict) -> dict:
+    """Modèles figés lus sur le test (B7-Q14) : model-v2 rechargé (DVC), XGBoost baseline et optimisé réajustés sur
+    tout le train. {clé: (nom, modèle, type d'explainer)}."""
+    v2, _ = ml.load_model(config.PROJECT_ROOT, config.MODEL_V2_DIR.relative_to(config.PROJECT_ROOT))
+    base, _ = ev.fit_train(lambda: mm.make_xgboost(), data)
+    opt, _ = ev.fit_train(lambda: mm.make_recipe("xgboost"), data)
+    return {"model-v2": (FINALISTS["model-v2"], v2, "linear"), "xgb_base": (FINALISTS["xgb_base"], base, "tree"),
+            "xgb_opt": (FINALISTS["xgb_opt"], opt, "tree")}
+
+
+def recommend(cv: dict, valid: dict) -> str:
+    """Recommandation fixée **avant** le test : le meilleur à la fois en VC et sur la validation ; sinon model-v2."""
+    best_cv, best_valid = max(cv, key=cv.get), max(valid, key=valid.get)
+    return best_cv if best_cv == best_valid else "model-v2"
+
+
+def synthesis_checks(views: dict, tests: dict, choice: str, choice_before_test: str) -> pd.DataFrame:
+    card = ml.load_model(config.PROJECT_ROOT, config.MODEL_V2_DIR.relative_to(config.PROJECT_ROOT))[1]
+    rows = [("Recommandation fixée avant la lecture du test", choice == choice_before_test, choice),
+            ("Seuils choisis sur la validation (aucun réglage sur le test)",
+             all(tests[k]["seuil (validation)"] == views[k]["_threshold"] for k in tests), ""),
+            ("model-v2 : PR-AUC test identique à sa fiche (lecture O, 09/12)",
+             round(tests["model-v2"]["PR-AUC test"], 6) == round(card["metrics"]["test"]["PR-AUC"], 6),
+             f"{tests['model-v2']['PR-AUC test']:.4f}"),
+            ("XGBoost optimisé = réglage B7-2 (PR-AUC valid 0,078)",
+             round(views["xgb_opt"]["PR-AUC valid"], 3) == 0.078, f"{views['xgb_opt']['PR-AUC valid']:.4f}")]
+    return pd.DataFrame(rows, columns=["contrôle", "ok", "détail"])
+
+
+def run_synthesis(prepared: dict | None = None, save: bool = True) -> dict:
+    """Tableau d'arbitrage final : PR-AUC (VC, validation, test), gCO₂eq (B7-3), interprétabilité (SHAP, B7-4),
+    décision. Ordre imposé : décision sur VC + validation, **puis** lecture unique du test."""
+    from indusense.maintenance import explain as ex
+
+    prepared = prepared or ml.run_prepare()
+    data = prepared["data"]
+    models = finalists(data)
+    carbon_t = pd.read_csv(CARBON_FILE).set_index("clé")
+    cv = {"model-v2": carbon_t.loc["logistic", "PR-AUC VC"], "xgb_base": carbon_t.loc["xgb_base", "PR-AUC VC"],
+          "xgb_opt": carbon_t.loc["main", "PR-AUC VC"]}
+    gco2 = {"model-v2": carbon_t.loc["logistic", "gCO2eq"], "xgb_base": carbon_t.loc["xgb_base", "gCO2eq"],
+            "xgb_opt": carbon_t.loc["main", "gCO2eq"]}
+    views = {k: ev.frozen_view(n, m, data) for k, (n, m, _) in models.items()}
+    shap = {k: ex.summarize(m, data, kind, views[k]["_threshold"]) for k, (_, m, kind) in models.items()}
+    choice = recommend(cv, {k: v["PR-AUC valid"] for k, v in views.items()})      # ← avant le test
+
+    tests = {k: ev.test_view(n, m, data, views[k]["_threshold"]) for k, (n, m, _) in models.items()}  # une fois
+    test_table = pd.DataFrame(tests.values()).round(4)
+    te = data["test"]
+    scores = {k: m.predict_proba(te["X"])[:, 1] for k, (_, m, _) in models.items()}
+    paired = ev.paired_bootstrap_by_stop(te["y"], scores, te["meta"], [("xgb_opt", "model-v2"), ("xgb_base", "model-v2")],
+                                         FINALISTS)
+    per_stop = pd.concat({FINALISTS[k]: ev.event_view(te["meta"], te["y"], scores[k], views[k]["_threshold"])[0]
+                          for k in models}, names=["modèle"]).reset_index(level=0)
+
+    def decision(k):
+        if k == choice:
+            return "recommandé : candidat v1 de la model card B8 (déjà versionné : model-v2)"
+        if k == "xgb_base":
+            return "écarté : apprend le train par cœur (PR-AUC train 1,00), 98 fausses alertes / semaine"
+        return "écarté : sous model-v2 en VC et en validation, 26 fois plus de CO₂, moins lisible"
+
+    rows = [{"modèle": FINALISTS[k], "PR-AUC VC": round(cv[k], 4), "PR-AUC valid": round(views[k]["PR-AUC valid"], 4),
+             "PR-AUC test": round(tests[k]["PR-AUC test"], 4),
+             "IC 90 % test": f"[{tests[k]['IC 90 % bas']:.3f} ; {tests[k]['IC 90 % haut']:.3f}]",
+             "arrêts annoncés (test)": tests[k]["arrêts annoncés"],
+             "fausses alertes / semaine (test)": tests[k]["fausses alertes / semaine"],
+             "gCO2eq (recherche + modèle)": round(gco2[k], 4),
+             "interprétabilité (SHAP)": f"{INTERPRETABILITY[k]} ; {shap[k]['text']}", "décision": decision(k)}
+            for k in models]
+    table = pd.DataFrame(rows)
+    checks = synthesis_checks(views, tests, choice, recommend(cv, {k: v["PR-AUC valid"] for k, v in views.items()}))
+    if save:
+        table.to_csv(ARBITRAGE_FILE, index=False)
+        test_table.to_csv(TEST_FILE, index=False)
+    if save:
+        paired.to_csv(PAIRED_FILE, index=False)
+    return {"table": table, "test": test_table, "paired": paired, "per_stop": per_stop, "choice": choice,
+            "checks": checks,
+            "decision": "GO" if checks["ok"].all() else "NO-GO", "shap": shap, "views": views}

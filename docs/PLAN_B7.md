@@ -350,7 +350,7 @@ Options étudiées (retenue : **a**) :
 - `tests/test_vision.py` (10 tests) ; suite complète : **74 passed**. Notebook B7, partie 7 (prérequis, exemple
   synthétique du score d'anomalie, tableau ML / DL : ce qui change et ce qui reste identique).
 
-### Phase B7-8 — Synthèse et livraison (partie E)
+### Phase B7-8 — Synthèse et livraison (partie E) — ✅ 14/12
 
 - **Tableau d'arbitrage** : `modèle | PR-AUC (CV, validation, test) | gCO₂eq | interprétabilité | décision`.
 - **Test lu une seule fois**, pour les modèles candidats figés.
@@ -358,6 +358,22 @@ Options étudiées (retenue : **a**) :
 - Notebook `IA_B7_Optimisation_Explicabilite.ipynb` (équivalent de `02_optimisation_explicabilite.ipynb`), qui
   importe `maintenance/` et ne contient que des appels et des figures.
 - Synthèse `docs/B7_SYNTHESE.md`, README, `CONTEXTE.md`, journal, push avec accord.
+
+**Résultats (14/12)** — `ml_b7.run_synthesis` ; recommandation fixée sur VC + validation **avant** le test :
+
+| Modèle | VC | valid | test (IC 90 %) | arrêts (test) | fausses alertes / sem. | gCO₂eq | décision |
+|---|---|---|---|---|---|---|---|
+| `model-v2` | 0,135 | 0,105 | 0,072 [0,033 ; 0,137] | 3 / 5 | 4,7 | 0,0033 | **recommandé** |
+| XGBoost baseline | 0,084 | 0,037 | 0,142 [0,009 ; 0,475] | 5 / 5 | 97,4 | 0,0015 | écarté |
+| XGBoost optimisé | 0,119 | 0,078 | 0,103 [0,017 ; 0,262] | 4 / 5 | 42,9 | 0,087 | écarté |
+
+- Test lu une fois : classement inversé en PR-AUC mais **aucun écart significatif** (bootstrap apparié par arrêt :
+  XGBoost optimisé − `model-v2` +0,030, IC [−0,048 ; +0,151]) ; baseline à seuil ≈ 0 (alerte permanente) ; arrêts
+  manqués par `model-v2` tronqués ; `model-v2` = 0,0724 comme le 09/12. 4 contrôles OK.
+- Fichiers : `reports/maintenance/arbitrage_b7.csv`, `test_b7.csv`, `test_b7_apparie.csv`. Briques :
+  `evaluate.test_view`, `evaluate.paired_bootstrap_by_stop`.
+- Livrables : notebook partie 8 (81 cellules OK), `docs/B7_SYNTHESE.md`, `docs/SUPPORT_ORAL_B7.md`, README.
+  Tests : **75 passed**. Pas de model-v3 (B7-Q15).
 
 ## 5. Décisions (formulaire rempli le 14/12/2026)
 

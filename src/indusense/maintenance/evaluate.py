@@ -292,3 +292,57 @@ def decide(cand_cv: float, cand_valid: float, ref_cv: float, ref_valid: float, s
     if cand_cv > ref_cv and cand_valid > ref_valid:
         return "meilleur que la référence en VC et en validation : candidat à une nouvelle version (à valider)"
     return "pas meilleur que la référence partout : garder la référence"
+
+
+# ---------------------------------------------------------------- lecture du test (B7-8, une seule fois)
+
+def test_view(name: str, model, data: dict, threshold: float) -> dict:
+    """Lecture du **test** au seuil choisi sur la validation (jamais réglé sur le test) : PR-AUC avec IC par arrêt,
+    ROC-AUC, arrêts annoncés, fausses alertes. Même code que la lecture de la validation."""
+    from sklearn.metrics import average_precision_score, roc_auc_score
+
+    te = data["test"]
+    p = model.predict_proba(te["X"])[:, 1]
+    ci = bootstrap_by_stop(te["y"], p, te["meta"])
+    c = confusion(te["y"], p, threshold)
+    _, e = event_view(te["meta"], te["y"], p, threshold)
+    ap = float(average_precision_score(te["y"], p))
+    return {"modèle": name, "PR-AUC test": ap, "IC 90 % bas": ci["low"], "IC 90 % haut": ci["high"],
+            "plancher": float(te["y"].mean()), "PR-AUC / plancher": ap / float(te["y"].mean()),
+            "ROC-AUC test": float(roc_auc_score(te["y"], p)), "seuil (validation)": threshold,
+            "rappel": c["rappel"], "précision": c["précision"],
+            "arrêts annoncés": f"{e['arrêts détectés']} / {e['arrêts']}",
+            "fausses alertes / semaine": e["fausses alertes par semaine (parc)"]}
+
+
+def paired_bootstrap_by_stop(y: pd.Series, scores: dict, meta: pd.DataFrame, pairs: list[tuple[str, str]],
+                             names: dict | None = None, n_boot: int = N_BOOT, seed: int = BOOT_SEED,
+                             level: float = 0.90) -> pd.DataFrame:
+    """Écart de PR-AUC entre deux modèles, avec les **mêmes** tirages par blocs (arrêts ; machine × semaine) pour
+    les deux : intervalle de l'écart. S'il contient 0, les deux modèles ne sont pas départagés."""
+    from sklearn.metrics import average_precision_score
+
+    names = names or {}
+    yv = y.to_numpy()
+    week = meta["predicted_at"].dt.strftime("%G-%V").to_numpy()
+    block = np.where(yv == 1, meta["next_stop_incident_id"].astype(str).to_numpy(),
+                     "neg|" + meta["machine_code"].astype(str).to_numpy() + "|" + week)
+    pos_b, neg_b = pd.unique(block[yv == 1]), pd.unique(block[yv == 0])
+    index = pd.Series(np.arange(len(yv))).groupby(block).apply(list).to_dict()
+    rng = np.random.default_rng(seed)
+    diffs = {pr: [] for pr in pairs}
+    for _ in range(n_boot):
+        rows = [i for b in rng.choice(pos_b, len(pos_b)) for i in index[b]]
+        rows += [i for b in rng.choice(neg_b, len(neg_b)) for i in index[b]]
+        ap = {k: average_precision_score(yv[rows], np.asarray(s)[rows]) for k, s in scores.items()}
+        for a, b in pairs:
+            diffs[(a, b)].append(ap[a] - ap[b])
+    out = []
+    for (a, b), d in diffs.items():
+        d = np.array(d)
+        lo, hi = np.quantile(d, [(1 - level) / 2, (1 + level) / 2])
+        point = average_precision_score(yv, scores[a]) - average_precision_score(yv, scores[b])
+        out.append({"comparaison": f"{names.get(a, a)} − {names.get(b, b)}", "écart de PR-AUC": point,
+                    "IC 90 % bas": lo, "IC 90 % haut": hi, "part des tirages où le premier fait mieux": (d > 0).mean(),
+                    "sens": "premier meilleur" if lo > 0 else ("second meilleur" if hi < 0 else "non départagés")})
+    return pd.DataFrame(out).round(4)

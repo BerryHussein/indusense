@@ -1,0 +1,4 @@
+modèle,PR-AUC VC,PR-AUC valid,PR-AUC test,IC 90 % test,arrêts annoncés (test),fausses alertes / semaine (test),gCO2eq (recherche + modèle),interprétabilité (SHAP),décision
+logistique optimisée (model-v2),0.1351,0.1052,0.0724,[0.033 ; 0.137],3 / 5,4.7,0.0033,"linéaire : coefficients lisibles + SHAP exact ; diffus (top 5 = 19%, 1re : rotation_mean_rpm_min_7d)",recommandé : candidat v1 de la model card B8 (déjà versionné : model-v2)
+XGBoost baseline,0.0836,0.0374,0.1424,[0.009 ; 0.475],5 / 5,97.4,0.0015,"arbres : SHAP seulement ; diffus (top 5 = 24%, 1re : pressure_bar_max_7d)","écarté : apprend le train par cœur (PR-AUC train 1,00), 98 fausses alertes / semaine"
+XGBoost optimisé (B7-2),0.1187,0.0781,0.1025,[0.017 ; 0.262],4 / 5,42.9,0.0871,"arbres : SHAP seulement ; diffus (top 5 = 28%, 1re : pressure_bar_max_7d)","écarté : sous model-v2 en VC et en validation, 26 fois plus de CO₂, moins lisible"

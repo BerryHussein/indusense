@@ -136,3 +136,15 @@ def test_facades_expose_the_same_objects(facade, phase):
     p = importlib.import_module(f"indusense.maintenance.phases.{phase}")
     for name in f.__all__:
         assert getattr(f, name) is getattr(p, name), name
+
+
+def test_bootstrap_apparie_meme_modele_ecart_nul():
+    """Deux fois le même score : écart nul, intervalle [0 ; 0], « non départagés » (B7-8)."""
+    from indusense.maintenance import data, evaluate
+
+    va = data.run_prepare()["data"]["valid"]
+    s = np.linspace(0, 1, len(va["y"]))
+    t = evaluate.paired_bootstrap_by_stop(va["y"], {"a": s, "b": s.copy()}, va["meta"], [("a", "b")], n_boot=50)
+    r = t.iloc[0]
+    assert r["écart de PR-AUC"] == 0 and r["IC 90 % bas"] == 0 and r["IC 90 % haut"] == 0
+    assert r["sens"] == "non départagés"

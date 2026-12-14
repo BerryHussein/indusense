@@ -122,7 +122,7 @@ Les anciens modules `ml.py`, `ml_compare.py`, `ml_optimize.py`, `ml_b7.py` sont 
 | 34 | `o5["checks"]` | affichage / figures | — (reste au notebook) |
 | 35 | `print(o5["ui"])` | affichage / figures | — (reste au notebook) |
 
-## IA_B7_Optimisation_Explicabilite.ipynb — 40 cellules de code
+## IA_B7_Optimisation_Explicabilite.ipynb — 46 cellules de code
 
 | # | Début du code | Responsabilité | Module `src/` |
 |---|---|---|---|
@@ -166,6 +166,12 @@ Les anciens modules `ml.py`, `ml_compare.py`, `ml_optimize.py`, `ml_b7.py` sont 
 | 38 | `img = plt.imread(out / "figures" / "shap_summary.png")` | affichage / figures | — (reste au notebook) |
 | 39 | `from indusense.vision import train as vtrain, anomaly` | affichage / figures | — (reste au notebook) |
 | 40 | `rng = np.random.default_rng(0)` | affichage / figures | — (reste au notebook) |
+| 41 | `syn = ml_b7.run_synthesis(p)          # écrit reports/maintenance/arbi…` | enchaînement d'une phase + affichage | maintenance.phases.b7 |
+| 42 | `pd.set_option("display.max_colwidth", 120)` | affichage / figures | — (reste au notebook) |
+| 43 | `syn["test"]` | affichage / figures | — (reste au notebook) |
+| 44 | `syn["paired"]` | affichage / figures | — (reste au notebook) |
+| 45 | `syn["per_stop"][["modèle", "arrêt", "machine", "jours observés avant",…` | affichage / figures | — (reste au notebook) |
+| 46 | `fig, ax = plt.subplots(figsize=(7, 4))` | affichage / figures | — (reste au notebook) |
 
 ## Où est passé le code des anciens modules
 
@@ -174,6 +180,6 @@ Les anciens modules `ml.py`, `ml_compare.py`, `ml_optimize.py`, `ml_b7.py` sont 
 | `ml.py` | `data` (11), `evaluate` (8), `explain` (1), `model` (3), `train` (5) | `phases.b5` (25) |
 | `ml_compare.py` | `evaluate` (2), `model` (3), `train` (1) | `phases.comparison` (19) |
 | `ml_optimize.py` | `data` (4), `evaluate` (1), `model` (1), `train` (1) | `phases.optimization` (48) |
-| `ml_b7.py` | — | `phases.b7` (19) |
+| `ml_b7.py` | — | `phases.b7` (23) |
 
 _(nombre de fonctions et classes ; les constantes suivent leurs fonctions.)_
