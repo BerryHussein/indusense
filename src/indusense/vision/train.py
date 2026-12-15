@@ -28,7 +28,7 @@ def reconstruct(model, images):
 
 def prerequisites(category: str | None, data_dir) -> list[dict]:
     """Ce qui manque pour lancer la pipeline DL : catégorie choisie, données MVTec présentes, framework installé,
-    auto-encodeur écrit. Chaque ligne : {prérequis, ok, détail}."""
+    auto-encodeur écrit, entraînement écrit. Chaque ligne : {prérequis, ok, détail}."""
     import importlib.util
     from pathlib import Path
 
@@ -37,19 +37,25 @@ def prerequisites(category: str | None, data_dir) -> list[dict]:
 
     root = Path(data_dir or config.MVTEC_DIR) / category if category else None
     frameworks = [n for n in ("torch", "tensorflow") if importlib.util.find_spec(n) is not None]
-    try:
-        model.make_autoencoder(config.IMG_SIZE)
-        written = True
-    except NotImplementedError:
-        written = False
-    except Exception:              # écrit, mais l'appel a besoin d'autre chose : il existe bien
-        written = True
+    def written(fn, *args) -> bool:
+        try:
+            fn(*args)
+        except NotImplementedError:
+            return False
+        except Exception:          # écrit, mais l'appel a besoin d'autre chose : il existe bien
+            return True
+        return True
+
+    model_ok = bool(frameworks) and written(model.make_autoencoder, config.IMG_SIZE)
+    fit_ok = written(fit, None, None, None, 0, 0)
     return [
         {"prérequis": "catégorie MVTec choisie (--category)", "ok": bool(category), "détail": category or "aucune"},
         {"prérequis": "données MVTec AD présentes (train/good)", "ok": bool(root and (root / "train" / "good").is_dir()),
          "détail": root.as_posix() if root else "—"},
         {"prérequis": "framework DL installé (torch ou tensorflow)", "ok": bool(frameworks),
          "détail": ", ".join(frameworks) or "aucun (TensorFlow indisponible pour Python 3.15)"},
-        {"prérequis": "auto-encodeur écrit (vision/model.py, B6)", "ok": written,
-         "détail": "écrit" if written else "squelette (B7-Q13 option a)"},
+        {"prérequis": "auto-encodeur écrit (vision/model.py, B6)", "ok": model_ok,
+         "détail": "écrit" if model_ok else "à écrire (B6-6)"},
+        {"prérequis": "entraînement écrit (vision/train.py, B6)", "ok": fit_ok,
+         "détail": "écrit" if fit_ok else "à écrire (B6-7)"},
     ]

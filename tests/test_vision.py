@@ -93,7 +93,7 @@ def test_categorie_par_defaut_et_obligatoire(tmp_path, monkeypatch):
 
 def test_parties_b6_signalees():
     for call in (
-                 lambda: model.make_autoencoder(128), lambda: train.fit(None, None, None, 1, 1),
+                 lambda: train.fit(None, None, None, 1, 1),
                  lambda: train.reconstruct(None, None), lambda: train.save(None, None, {})):
         with pytest.raises(NotImplementedError, match="B6"):
             call()
@@ -280,3 +280,76 @@ def test_pytorch_reproductible():
 def test_pytorch_version_processeur():
     torch = pytest.importorskip("torch")
     assert torch.__version__.startswith("2.15.0")
+
+
+# ------------------------------------------------------------------ auto-encodeur (B6-6)
+
+def test_autoencodeur_formes_sortie_et_parametres():
+    torch = pytest.importorskip("torch")
+    for key, n_params, ratio in (("A", 186_371, 1.5), ("B", 48_011, 24.0)):
+        net = model.make_autoencoder(128, filters=key)
+        out = net(torch.rand(2, 3, 128, 128))
+        assert out.shape == (2, 3, 128, 128) and out.min() >= 0 and out.max() <= 1      # sortie sigmoïde
+        assert model.parameter_count(net) == n_params
+        assert model.compression_ratio(net) == ratio
+    s = model.summary(net)
+    assert list(s["type"]).count("Conv2d") == 3 and list(s["type"]).count("ConvTranspose2d") == 3
+    assert s["paramètres"].sum() == 48_011 and s.iloc[-1]["type"] == "Sigmoid"
+    with pytest.raises(ValueError):
+        model.make_autoencoder(100)                                  # pas divisible par 8
+
+
+def test_autoencodeur_meme_graine_memes_poids():
+    torch = pytest.importorskip("torch")
+    a, b = model.make_autoencoder(64, seed=0), model.make_autoencoder(64, seed=0)
+    c = model.make_autoencoder(64, seed=1)
+    flat = lambda n: torch.cat([p.flatten() for p in n.parameters()])          # noqa: E731
+    assert torch.equal(flat(a), flat(b)) and not torch.equal(flat(a), flat(c))
+
+
+@pytest.mark.filterwarnings("ignore:(?s).*skimage2")      # annonce de scikit-image 0.27 (future API), sans effet ici
+def test_ssim_identique_a_scikit_image():
+    pytest.importorskip("torch")
+    from skimage.metrics import structural_similarity
+
+    rng = np.random.default_rng(0)
+    x = rng.random((2, 48, 48, 3))
+    y = np.clip(x + rng.normal(0, 0.1, x.shape), 0, 1)
+    ours = model.ssim(model.to_tensor(x).double(), model.to_tensor(y).double()).numpy()
+    ref = [structural_similarity(x[i], y[i], channel_axis=-1, data_range=1, gaussian_weights=True, sigma=1.5,
+                                 use_sample_covariance=False) for i in range(2)]
+    assert np.allclose(ours, ref, atol=1e-8)
+    same = model.to_tensor(x)
+    assert float(model.ssim(same, same).min()) == pytest.approx(1.0, abs=1e-5)
+    assert model.ssim_map(same, same, same_size=True).shape == (2, 3, 48, 48)
+
+
+def test_pertes_et_conversions():
+    torch = pytest.importorskip("torch")
+    x = np.random.default_rng(1).random((2, 16, 16, 3)).astype(np.float32)
+    t = model.to_tensor(x)
+    assert t.shape == (2, 3, 16, 16) and np.array_equal(model.to_numpy(t), x)
+    for name in model.LOSSES:
+        loss = model.make_loss(name)
+        assert float(loss(t, t)) == pytest.approx(0.0, abs=1e-5)
+        assert float(loss(torch.zeros_like(t), t)) > 0
+    with pytest.raises(ValueError):
+        model.make_loss("l1")
+
+
+def test_prerequis_entrainement_a_ecrire():
+    checks = {c["prérequis"]: c["ok"] for c in train.prerequisites("metal_nut", None)}
+    assert checks["entraînement écrit (vision/train.py, B6)"] is False
+
+
+
+def test_figure_du_goulot(tmp_path):
+    pytest.importorskip("torch")
+    import matplotlib
+
+    matplotlib.use("Agg")
+    from indusense.vision import figures
+
+    s = {k: model.summary(model.make_autoencoder(32, filters=k)) for k in model.VARIANTS}
+    f = figures.save(figures.bottleneck_figure(s, input_values=3 * 32 * 32), "goulot.png", tmp_path)
+    assert f.exists() and f.stat().st_size > 0

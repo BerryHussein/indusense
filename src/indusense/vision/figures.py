@@ -126,3 +126,43 @@ def rejected(image: np.ndarray, prep: dict, seed: int = 0):
     fig.suptitle("Transformations écartées : chacune rapproche une pièce saine d'un défaut réel")
     fig.tight_layout()
     return fig
+
+
+# ------------------------------------------------------------------ partie 2 : auto-encodeur
+
+def bottleneck_figure(summaries: dict[str, pd.DataFrame], input_values: int):
+    """Nombre de valeurs transportées après chaque couche (convolutions et déconvolutions), pour chaque variante.
+    La ligne pointillée marque la taille de l'image d'entrée : un goulot proche de cette ligne laisse passer presque
+    toute l'image (piège de l'identité)."""
+    import matplotlib.pyplot as plt
+
+    colors = {"A": "#d9822b", "B": "#2b6cb0"}
+    fig, ax = plt.subplots(figsize=(9, 4.2))
+    for key, s in summaries.items():
+        s = s[s["type"].isin(["Conv2d", "ConvTranspose2d"])].reset_index(drop=True)
+        x = np.arange(len(s) + 1)
+        y = [input_values] + list(s["valeurs en sortie"])
+        wide = key == "B"                     # tracée plus large dessous : les segments communs restent visibles
+        ax.plot(x, y, marker="o", color=colors.get(key), label=f"variante {key}", lw=4 if wide else 1.6,
+                alpha=0.55 if wide else 1, zorder=2 if wide else 3)
+        z = int(s["valeurs en sortie"].iloc[2])
+        ratio = f"{input_values / z:.1f}".replace(".", ",")
+        values = f"{z:,}".replace(",", " ")
+        label = f"goulot {key} : {values} valeurs (ratio {ratio})"
+        if wide:
+            ax.annotate(label, (3, z), textcoords="offset points", xytext=(14, -4), fontsize=9, color=colors[key])
+        else:                                 # dans la zone vide à droite, flèche vers le point
+            ax.annotate(label, (3, z), xytext=(4.25, z / 3), fontsize=9, color=colors[key],
+                        arrowprops={"arrowstyle": "->", "color": colors[key], "lw": 1})
+    ax.axhline(input_values, ls="--", color="grey", lw=1)
+    ax.text(0.1, input_values / 1.4, f"image d'entrée : {input_values:,} valeurs".replace(",", " "), fontsize=9,
+            color="grey")
+    ax.set_yscale("log")
+    ax.set_xticks(range(7), ["entrée", "conv 1", "conv 2", "conv 3\n(goulot)", "déconv 1", "déconv 2",
+                             "déconv 3\n(sortie)"])
+    ax.set_ylabel("valeurs transportées (échelle log)")
+    ax.set_title("Taille de la représentation couche par couche", fontsize=11)
+    ax.legend(loc="lower left")
+    ax.grid(alpha=0.3, which="both")
+    fig.tight_layout()
+    return fig

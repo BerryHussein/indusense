@@ -89,7 +89,7 @@ L'un des objectifs du TP est de **comprendre pourquoi un auto-encodeur simple pe
 - Tests : 88 passed (même graine → poids identiques à l'octet ; autre graine → différents ; version CPU).
 - Le pipeline DL voit désormais torch : seul l'auto-encodeur manque (arrêt propre, code 3).
 
-### Phase B6-6 — L'auto-encodeur (étape 1)
+### Phase B6-6 — L'auto-encodeur (étape 1) — ✅ 15/12
 - `vision/model.py` :
   - `make_autoencoder(img_size, channels, bottleneck)` : 3 convolutions de pas 2, puis 3 déconvolutions, sortie
     sigmoïde ;
@@ -106,6 +106,23 @@ L'un des objectifs du TP est de **comprendre pourquoi un auto-encodeur simple pe
 | B « étroit » | 32, 64, 8 | 16 × 16 × 8 = 2 048 | 24 | ≈ 48 000 |
 
 - Tests : formes, sortie dans [0, 1], nombre de paramètres, ratio, SSIM identique à scikit-image.
+
+**Résultats (15/12)** — notebook `IA_B6_AutoEncodeur.ipynb`, partie 1 (18 cellules, exécuté sans erreur) :
+
+- `vision/model.py` : `make_autoencoder(img_size, filters="A"|"B")` (3 Conv2d de pas 2 + ReLU, 3 ConvTranspose2d,
+  sigmoïde ; poids initialisés avec la graine), `summary` (équivalent Keras par « hooks »), `parameter_count`,
+  `bottleneck` / `compression_ratio`, `describe_variants`, `to_tensor` / `to_numpy`, `ssim_map` / `ssim`,
+  `make_loss("mse"|"ssim")`.
+- **Mesuré** : A = **186 371** paramètres, goulot 32 768, **ratio 1,5** ; B = **48 011** paramètres, goulot 2 048,
+  **ratio 24**. La première convolution agrandit la représentation (49 152 → 131 072 valeurs). Chaque case du goulot
+  (grille 16 × 16) décrit un carré de 8 × 8 pixels (192 valeurs) avec un champ de vision de 15 × 15 pixels : A
+  dispose de 128 valeurs pour 192, B de 8.
+- **SSIM** identique à scikit-image : écart 3e-16 en double précision (même fenêtre gaussienne 11 × 11, σ = 1,5).
+- **MSE contre SSIM** sur une pièce saine : une rayure fine (46 pixels) pèse 0,52 fois un éclairage + 0,05 en MSE,
+  0,74 fois en SSIM : la SSIM est relativement plus sensible au détail local, mais l'écart est modeste.
+- Figure `reports/vision/figures/b6_ae_goulot.png` (valeurs transportées couche par couche, A contre B).
+- Prérequis du pipeline DL complétés (« entraînement écrit ») ; il s'arrête maintenant sur la seule absence de
+  `train.fit`. Tests : 94 passed.
 
 ### Phase B6-7 — Entraînement (étape 2)
 - `vision/train.py` :

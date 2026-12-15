@@ -57,8 +57,9 @@ def main(argv=None) -> dict:
     for c in checks:
         print(f"      [{'OK' if c['ok'] else '--'}] {c['prérequis']} : {c['détail']}")
     if not all(c["ok"] for c in checks):
+        missing = [c["prérequis"] for c in checks if not c["ok"]]
         print("\nPipeline DL non exécutable pour l'instant : la partie 2 de B6 (auto-encodeur) n'est pas faite.\n"
-              "Données et augmentation prêtes (B6 partie 1) : il reste à écrire vision/model.py et train.py.")
+              "Il manque : " + " ; ".join(missing) + ".")
         sys.exit(MISSING_PREREQUISITES)
 
     # ---- à partir d'ici, exécuté quand B6 sera fait (même ordre que la consigne, étape 13)
