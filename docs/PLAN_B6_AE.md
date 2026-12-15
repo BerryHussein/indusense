@@ -67,12 +67,27 @@ L'un des objectifs du TP est de **comprendre pourquoi un auto-encodeur simple pe
 
 ## 4. Phases
 
-### Phase B6-5 — Cadrage et environnement
-- Branche (Q1).
+### Phase B6-5 — Cadrage et environnement — ✅ 15/12
+- Branche (Q13).
 - Ajouter `torch` au groupe `dl`, puis vérifier par comparaison du verrou qu'aucune version existante ne change.
 - Vérifier qu'aucune sortie réseau cachée n'apparaît à l'import de torch.
 - Fixer la reproductibilité : graines, algorithmes déterministes, nombre de threads.
 - Test rapide : un pas d'entraînement sur des images aléatoires, deux fois → résultats identiques.
+
+**Résultats (15/12)** :
+
+- Branche `feature/b6-auto-encodeur` créée depuis `feature/b6-vision-donnees` ; plan et formulaire commités.
+- `torch==2.15.0` ajouté au groupe `dl` : version **CPU** (`2.15.0+cpu`), seuls torch, sympy, mpmath et setuptools
+  installés sur le poste.
+- **Verrou comparé** : 22 ajouts, 0 retrait, **1 changement** : `nvidia-nccl-cu13` 2.32.7 → 2.30.7. Ce paquet
+  (dépendance de xgboost) et les 18 autres `nvidia-*` / `cuda-*` / `triton` ne concernent **que Linux avec GPU** :
+  rien n'est installé ni modifié sous Windows.
+- **Aucune sortie réseau** à l'import de torch ni pendant un pas d'entraînement (garde qui bloque les connexions :
+  0 tentative). Import + 1 pas : 7 s (44 s au tout premier import, fichiers neufs analysés par l'antivirus).
+- `model.setup_torch(seed)` : graines random / numpy / torch, algorithmes déterministes, **6 threads fixés** (sur
+  processeur, l'ordre des sommes dépend du nombre de threads).
+- Tests : 88 passed (même graine → poids identiques à l'octet ; autre graine → différents ; version CPU).
+- Le pipeline DL voit désormais torch : seul l'auto-encodeur manque (arrêt propre, code 3).
 
 ### Phase B6-6 — L'auto-encodeur (étape 1)
 - `vision/model.py` :

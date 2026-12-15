@@ -1,17 +1,18 @@
-"""Briques Deep Learning (vision, détection d'anomalies sur MVTec AD) — **squelette B7-7**.
+"""Briques Deep Learning (vision, détection d'anomalies sur MVTec AD `metal_nut`).
 
-Décision B7-Q13 (option a) : la pipeline DL est reportée après B6 (auto-encodeur pas encore fait, TensorFlow
-indisponible pour Python 3.15). On prépare dès maintenant la même organisation que `maintenance/` :
+Squelette posé en B7-7 ; partie 1 de B6 (données) faite ; partie 2 (auto-encodeur) en **PyTorch** : TensorFlow
+n'existe pas pour Python 3.15 (décisions B6-Q3 et B6-Q14).
 
 | Module | Rôle | État |
 |---|---|---|
-| `dataset.py` | arborescence MVTec AD, split saines / défauts, normalisation | inventaire et split codés ; lecture des images en B6 |
-| `augment.py` | augmentation des pièces saines | interface (B6) |
-| `model.py` | auto-encodeur 3 conv / 3 déconv, pertes MSE / SSIM | interface (B6) |
-| `train.py` | entraînement + MLflow + CodeCarbon | interface (B6) ; MLflow et CodeCarbon réutilisent `maintenance` |
+| `dataset.py` | téléchargement, chargement, normalisation, split, masques, géométrie | codé (B6 partie 1) |
+| `augment.py` | augmentation Albumentations des saines d'entraînement | codé (B6 partie 1) |
+| `figures.py` | figures du notebook | codé (B6 partie 1), complété en partie 2 |
+| `model.py` | auto-encodeur 3 conv / 3 déconv, pertes MSE / SSIM, reproductibilité | `setup_torch` codé (B6-5) ; modèle en B6-6 |
+| `train.py` | entraînement + MLflow + CodeCarbon | B6-7 ; MLflow et CodeCarbon réutilisent `maintenance` |
 | `anomaly.py` | erreur de reconstruction, score, seuil, AUROC, heatmaps | codé et testé (numpy, indépendant du framework) |
 
-Ce qui dépend du framework (PyTorch ou TensorFlow, à choisir en B6) lève `NotImplementedError` avec la raison.
+Ce qui reste à écrire lève `NotImplementedError` avec la raison.
 """
 
 import os
@@ -22,5 +23,4 @@ os.environ.setdefault("NO_ALBUMENTATIONS_UPDATE", "1")
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 os.environ.setdefault("HF_HUB_DISABLE_IMPLICIT_TOKEN", "1")
 
-B6_TODO = ("à écrire avec B6 (auto-encodeur) : décision B7-Q13, option a. Le framework (PyTorch ou TensorFlow) "
-           "sera choisi à ce moment-là.")
+B6_TODO = "à écrire en B6 partie 2 (auto-encodeur PyTorch) : voir docs/PLAN_B6_AE.md."

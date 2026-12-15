@@ -43,6 +43,7 @@ dl = [
     "opencv-python-headless>=5.1.0.95",
     "pillow>=13.0.0",
     "scikit-image>=0.27.0rc1",
+    "torch==2.15.0",
 ]
 ml = [
     "codecarbon>=3.3.3",

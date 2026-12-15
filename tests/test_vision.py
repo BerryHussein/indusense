@@ -250,3 +250,33 @@ def test_augmentation_copies_et_plage():
 def test_fond_mesure_sur_pixels_sombres():
     imgs = _nut_like(2)
     assert augment.background_color(imgs) == pytest.approx((0.08, 0.08, 0.08), abs=1e-6)
+
+
+# ------------------------------------------------------------------ environnement PyTorch (B6-5)
+
+def _un_pas_d_entrainement(seed: int):
+    torch = pytest.importorskip("torch")
+    model.setup_torch(seed)
+    net = torch.nn.Sequential(torch.nn.Conv2d(3, 8, 3, 2, 1), torch.nn.ReLU(),
+                              torch.nn.ConvTranspose2d(8, 3, 3, 2, 1, output_padding=1), torch.nn.Sigmoid())
+    x = torch.rand(4, 3, 32, 32)
+    opt = torch.optim.Adam(net.parameters(), 1e-3)
+    for _ in range(3):
+        opt.zero_grad()
+        loss = ((net(x) - x) ** 2).mean()
+        loss.backward()
+        opt.step()
+    return torch.cat([p.detach().flatten() for p in net.parameters()])
+
+
+def test_pytorch_reproductible():
+    """Même graine → mêmes poids à l'identique après entraînement ; autre graine → poids différents."""
+    torch = pytest.importorskip("torch")
+    a, b, c = _un_pas_d_entrainement(0), _un_pas_d_entrainement(0), _un_pas_d_entrainement(1)
+    assert torch.equal(a, b) and not torch.equal(a, c)
+    assert torch.are_deterministic_algorithms_enabled() and torch.get_num_threads() == model.THREADS
+
+
+def test_pytorch_version_processeur():
+    torch = pytest.importorskip("torch")
+    assert torch.__version__.startswith("2.15.0")
