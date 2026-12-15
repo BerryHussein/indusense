@@ -1,0 +1,189 @@
+# Plan d'action — B6 (partie 2) : auto-encodeur et détection d'anomalies
+
+_Consigne : `b6_deep_learning_auto_encodeur.md` (dossier du TP). Prérequis fait : B6 partie 1
+([B6_DONNEES.md](B6_DONNEES.md)), sur la branche `feature/b6-vision-donnees`._
+
+## 1. La consigne en clair
+
+On n'a pas d'images de défauts pour apprendre. On entraîne donc un **auto-encodeur** à **reconstruire des pièces
+saines**. Une pièce qu'il reconstruit mal est suspecte : l'**erreur de reconstruction** sert de score d'anomalie.
+
+| Étape | Ce qu'on fait | Attendu |
+|---|---|---|
+| 1. Concevoir | 3 convolutions (encodeur) + 3 déconvolutions (décodeur), sortie sigmoïde | `summary()` commenté : nombre de paramètres, taille du goulot, **ratio de compression** |
+| 2. Entraîner | cible = entrée, Adam, perte MSE (et essai SSIM) | courbes train / validation, exemples de reconstruction, run **MLflow** |
+| 3. Score et seuil | erreur par image ; seuil réglé **sur les saines de validation** | histogramme saines contre défauts avec le seuil ; réflexion rappel / fausses alertes |
+| 4. Heatmaps et évaluation | carte d'erreur par pixel : original, reconstruction, heatmap, masque | **AUROC image** (et pixel), matrice de confusion, **analyse critique des ratés** |
+
+**Livrables** :
+- notebook exécuté de bout en bout ;
+- `summary()` commenté ;
+- figure de heatmaps sur de vrais défauts ;
+- métriques chiffrées et matrice de confusion ;
+- paragraphe d'analyse critique.
+
+**Le piège central** est donné par la consigne. Si le goulot garde presque autant de valeurs que l'image, le
+modèle apprend à recopier son entrée. Il reconstruit alors aussi les défauts, et le signal d'anomalie disparaît.
+L'un des objectifs du TP est de **comprendre pourquoi un auto-encodeur simple peut échouer**.
+
+## 2. Constats avant de commencer
+
+- **Framework.** La consigne demande Keras / TensorFlow, mais TensorFlow n'existe pas pour Python 3.15. La décision
+  de la partie 1 (Q3) est de passer à **PyTorch**. Une version CPU de PyTorch existe pour Python 3.15 sous Windows
+  (torch 2.15.0, 127 Mo). **Écart à noter dans les livrables.**
+- **Pas de GPU** (aucune carte NVIDIA détectée) ; 12 threads processeur. Avec des images 128 × 128, 176 images et
+  un petit réseau, l'entraînement sur processeur reste raisonnable. La durée sera mesurée à la première phase
+  d'entraînement, pas devinée.
+- **Ce qui existe déjà** :
+
+| Élément | État |
+|---|---|
+| `vision/dataset.py`, `augment.py`, `figures.py` | prêts (partie 1) |
+| `vision/anomaly.py` | codé et testé (B7-7) : carte d'erreur, score par image (moyenne du 1 % des pixels les plus mal reconstruits), seuil au 99e centile, AUROC, heatmap |
+| `vision/model.py`, `train.py` | squelettes à écrire |
+| `scripts/run_vision_pipeline.py` | squelette, à rendre exécutable ; certains appels ne correspondent plus aux signatures de la partie 1 |
+| MLflow et CodeCarbon | réutilisés tels quels (`maintenance.train.mlflow_setup`, `maintenance.carbon.measure`) : télémétrie coupée, hors ligne |
+
+- **Le piège, chiffré sur l'architecture du squelette.** Entrée 128 × 128 × 3 = 49 152 valeurs. Trois convolutions
+  de pas 2 (32, 64 puis 128 canaux) donnent un goulot de 16 × 16 × 128 = **32 768 valeurs**. Le **ratio de
+  compression vaut 1,5** : le modèle peut presque recopier l'image. Il faut donc comparer avec un goulot
+  **resserré** sans changer la structure 3 + 3. Exemple : 8 canaux au goulot → 2 048 valeurs, ratio 24.
+- **Problème de méthode.** La validation ne contient que des saines, donc on ne peut pas y calculer d'AUROC pour
+  **choisir** entre deux variantes. Si l'on choisit sur le test, le résultat devient optimiste, et la règle des TP
+  précédents est de ne lire le test qu'une fois. Solution proposée (Q6) : de **faux défauts** dessinés sur les
+  saines de validation (rayures, taches de couleur) servent à choisir. Le test est lu une seule fois à la fin.
+- **Résultats attendus réalistes.** Le défaut `flip` (pièce retournée, même matière, même forme) sera probablement
+  **mal détecté** par un auto-encodeur, car rien n'y est « mal reconstructible ». Cela fera partie de l'analyse
+  critique.
+
+## 3. Ce qui change par rapport à la partie 1
+
+| | Partie 1 | Partie 2 |
+|---|---|---|
+| Sujet | données (chargement, augmentation) | modèle (apprentissage, score, évaluation) |
+| Nouvelles dépendances | albumentations, opencv… | **torch** (CPU) ; pas de torchvision |
+| Sorties | figures | modèle, runs MLflow, émissions, métriques, heatmaps |
+| Test | affichage seulement | **lu une seule fois**, pour l'évaluation finale |
+
+## 4. Phases
+
+### Phase B6-5 — Cadrage et environnement
+- Branche (Q1).
+- Ajouter `torch` au groupe `dl`, puis vérifier par comparaison du verrou qu'aucune version existante ne change.
+- Vérifier qu'aucune sortie réseau cachée n'apparaît à l'import de torch.
+- Fixer la reproductibilité : graines, algorithmes déterministes, nombre de threads.
+- Test rapide : un pas d'entraînement sur des images aléatoires, deux fois → résultats identiques.
+
+### Phase B6-6 — L'auto-encodeur (étape 1)
+- `vision/model.py` :
+  - `make_autoencoder(img_size, channels, bottleneck)` : 3 convolutions de pas 2, puis 3 déconvolutions, sortie
+    sigmoïde ;
+  - `summary(model)` : tableau des couches (forme de sortie, paramètres), car PyTorch n'a pas de `summary()` comme
+    Keras ;
+  - `compression_ratio`.
+- Perte **SSIM** écrite dans le projet (une vingtaine de lignes), **vérifiée contre `skimage.metrics`** (déjà
+  installé) ; pas de nouvelle dépendance.
+- Notebook, partie 1 : `summary()` des deux variantes de goulot, nombre de paramètres et ratio commentés.
+
+| Variante | Canaux de l'encodeur | Goulot | Ratio | Paramètres (calculés) |
+|---|---|---|---|---|
+| A « large » (squelette) | 32, 64, 128 | 16 × 16 × 128 = 32 768 | 1,5 | ≈ 186 000 |
+| B « étroit » | 32, 64, 8 | 16 × 16 × 8 = 2 048 | 24 | ≈ 48 000 |
+
+- Tests : formes, sortie dans [0, 1], nombre de paramètres, ratio, SSIM identique à scikit-image.
+
+### Phase B6-7 — Entraînement (étape 2)
+- `vision/train.py` :
+  - `fit` : Adam ; **augmentation à la volée** sur les saines d'entraînement (nouvelles versions à chaque époque) ;
+    perte de validation sur les 44 saines **non augmentées** ; on garde le modèle de la meilleure époque en
+    validation ;
+  - `reconstruct` ;
+  - `save` : `model.pt` et `card.json` dans `models/vision/` (hors Git).
+- **MLflow** : expérience `indusense-vision`. Chaque run enregistre les paramètres, les pertes par époque, la
+  durée et les émissions **CodeCarbon**.
+- **Étude** : 4 entraînements, goulot (A / B) × perte (MSE / SSIM), même graine et même nombre d'époques (Q4).
+- Notebook, partie 2 : courbes d'apprentissage, reconstructions de saines de validation, tableau durée / CO₂.
+
+### Phase B6-8 — Score, seuil et choix de la variante (étape 3)
+- Score par image : `anomaly.image_scores`, sur la carte d'erreur qui correspond à la perte (MSE ou 1 − SSIM).
+- **Seuil** réglé sur les 44 saines de validation (Q7).
+- **Choix de la variante sans regarder le test** (Q6), sur des faux défauts ajoutés aux saines de validation :
+  rayures fines, taches de couleur, petites zones déformées. On calcule une AUROC de validation par variante. La
+  variante retenue est **écrite dans le plan avant la phase B6-9**.
+- Réflexion rappel / fausses alertes (point de la consigne) : courbe « défauts détectés / fausses alertes » selon
+  le seuil, lue avec le coût métier (une pièce défectueuse livrée coûte plus cher qu'un contrôle manuel de trop).
+- Notebook, partie 3.
+
+### Phase B6-9 — Heatmaps et évaluation sur le test (étape 4)
+- **Lecture unique du test** (115 images) pour les 4 variantes. La variante retenue en B6-8 reste la
+  recommandation, quel que soit le classement sur le test (même règle qu'en B7-8).
+- Métriques :
+  - **AUROC image** et **AUROC pixel** (avec les masques), plus un intervalle de confiance par bootstrap ;
+  - matrice de confusion au seuil ;
+  - détection **par type de défaut** (`bent`, `color`, `flip`, `scratch`).
+- Figures :
+  - histogramme des scores des saines contre ceux des défauts, avec le seuil ;
+  - heatmaps « original | reconstruction | heatmap | masque » sur de vrais défauts de chaque type ;
+  - cas ratés.
+- **Analyse critique** : ce qui marche, ce qui échoue, pourquoi (goulot, identité, `flip`, petites rayures en
+  128 × 128), pistes (PatchCore / PaDiM, auto-encodeur débruiteur, 256 × 256).
+- Notebook, partie 4.
+
+### Phase B6-10 — Industrialisation et livraison
+- `scripts/run_vision_pipeline.py` rendu exécutable de bout en bout avec la variante retenue. Il doit être
+  **idempotent** : relancé, il redonne le même score et remplace son run MLflow.
+- Tests complétés ; synthèse `docs/B6_AUTOENCODEUR.md` (summary commenté, métriques, analyse critique, écarts).
+- README, journal, `CONTEXTE.md`, état des lieux ; push avec votre accord.
+- Modèle retenu versionné avec DVC, tag `model-ae-v1` (Q23).
+
+## 5. Questions pour le formulaire
+
+| # | Question | Recommandation |
+|---|---|---|
+| Q13 | Branche | **nouvelle branche `feature/b6-auto-encodeur`** créée depuis `feature/b6-vision-donnees` (une branche par consigne, comme jusqu'ici) ; sinon, continuer sur `feature/b6-vision-donnees` |
+| Q14 | Installation de PyTorch | **torch 2.15.0 CPU** dans le groupe `dl` (127 Mo, seul téléchargement de la partie 2) ; pas de torchvision |
+| Q15 | Variantes d'architecture | **deux goulots** : A « large » (ratio 1,5, celui du squelette) et B « étroit » (ratio 24), toujours 3 conv + 3 déconv ; option : un troisième goulot intermédiaire |
+| Q16 | Pertes | **MSE et SSIM** (les deux demandées par la consigne), soit 4 entraînements ; SSIM codée dans le projet et vérifiée contre scikit-image |
+| Q17 | Budget d'entraînement | **30 époques** (valeur de `config.EPOCHS`), lots de 32, Adam à 1e-3, meilleure époque gardée en validation ; à réduire si la durée mesurée en B6-7 dépasse ~10 min par entraînement |
+| Q18 | Choix de la variante sans le test | **faux défauts sur les saines de validation** (rayures, taches, déformations) ; sinon, choisir le goulot étroit et MSE **par raisonnement**, sans comparaison ; à éviter : choisir sur le test |
+| Q19 | Règle du seuil | **99e centile des scores des saines de validation** (déjà codé) ; autre choix : moyenne + 3 écarts-types ; dans tous les cas, courbe rappel / fausses alertes montrée |
+| Q20 | Score par image | **moyenne du 1 % des pixels les plus mal reconstruits** (déjà codé : un petit défaut ne se perd pas) ; sinon erreur moyenne sur toute l'image |
+| Q21 | Taille des images | **128 × 128**, comme en partie 1 ; option : un essai en 256 × 256 si une rayure ratée l'exige (4 fois plus long) |
+| Q22 | Suivi | **MLflow local** (expérience `indusense-vision`, télémétrie coupée) et **CodeCarbon hors ligne**, comme en B7 |
+| Q23 | Versionnement du modèle retenu | **DVC + tag `model-ae-v1`** comme `model-v1` / `model-v2` ; sinon, modèle seulement en local (régénérable par le script) |
+| Q24 | Notebook | **`IA_B6_AutoEncodeur.ipynb`** (dans la logique des autres noms) ; ou `tp_deep_learning.ipynb` comme la consigne |
+| Q25 | Comparaison avec PatchCore (« Pour aller plus loin ») | **non** : il faudrait télécharger un réseau pré-entraîné (règle « aucun modèle téléchargé ») ; mentionné dans l'analyse critique seulement |
+| Q26 | Livrables écrits | notebook, synthèse `docs/B6_AUTOENCODEUR.md` avec summary commenté et analyse critique, tests ; support pour l'oral en option |
+
+## 5 bis. Décisions (formulaire rempli le 15/12/2026)
+
+Toutes les propositions recommandées sont retenues ; aucun commentaire libre.
+
+| # | Décision |
+|---|---|
+| Q13 | Nouvelle branche **`feature/b6-auto-encodeur`**, créée depuis `feature/b6-vision-donnees` |
+| Q14 | **torch 2.15.0 CPU** dans le groupe `dl` (seul téléchargement de la partie 2) ; pas de torchvision ; verrou et sorties réseau vérifiés |
+| Q15 | **Deux goulots** : A « large » (32, 64, 128 canaux ; ratio 1,5) et B « étroit » (32, 64, 8 ; ratio 24), toujours 3 conv + 3 déconv |
+| Q16 | Pertes **MSE et SSIM** (4 entraînements) ; SSIM codée dans le projet, vérifiée contre scikit-image |
+| Q17 | **30 époques**, lots de 32, Adam à 1e-3, meilleure époque en validation gardée ; réduit et signalé si plus de ~10 min par entraînement |
+| Q18 | Choix de la variante sur des **faux défauts dessinés sur les saines de validation** ; variante écrite dans le plan avant la lecture du test |
+| Q19 | Seuil : **99e centile** des scores des 44 saines de validation ; courbe défauts détectés / fausses alertes montrée |
+| Q20 | Score par image : **moyenne du 1 % des pixels les plus mal reconstruits** |
+| Q21 | Images en **128 × 128** |
+| Q22 | **MLflow local** (expérience `indusense-vision`, télémétrie coupée) et **CodeCarbon hors ligne** |
+| Q23 | Modèle retenu versionné par **DVC**, tag **`model-ae-v1`** |
+| Q24 | Notebook **`IA_B6_AutoEncodeur.ipynb`** |
+| Q25 | **Pas de PatchCore** (réseau pré-entraîné à télécharger) ; mentionné dans l'analyse critique |
+| Q26 | Livrables : notebook exécuté, summary commenté, métriques, matrice de confusion, heatmaps, analyse critique (notebook et `docs/B6_AUTOENCODEUR.md`), tests pytest, pipeline DL en une commande. **Pas** de support pour l'oral |
+
+## 6. Ordre et durée indicative
+
+B6-5 (30 min) → B6-6 (1 h) → B6-7 (1 h 30, entraînements compris) → B6-8 (1 h) → B6-9 (1 h 30) → B6-10 (1 h).
+
+## 7. Règles maintenues
+
+- Aucun secret dans le code ni la documentation ; images et modèles **jamais dans Git** (DVC pour les octets).
+- Sorties réseau limitées à l'installation de torch, avec votre accord ; **aucun modèle pré-entraîné téléchargé** ;
+  aucune sortie réseau cachée (vérifiée à l'import).
+- Le test n'est utilisé pour **aucun choix** (architecture, perte, seuil) : il est lu une fois, en B6-9.
+- Graine fixée partout ; pas de commit sur `main` ; push et PR avec votre accord.
