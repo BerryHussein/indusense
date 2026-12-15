@@ -121,6 +121,7 @@ Commentaire : ____
 Proposition du plan, à confirmer ou modifier. Cocher les transformations **retenues**.
 
 - [x] **Rotation légère (± 10°)** **(recommandé)**
+  - **Révisé le 15/12 après la mesure des orientations (B6-2) : rotation de 0 à 360°** (décision de l'utilisateur).
 - [x] **Petite translation / échelle (± 5 %)** **(recommandé)**
 - [x] **Luminosité / contraste légers (± 10 %)** **(recommandé)**
 - [ ] Rotation forte (90°, 180°, 270°) — **à décider après la mesure des orientations en B6-2**

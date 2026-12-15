@@ -92,7 +92,7 @@ def test_categorie_par_defaut_et_obligatoire(tmp_path, monkeypatch):
 
 
 def test_parties_b6_signalees():
-    for call in (lambda: dataset.load_images(None, None), lambda: augment.make_augmenter(128),
+    for call in (lambda: augment.make_augmenter(128),
                  lambda: model.make_autoencoder(128), lambda: train.fit(None, None, None, 1, 1),
                  lambda: train.reconstruct(None, None), lambda: train.save(None, None, {})):
         with pytest.raises(NotImplementedError, match="B6"):
@@ -166,3 +166,55 @@ def test_script_telechargement_exige_un_jeu(capsys):
         mod.parse_args([])
     assert e.value.code == 2
     assert mod.parse_args(["--mvtec"]).revision == config.MVTEC_HF_REVISION
+
+
+# ------------------------------------------------------------------ chargement, normalisation, géométrie (B6-2)
+
+def _png(path, array, mode):
+    from PIL import Image
+    path.parent.mkdir(parents=True, exist_ok=True)
+    Image.fromarray(array, mode).save(path)
+
+
+def test_chargement_normalise_et_masque_binaire(tmp_path):
+    import pandas as pd
+    rgb = np.zeros((70, 70, 3), dtype=np.uint8)
+    rgb[:, 35:] = 255                                            # moitié droite blanche
+    mask = np.zeros((70, 70), dtype=np.uint8)
+    mask[10:30, 10:30] = 255
+    _png(tmp_path / "test" / "bent" / "000.png", rgb, "RGB")
+    _png(tmp_path / "ground_truth" / "bent" / "000_mask.png", mask, "L")
+    rows = pd.DataFrame({"image": ["test/bent/000.png"], "masque": ["ground_truth/bent/000_mask.png"]})
+    img = dataset.load_images(tmp_path, rows, img_size=16)
+    assert img.shape == (1, 16, 16, 3) and img.dtype == np.float32
+    assert img.min() == 0.0 and img.max() == 1.0
+    m = dataset.load_masks(tmp_path, rows.assign(masque=[rows["masque"][0]]), img_size=16)
+    assert m.dtype == np.uint8 and set(np.unique(m).tolist()) == {0, 1}           # plus proche voisin : binaire
+    none = dataset.load_masks(tmp_path, rows.assign(masque=[None]), img_size=16)
+    assert none.max() == 0                                                        # image saine : masque nul
+
+
+def test_orientation_retrouvee_sur_rotation_connue():
+    import cv2
+    img = np.zeros((64, 64, 3), dtype=np.float32)
+    cv2.rectangle(img, (30, 8), (34, 32), (1, 1, 1), -1)                          # « aiguille » vers le haut
+    cv2.circle(img, (32, 32), 6, (0.6, 0.6, 0.6), -1)
+    rot = cv2.warpAffine(img, cv2.getRotationMatrix2D((31.5, 31.5), 60, 1.0), (64, 64))
+    a = dataset.orientations(np.stack([img, rot]))
+    assert a[0] == 0 and abs(a[1] - 60) <= 2
+
+
+def test_geometrie_piece_centree():
+    img = np.zeros((1, 64, 64, 3), dtype=np.float32)
+    img[0, 22:42, 22:42] = 1.0
+    g = dataset.geometry(img).iloc[0]
+    assert abs(g["décalage x (%)"]) < 1 and abs(g["décalage y (%)"]) < 1
+    assert g["surface (%)"] == pytest.approx(100 * 400 / 4096)
+
+
+@pytest.mark.skipif(not (config.MVTEC_DIR / "metal_nut" / "train" / "good").is_dir(),
+                    reason="images MVTec absentes (uv run dvc pull)")
+def test_donnees_reelles_preparees():
+    prep = dataset.prepare()
+    assert {k: v.shape[0] for k, v in prep["images"].items()} == {"train": 176, "valid": 44, "test": 115}
+    assert dataset.prepare_checks(prep)["ok"].all()

@@ -111,7 +111,7 @@ Chaque phase se termine par des contrôles **GO / NO GO**, une entrée de journa
   pour garder le pointeur dans Git. Tag `mvtec-metal-nut-v1` posé au commit.
 - Tests : 79 passed (manifeste et vérification, révision figée, options du script).
 
-### Phase B6-2 — Chargement, normalisation, split (étape 1 de la consigne)
+### Phase B6-2 — Chargement, normalisation, split (étape 1 de la consigne) — ✅ 15/12
 - `dataset.load_images` : lecture (pillow ou opencv), conversion RVB, **redimensionnement** à la taille retenue (Q4)
   avec une interpolation adaptée (aire pour réduire), valeurs **float32 dans [0, 1]**.
 - Masques : même redimensionnement mais en **plus proche voisin** (un masque doit rester binaire 0 / 1).
@@ -124,6 +124,25 @@ Chaque phase se termine par des contrôles **GO / NO GO**, une entrée de journa
 - **Figure 1** : grille de saines et de défauts (un exemple par type), avec le masque superposé.
 - Statistiques utiles pour la suite : moyenne et écart-type des pixels, variation de position et d'orientation des
   écrous (mesure l'invariance réelle de la scène, utile pour l'étape 2).
+
+**Résultats (15/12)** — notebook `IA_B6_Vision_Donnees.ipynb`, partie 1 (16 cellules) :
+
+- `dataset.load_images` (pillow + opencv, interpolation « aire », float32 dans [0, 1]), `load_masks` (plus proche
+  voisin, {0, 1}), `prepare`, `prepare_checks` (8 contrôles OK), `pixel_stats` ; chargement en 9 s.
+- Split : 176 train / 44 validation / 115 test. Plus petit défaut après réduction : 71 pixels (les rayures restent
+  visibles en 128 × 128).
+- Figure 1 `reports/vision/figures/b6_saines_defauts.png` (saines, un exemple par défaut, contour des masques).
+- **Géométrie mesurée** (`dataset.geometry`, `orientations`, figure `b6_geometrie.png`) :
+  - pièces centrées à ± 3,5 % près → la translation de ± 5 % suffit ;
+  - écrou presque **symétrique au quart de tour** (auto-corrélation 0,91 à 90°) ;
+  - orientations **uniformes** entre −45° et +45° (écart médian 23°, 34 % à ± 15° : valeurs d'une répartition
+    uniforme) ; méthode vérifiée sur des rotations connues (erreur ≤ 1°).
+  - les ergots ont un sens de rotation (roue à ailettes) ; la pièce `flip` montre l'**image miroir** → un
+    retournement fabrique exactement ce défaut (argument supplémentaire pour l'écarter).
+- **Point de vigilance Q8 déclenché** : la rotation légère (± 10°) ne couvre qu'une petite partie de la variation
+  réelle ; une rotation quelconque reproduirait une variation présente dans les photos. Décision soumise à
+  l'utilisateur avant B6-3.
+- Tests : 83 passed (chargement, masques binaires, orientation sur rotation connue, géométrie, données réelles).
 
 ### Phase B6-3 — Augmentation (étape 2 de la consigne)
 - `augment.make_augmenter` : pipeline Albumentations appliqué **uniquement** aux saines d'entraînement, graine
@@ -184,14 +203,15 @@ Toutes les propositions recommandées sont retenues ; aucun commentaire libre.
 | Q5 | **Accord** pour télécharger `metal_nut` (miroir Hugging Face `MSherbinii/mvtec-ad-metal-nut`) avec `scripts/download_data.py --mvtec`, révision figée, manifeste md5 |
 | Q6 | Images versionnées par **DVC** avec la réserve locale (tag `mvtec-metal-nut-v1`) |
 | Q7 | **20 %** des saines d'entraînement (44 images) réservées à la validation, graine fixe |
-| Q8 | **Retenues** : rotation légère (± 10°), petite translation / échelle (± 5 %), luminosité / contraste légers (± 10 %). **Écartées** : rotation forte, retournements, teinte / saturation, flou, bruit, découpe |
+| Q8 | **Retenues** : rotation **0 à 360°** (révisée le 15/12 après la mesure de B6-2, voir ci-dessous ; initialement ± 10°), petite translation / échelle (± 5 %), luminosité / contraste légers (± 10 %). **Écartées** : retournements, teinte / saturation, flou, bruit, découpe |
 | Q9 | Comparaison objet / texture : **paragraphe argumenté**, sans télécharger de texture |
 | Q10 | Notebook **`IA_B6_Vision_Donnees.ipynb`** |
 | Q11 | **Pas de cache** : images rechargées à chaque exécution |
 | Q12 | Livrables : notebook et figures, paragraphe de justification (`docs/B6_DONNEES.md`), fiche `docs/DONNEES_MVTEC.md`, tests pytest. **Pas** de support pour l'oral |
 
-Point de vigilance (Q8) : la rotation forte est écartée. Si la mesure des orientations en B6-2 montre que les écrous
-sont photographiés dans toutes les orientations, ce choix sera signalé pour être éventuellement revu.
+Point de vigilance (Q8) : la rotation forte était écartée. La mesure de B6-2 a montré que les écrous sont
+photographiés dans toutes les orientations (répartition uniforme, symétrie au quart de tour). **Décision révisée par
+l'utilisateur le 15/12 : rotation de 0 à 360°.**
 
 ## 6. Ordre et durée indicative
 
