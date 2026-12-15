@@ -137,18 +137,19 @@ Pour la partie 2, voir la section 10.
 
 | Branche | Créée depuis | Sur GitHub |
 |---|---|---|
-| `feature/b6-auto-encodeur` | `feature/b6-vision-donnees` | **non poussée** (attend l'accord) |
+| `feature/b6-auto-encodeur` | `feature/b6-vision-donnees` | **à jour** (`d633186`) |
 | `feature/b6-vision-donnees` | `feature/b7-optimisation-explicabilite` | **à jour** (`eaa374d`) |
 | `feature/b7-optimisation-explicabilite` | `feature/ml-optimisation` | à jour (`6134576`) |
 
 - Lien pour le formateur : https://github.com/BerryHussein/indusense/tree/feature/b6-vision-donnees
+- Lien pour la partie 2 : https://github.com/BerryHussein/indusense/tree/feature/b6-auto-encodeur
 - Tags : `gold-v1`, `model-v1`, `model-v2`, **`mvtec-metal-nut-v1`** (nouveau, poussé) et
-  **`model-ae-v1`** (nouveau, local).
+  **`model-ae-v1`** (nouveau, poussé).
 - Aucune PR ouverte : elles attendent la validation du formateur.
 
 ## 9. Reste à faire
 
-1. **B6 partie 2 faite** (section 10) : pousser `feature/b6-auto-encodeur` et le tag `model-ae-v1` avec accord.
+1. **B6 partie 2 faite et poussée** (section 10) : PR après validation du formateur.
    Si la détection doit fonctionner : essayer PatchCore / PaDiM (nécessite un modèle pré-entraîné, donc un accord
    pour le téléchargement).
 2. Après validation du formateur : ouvrir les PR de B6, de B7 et des branches précédentes.
@@ -169,7 +170,7 @@ Pour la partie 2, voir la section 10.
 | B6-9 | Test lu une fois, heatmaps, AUROC, analyse critique | ✅ | `9d53f21` |
 | B6-10 | Pipeline DL idempotent, DVC `model-ae-v1`, synthèse, README | ✅ | ce commit |
 
-- **Branche** `feature/b6-auto-encodeur`, créée depuis `feature/b6-vision-donnees`, **non poussée**.
+- **Branche** `feature/b6-auto-encodeur`, créée depuis `feature/b6-vision-donnees`, **poussée** avec le tag `model-ae-v1`.
 - **Notebook** `IA_B6_AutoEncodeur.ipynb` : 52 cellules, exécuté sans erreur. **Tests : 105 OK.**
 - **Modèles** : A (filtres 32/64/128, 186 371 paramètres, ratio 1,5) et B (32/64/8, 48 011 paramètres, ratio 24).
   Entraînement : 29 min en tout sur CPU, 0,65 gCO₂eq.
@@ -181,5 +182,5 @@ Pour la partie 2, voir la section 10.
   et les faux défauts de validation, trop contrastés, ont trompé le choix. Pistes : PatchCore / PaDiM, score limité à
   la pièce, normalisation de luminosité, validation sur de vrais défauts réservés.
 - **Industrialisation** : `uv run python scripts/run_vision_pipeline.py` refait tout et redonne les mêmes poids
-  (md5 `25c76d15…`) ; `models/ae_v1` en DVC avec une fiche « NON utilisable » ; tag local `model-ae-v1`.
+  (md5 `25c76d15…`) ; `models/ae_v1` en DVC avec une fiche « NON utilisable » ; tag `model-ae-v1` poussé.
 - Synthèse : [docs/B6_AUTOENCODEUR.md](B6_AUTOENCODEUR.md) ; version : [docs/MODEL_VERSIONS.md](MODEL_VERSIONS.md).

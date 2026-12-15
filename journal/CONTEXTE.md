@@ -145,7 +145,7 @@ référentiel machines/maintenance).
     bord de la perte SSIM (secondaire) ; faux défauts trompeurs. Analyse critique et pistes (PatchCore…) ; 104 tests.
   - B6-10 fait : `scripts/run_vision_pipeline.py` de bout en bout et idempotent (même md5 de poids que l'étude),
     MLflow `indusense-vision-pipeline` ; `models/ae_v1` en DVC, fiche « NON utilisable », tag local `model-ae-v1` ;
-    synthèse `docs/B6_AUTOENCODEUR.md`, README ; 105 tests. Branche non poussée (attend l'accord).
+    synthèse `docs/B6_AUTOENCODEUR.md`, README ; 105 tests. Branche et tag poussés le 15/12.
 
 ## Règles et décisions en vigueur
 
@@ -210,7 +210,7 @@ référentiel machines/maintenance).
 - PR `feature/ml-optimisation` → `feature/ml-comparaison` après validation du formateur (branche et tag `model-v2` poussés le 09/12).
 - B7 : confirmer la décision SHAP ; PR `feature/b7-optimisation-explicabilite` → `feature/ml-optimisation` après validation du formateur.
 - B8 : note d'arbitrage et model card à partir de `model-v2`.
-- B6 : branche `feature/b6-vision-donnees` et tag `mvtec-metal-nut-v1` poussés le 15/12 ; PR après validation du formateur ; partie 2 faite sur `feature/b6-auto-encodeur` (tag local `model-ae-v1`) : push avec accord, PR après validation du formateur ; l'auto-encodeur ne détecte pas (AUROC 0,30) : pistes PatchCore / PaDiM.
+- B6 : branche `feature/b6-vision-donnees` et tag `mvtec-metal-nut-v1` poussés le 15/12 ; PR après validation du formateur ; partie 2 faite sur `feature/b6-auto-encodeur` (tag `model-ae-v1`), poussés le 15/12 ; PR après validation du formateur ; l'auto-encodeur ne détecte pas (AUROC 0,30) : pistes PatchCore / PaDiM.
 - B7 (optimisation) : arbres / XGBoost (`scale_pos_weight`), calibration, grille de `C` élargie, validation croisée
   temporelle, variables relatives à la machine ou à la saison (gold-v2). B8 : documentation.
 
