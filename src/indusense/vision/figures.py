@@ -275,3 +275,47 @@ def threshold_tradeoff(curve: pd.DataFrame, threshold: float, title: str = ""):
     ax.legend(fontsize=9)
     fig.tight_layout()
     return fig
+
+
+def heatmaps(images: np.ndarray, recons: np.ndarray, maps: np.ndarray, masks: np.ndarray, idx, titles,
+             vmax: float | None = None):
+    """Une ligne par image : original | reconstruction | heatmap (carte d'erreur superposée) | masque de vérité.
+    L'échelle de couleur de la heatmap est **commune** à toutes les lignes (`vmax`) : on compare les intensités."""
+    import matplotlib.pyplot as plt
+
+    vmax = vmax or float(np.quantile(np.asarray(maps)[list(idx)], 0.999))
+    fig, axes = plt.subplots(len(idx), 4, figsize=(11, 2.75 * len(idx)))
+    axes = np.atleast_2d(axes)
+    for r, (i, title) in enumerate(zip(idx, titles)):
+        axes[r, 0].imshow(images[i])
+        axes[r, 0].set_title(title, fontsize=9)
+        axes[r, 1].imshow(np.clip(recons[i], 0, 1))
+        axes[r, 1].set_title("reconstruction", fontsize=9)
+        axes[r, 2].imshow(images[i].mean(axis=-1), cmap="gray")
+        im = axes[r, 2].imshow(maps[i], cmap="inferno", alpha=0.65, vmin=0, vmax=vmax)
+        axes[r, 2].set_title("heatmap (erreur)", fontsize=9)
+        axes[r, 3].imshow(images[i])
+        if masks[i].any():
+            axes[r, 3].contour(masks[i], levels=[0.5], colors="#38a169", linewidths=1.2)
+        axes[r, 3].set_title("masque (vérité)" if masks[i].any() else "aucun masque (saine)", fontsize=9)
+    for ax in axes.ravel():
+        ax.axis("off")
+    fig.tight_layout(rect=(0, 0, 0.9, 1))
+    cax = fig.add_axes((0.92, 0.3, 0.015, 0.4))         # à droite de la grille : ne réduit pas les images
+    fig.colorbar(im, cax=cax, label="erreur par pixel")
+    return fig
+
+
+def confusion_figure(matrix: pd.DataFrame, title: str = ""):
+    import matplotlib.pyplot as plt
+
+    fig, ax = plt.subplots(figsize=(4.6, 3.6))
+    ax.imshow(matrix.to_numpy(), cmap="Blues")
+    for (r, c), v in np.ndenumerate(matrix.to_numpy()):
+        ax.text(c, r, str(v), ha="center", va="center", fontsize=14,
+                color="white" if v > matrix.to_numpy().max() / 2 else "black")
+    ax.set_xticks(range(2), matrix.columns, fontsize=9)
+    ax.set_yticks(range(2), matrix.index, fontsize=9)
+    ax.set_title(title, fontsize=10)
+    fig.tight_layout()
+    return fig

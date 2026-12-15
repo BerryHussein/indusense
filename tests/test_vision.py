@@ -475,3 +475,48 @@ def test_regle_de_choix_et_egalite():
 def test_variante_retenue_avant_le_test():
     assert model.CHOSEN == ("A", "ssim", "mse")
     assert model.CHOSEN[0] in model.VARIANTS and model.CHOSEN[1] in model.LOSSES and model.CHOSEN[2] in anomaly.MAP_KINDS
+
+
+# ------------------------------------------------------------------ évaluation finale (B6-9)
+
+def test_bootstrap_et_matrice_de_confusion():
+    scores = np.array([0.1, 0.2, 0.3, 0.35, 0.6, 0.7, 0.8, 0.25])
+    labels = np.array([0, 0, 0, 0, 1, 1, 1, 1])
+    low, high = anomaly.bootstrap_auroc(scores, labels, n=300)
+    assert 0 <= low <= high <= 1
+    m = anomaly.confusion(scores, labels, threshold=0.5)
+    assert m.to_numpy().tolist() == [[4, 0], [1, 3]] and m.to_numpy().sum() == 8
+
+
+def test_evaluation_du_test_seuil_pris_sur_la_validation(tmp_path):
+    pytest.importorskip("torch")
+    prep = _petit_prep(tmp_path, n_valid=6, size=32)
+    test = prep["images"]["test"] = np.concatenate([prep["images"]["valid"][:3], prep["images"]["valid"][:3]])
+    test[3:, 8:14, 8:14] = 1.0                                                   # 3 « défauts » nets
+    prep["rows"] = {"test": pd.DataFrame({"image": range(6), "classe": ["good"] * 3 + ["scratch"] * 3,
+                                          "label": [0] * 3 + [1] * 3})}
+    prep["test_masks"] = np.zeros((6, 32, 32), np.uint8)
+    prep["test_masks"][3:, 8:14, 8:14] = 1
+    net = model.make_autoencoder(32, filters="B", seed=0)
+    ev = train.evaluate_test({"ae-B-mse": net}, prep, map_kinds=("mse",), bootstrap=50)
+    row = ev["table"].iloc[0]
+    _, valid_scores = train.image_scores_for(net, prep["images"]["valid"], "mse")
+    assert row["seuil (validation)"] == pytest.approx(anomaly.choose_threshold(valid_scores))   # pas le test
+    assert row["défauts"] == 3 and row["saines"] == 3 and 0 <= row["AUROC image"] <= 1
+    assert set(ev["by_type"]["classe"]) == {"good", "scratch"}
+    assert train.chosen_key() == ("ae-A-ssim", "mse")
+
+
+def test_figures_heatmaps_et_confusion(tmp_path):
+    import matplotlib
+
+    matplotlib.use("Agg")
+    from indusense.vision import figures
+
+    imgs = _ecrous(2, 32)
+    maps, masks = np.random.default_rng(0).random((2, 32, 32)), np.zeros((2, 32, 32), np.uint8)
+    masks[1, 5:9, 5:9] = 1
+    f1 = figures.save(figures.heatmaps(imgs, imgs, maps, masks, [0, 1], ["saine", "défaut"]), "h.png", tmp_path)
+    m = anomaly.confusion(np.array([0.1, 0.9]), np.array([0, 1]), 0.5)
+    f2 = figures.save(figures.confusion_figure(m), "c.png", tmp_path)
+    assert f1.stat().st_size > 0 and f2.stat().st_size > 0

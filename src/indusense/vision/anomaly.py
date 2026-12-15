@@ -90,3 +90,31 @@ def threshold_curve(scores: np.ndarray, labels: np.ndarray, n: int = 200) -> "pd
                          "défauts détectés": [(scores[labels == 1] >= s).mean() for s in grid],
                          "fausses alertes": [(scores[labels == 0] >= s).mean() for s in grid]})
 
+
+
+def bootstrap_auroc(scores: np.ndarray, labels: np.ndarray, n: int = 2000, seed: int = 0,
+                    level: float = 0.90) -> tuple[float, float]:
+    """Intervalle de confiance de l'AUROC image par bootstrap stratifié (saines et défauts rééchantillonnés
+    séparément, effectifs conservés). Avec 22 saines au test, l'intervalle est large : il faut le dire."""
+    from sklearn.metrics import roc_auc_score
+
+    scores, labels = np.asarray(scores, dtype=float), np.asarray(labels, dtype=int)
+    rng = np.random.default_rng(seed)
+    pos, neg = np.flatnonzero(labels == 1), np.flatnonzero(labels == 0)
+    values = []
+    for _ in range(n):
+        idx = np.concatenate([rng.choice(pos, len(pos)), rng.choice(neg, len(neg))])
+        values.append(roc_auc_score(labels[idx], scores[idx]))
+    a = (1 - level) / 2
+    return float(np.quantile(values, a)), float(np.quantile(values, 1 - a))
+
+
+def confusion(scores: np.ndarray, labels: np.ndarray, threshold: float) -> "pd.DataFrame":
+    """Matrice de confusion au seuil : lignes = vérité (saine / défaut), colonnes = décision (normale / alerte)."""
+    import pandas as pd
+
+    scores, labels = np.asarray(scores, dtype=float), np.asarray(labels, dtype=int)
+    alert = scores >= threshold
+    return pd.DataFrame([[int(((labels == 0) & ~alert).sum()), int(((labels == 0) & alert).sum())],
+                         [int(((labels == 1) & ~alert).sum()), int(((labels == 1) & alert).sum())]],
+                        index=["vérité : saine", "vérité : défaut"], columns=["décision : normale", "décision : alerte"])

@@ -205,7 +205,7 @@ L'un des objectifs du TP est de **comprendre pourquoi un auto-encodeur simple pe
 - Figures `b6_ae_faux_defauts.png`, `b6_ae_scores_validation.png`, `b6_ae_seuil_validation.png`.
 - Pipeline DL : s'arrête désormais sur « pipeline de bout en bout réécrit (B6-10) ». Tests : 101 passed.
 
-### Phase B6-9 — Heatmaps et évaluation sur le test (étape 4)
+### Phase B6-9 — Heatmaps et évaluation sur le test (étape 4) — ✅ 15/12
 - **Lecture unique du test** (115 images) pour les 4 variantes. La variante retenue en B6-8 reste la
   recommandation, quel que soit le classement sur le test (même règle qu'en B7-8).
 - Métriques :
@@ -219,6 +219,28 @@ L'un des objectifs du TP est de **comprendre pourquoi un auto-encodeur simple pe
 - **Analyse critique** : ce qui marche, ce qui échoue, pourquoi (goulot, identité, `flip`, petites rayures en
   128 × 128), pistes (PatchCore / PaDiM, auto-encodeur débruiteur, 256 × 256).
 - Notebook, partie 4.
+
+**Résultats (15/12)** — notebook, partie 4 (52 cellules au total, exécuté sans erreur) ; test lu une fois, seuils
+de validation, modèle retenu inchangé :
+
+- `anomaly.py` : `bootstrap_auroc` (IC stratifié), `confusion` ; `train.py` : `evaluate_test`, `chosen_key`,
+  `image_scores_for` ; `figures.py` : `heatmaps`, `confusion_figure`. Tableaux `reports/vision/evaluation/`.
+- **Modèle retenu (A-SSIM, carte MSE) : AUROC image 0,300 (IC 90 % : 0,183 – 0,431), sous le hasard ; AUROC
+  pixel 0,717.** Au seuil 0,0210 : 1 défaut détecté sur 93, 1 fausse alerte sur 22. Par défaut (contre les saines) :
+  `bent` 0,34, `color` 0,43, `flip` 0,12, `scratch` 0,31. Les 8 combinaisons : 0,25 à 0,61. La meilleure au test,
+  A-SSIM en carte SSIM (0,61, IC 0,52 – 0,70), avait un score entièrement pris par le fond en validation (0,50) ;
+  elle n'a pas été retenue et sa cause n'a pas été analysée ; aucune combinaison n'est exploitable.
+- **Diagnostic** : les défauts réels sont **mieux reconstruits** que les saines (0,29 contre les saines de
+  validation) ; le modèle recopie ergot tordu, rayure et pièce retournée (piège de l'identité) ; seule la tache de
+  couleur ressort sur la heatmap ; le score suit la luminosité de la pièce (défauts un peu plus sombres : 0,387
+  contre 0,418) ; artefact de bord du modèle SSIM (78 % du « 1 % pire » sur la bordure : la perte SSIM ignorait les
+  5 pixels du bord, erreur de conception), **secondaire** (sans le bord : 0,303).
+- **Les faux défauts de validation ont trompé le choix** (validation 0,80, test 0,30) : trop contrastés.
+- Analyse critique dans le notebook : chaîne reproductible et localisation partielle, détection inutilisable ;
+  pistes : PatchCore / PaDiM, SSIM avec bords, score limité à la pièce, normalisation de luminosité, auto-encodeur
+  débruiteur / MemAE, validation sur de vrais défauts réservés.
+- Figures `b6_ae_confusion_test.png`, `b6_ae_scores_test.png`, `b6_ae_heatmaps_test.png`. Tests : 104 passed.
+
 
 ### Phase B6-10 — Industrialisation et livraison
 - `scripts/run_vision_pipeline.py` rendu exécutable de bout en bout avec la variante retenue. Il doit être

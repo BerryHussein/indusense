@@ -334,3 +334,52 @@ def choose_run(table: pd.DataFrame, tie: float = TIE) -> tuple[str, str]:
     pick = close.sort_values(["paramètres", "perte ssim", "carte ssim", "AUROC image"],
                              ascending=[True, True, True, False]).iloc[0]
     return pick["run"], pick["carte"]
+
+
+# ------------------------------------------------------------------ évaluation finale sur le test (B6-9)
+
+def image_scores_for(net, images: np.ndarray, kind: str) -> tuple[np.ndarray, np.ndarray]:
+    """(cartes d'erreur, scores par image) d'un modèle sur des images, pour une carte donnée."""
+    from indusense.vision import anomaly
+
+    maps = anomaly.error_map(images, reconstruct(net, images), kind=kind)
+    return maps, anomaly.image_scores(maps)
+
+
+def evaluate_test(nets: dict, prep: dict, map_kinds=("mse", "ssim"), bootstrap: int = 2000) -> dict:
+    """Lecture **unique** du test. Pour chaque (modèle, carte) : seuil réglé sur les 44 saines de **validation**
+    (jamais sur le test), AUROC image (avec intervalle à 90 %), AUROC pixel (masques), lecture au seuil, détection
+    par type de défaut. Renvoie {"table", "by_type", "scores", "maps", "thresholds"} indexés par (run, carte)."""
+    from indusense.vision import anomaly
+
+    test, valid = prep["images"]["test"], prep["images"]["valid"]
+    rows = prep["rows"]["test"].reset_index(drop=True)
+    labels, masks = rows["label"].to_numpy(), prep["test_masks"]
+    out = {"scores": {}, "maps": {}, "thresholds": {}}
+    table, by_type = [], []
+    for run, net in nets.items():
+        for kind in map_kinds:
+            _, valid_scores = image_scores_for(net, valid, kind)
+            thr = anomaly.choose_threshold(valid_scores)
+            maps, scores = image_scores_for(net, test, kind)
+            ev = anomaly.evaluate(scores, labels, thr)
+            low, high = anomaly.bootstrap_auroc(scores, labels, n=bootstrap)
+            key = (run, kind)
+            table.append({"run": run, "carte": kind, "retenu": key == chosen_key(), "AUROC image": ev["AUROC"],
+                          "IC 90 % bas": low, "IC 90 % haut": high, "AUROC pixel": anomaly.pixel_auroc(maps, masks),
+                          "seuil (validation)": thr, "défauts détectés": ev["défauts détectés"],
+                          "défauts": ev["défauts"], "fausses alertes": ev["fausses alertes"], "saines": ev["saines"]})
+            for cls in sorted(rows["classe"].unique()):
+                sel = (rows["classe"] == cls).to_numpy()
+                by_type.append({"run": run, "carte": kind, "classe": cls, "images": int(sel.sum()),
+                                "au-dessus du seuil": int((scores[sel] >= thr).sum()),
+                                "score médian": float(np.median(scores[sel]))})
+            out["scores"][key], out["maps"][key], out["thresholds"][key] = scores, maps, thr
+    out["table"], out["by_type"] = pd.DataFrame(table), pd.DataFrame(by_type)
+    return out
+
+
+def chosen_key() -> tuple[str, str]:
+    """(run, carte) retenu en B6-8 : `model.CHOSEN` = (variante, perte, carte)."""
+    v, loss, kind = model.CHOSEN
+    return run_name(v, loss), kind
