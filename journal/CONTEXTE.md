@@ -1,6 +1,6 @@
 # Contexte du projet indusense
 
-_Dernière mise à jour : 2026-12-14_
+_Dernière mise à jour : 2026-12-15_
 
 ## Objectif
 
@@ -106,6 +106,14 @@ référentiel machines/maintenance).
   - B7-8 fait : recommandation **`model-v2`** (fixée avant le test) ; test lu une fois : XGBoost devant en PR-AUC mais
     écarts non significatifs ; `docs/B7_SYNTHESE.md`, `docs/SUPPORT_ORAL_B7.md`, README ; 75 tests. Branche poussée le 14/12 (`bffef8c`).
 
+- **B6 partie 1 en cours** (15/12, branche `feature/b6-vision-donnees`, créée depuis `feature/b7-optimisation-explicabilite`) :
+  préparation des images MVTec AD `metal_nut` (128 × 128, 20 % des saines en validation, augmentation
+  Albumentations). Plan `docs/PLAN_B6.md`, formulaire `docs/FORMULAIRE_B6.md` (Q1–Q12, toutes les recommandations).
+  - B6-0 fait : groupe `dl` (albumentations **1.4.18**, scikit-image **0.27.0rc1** : seules versions précompilées
+    pour Python 3.15 sous Windows ; opencv, pillow, huggingface_hub) ; vérification de version d'albumentations
+    (pypi.org) et télémétrie Hugging Face **coupées** dans `indusense.vision` ; 76 tests.
+  - Partie 2 (auto-encodeur) prévue en **PyTorch** (TensorFlow indisponible pour Python 3.15).
+
 ## Règles et décisions en vigueur
 
 - `datas/` n'est **pas versionné** (noms et badges opérateurs) ; aucun nom ni badge réel dans les fichiers versionnés. Les colonnes personnelles sont marquées `pii: true` dans les contrats et masquées dans les rapports.
@@ -169,6 +177,7 @@ référentiel machines/maintenance).
 - PR `feature/ml-optimisation` → `feature/ml-comparaison` après validation du formateur (branche et tag `model-v2` poussés le 09/12).
 - B7 : confirmer la décision SHAP ; PR `feature/b7-optimisation-explicabilite` → `feature/ml-optimisation` après validation du formateur.
 - B8 : note d'arbitrage et model card à partir de `model-v2`.
+- B6 : phases B6-1 à B6-4 (téléchargement, chargement / split, augmentation, livraison) ; puis partie 2 (auto-encodeur PyTorch).
 - B7 (optimisation) : arbres / XGBoost (`scale_pos_weight`), calibration, grille de `C` élargie, validation croisée
   temporelle, variables relatives à la machine ou à la saison (gold-v2). B8 : documentation.
 
@@ -189,3 +198,4 @@ référentiel machines/maintenance).
 - [2026-12-08](2026-12-08.md) — rapport des métriques d'évaluation ; ML B5 phases 1 à 7 (préparation, déséquilibre, logistique, réglage sans machine, seuil F2, test, modèle `model-v1` versionné par DVC).
 - [2026-12-09](2026-12-09.md) — comparaison de modèles : plan, formulaire (C1–C7), branche `feature/ml-comparaison`, phases C0 à C5 (forêt aléatoire et gradient boosting contre `model-v1`, rapport `docs/COMPARAISON_ML.md`, `model-v1` gardé) ; optimisation des hyperparamètres : plan, formulaire (O1–O11), branche `feature/ml-optimisation`, phases O0 à O6 (Optuna, validation croisée temporelle, `model-v2`, MLflow, synthèse `docs/OPTIMISATION_ML.md`).
 - [2026-12-14](2026-12-14.md) — B7 : plan, formulaire (Q1–Q16), branche `feature/b7-optimisation-explicabilite`, phase B7-0 (xgboost, shap, codecarbon hors ligne, essai à blanc réseau bloqué), B7-1 à B7-4 (baseline XGBoost, Optuna, CodeCarbon, SHAP), B7-5 (refactor `maintenance/`, 60 tests), B7-6 (pipeline ML en une commande), B7-7 (squelette DL), B7-8 (synthèse : `model-v2` recommandé, test lu une fois).
+- [2026-12-15](2026-12-15.md) — B6 partie 1 : plan, formulaire (Q1–Q12), branche `feature/b6-vision-donnees`, phase B6-0 (groupe `dl`, albumentations 1.4.18, sorties réseau cachées coupées).

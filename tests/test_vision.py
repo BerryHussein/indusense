@@ -84,7 +84,9 @@ def test_split_sans_defaut_a_l_apprentissage_et_deterministe(fake_mvtec):
     assert len(a["test"]) == 5
 
 
-def test_categorie_obligatoire(tmp_path):
+def test_categorie_par_defaut_et_obligatoire(tmp_path, monkeypatch):
+    assert dataset.category_dir(None, tmp_path) == tmp_path / "metal_nut"        # B6 : metal_nut
+    monkeypatch.setattr(config, "MVTEC_CATEGORY", None)
     with pytest.raises(ValueError):
         dataset.category_dir(None, tmp_path)
 
@@ -121,3 +123,13 @@ def test_script_s_arrete_proprement_sans_b6(script, fake_mvtec, capsys):
     assert e.value.code == script.MISSING_PREREQUISITES
     out = capsys.readouterr().out
     assert "[OK] données MVTec AD présentes" in out and "B7-Q13" in out
+
+
+def test_aucune_sortie_reseau_cachee():
+    """B6-0 : importer `indusense.vision` coupe la vérification de version d'albumentations (pypi.org) et la
+    télémétrie de huggingface_hub, avant tout import de ces bibliothèques."""
+    import os
+
+    import indusense.vision  # noqa: F401
+    assert os.environ["NO_ALBUMENTATIONS_UPDATE"] == "1"
+    assert os.environ["HF_HUB_DISABLE_TELEMETRY"] == "1"

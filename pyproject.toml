@@ -37,6 +37,13 @@ dev = [
     "ipykernel>=7.4.0",
     "pytest>=9.2.0",
 ]
+dl = [
+    "albumentations==1.4.18",
+    "huggingface-hub>=2.7.0",
+    "opencv-python-headless>=5.1.0.95",
+    "pillow>=13.0.0",
+    "scikit-image>=0.27.0rc1",
+]
 ml = [
     "codecarbon>=3.3.3",
     "shap>=0.54.1",
@@ -44,5 +51,6 @@ ml = [
 ]
 
 [tool.uv]
-# B7 : le groupe ml (xgboost, shap, codecarbon) est installé par défaut avec dev, pour que `uv sync` ne le retire pas.
-default-groups = ["dev", "ml"]
+# B7 : groupe ml (xgboost, shap, codecarbon) ; B6 : groupe dl (albumentations, opencv, scikit-image, pillow,
+# huggingface_hub). Installés par défaut avec dev, pour que `uv sync` ne les retire pas.
+default-groups = ["dev", "ml", "dl"]

@@ -25,9 +25,11 @@ FIGURES_DIR = REPORTS_DIR / "figures"
 MLFLOW_DB = PROJECT_ROOT / "mlflow.db"
 OPTUNA_DB = PROJECT_ROOT / "optuna.db"
 
-# Deep Learning (vision, B6 / B7-7) : squelette seulement, données et modèle à venir avec B6
-MVTEC_DIR = PROJECT_ROOT / "data" / "mvtec"                 # MVTec AD (à télécharger en B6, hors Git)
-MVTEC_CATEGORY = None                                       # catégorie choisie en B6 (ex. « bottle »)
+# Deep Learning (vision, B6) : MVTec AD, une seule catégorie (B6-Q4 à Q7)
+MVTEC_DIR = PROJECT_ROOT / "data" / "mvtec"                 # images hors Git (DVC, B6-Q6)
+MVTEC_CATEGORY = "metal_nut"                                # catégorie imposée par la consigne B6
+MVTEC_HF_REPO = "MSherbinii/mvtec-ad-metal-nut"             # miroir Hugging Face (jeu de données, pas un modèle)
+MVTEC_HF_REVISION = None                                    # commit du miroir, figé en B6-1
 VISION_MODELS_DIR = MODELS_DIR / "vision"
 VISION_REPORTS_DIR = PROJECT_ROOT / "reports" / "vision"
 VISION_FIGURES_DIR = VISION_REPORTS_DIR / "figures"

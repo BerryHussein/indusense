@@ -14,5 +14,13 @@ indisponible pour Python 3.15). On prépare dès maintenant la même organisatio
 Ce qui dépend du framework (PyTorch ou TensorFlow, à choisir en B6) lève `NotImplementedError` avec la raison.
 """
 
+import os
+
+# Aucune sortie réseau cachée (B6-0) : albumentations interroge pypi.org à l'import pour annoncer ses mises à jour,
+# huggingface_hub envoie des statistiques d'usage. Les deux sont coupés ici, avant tout import de ces bibliothèques.
+os.environ.setdefault("NO_ALBUMENTATIONS_UPDATE", "1")
+os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
+os.environ.setdefault("HF_HUB_DISABLE_IMPLICIT_TOKEN", "1")
+
 B6_TODO = ("à écrire avec B6 (auto-encodeur) : décision B7-Q13, option a. Le framework (PyTorch ou TensorFlow) "
            "sera choisi à ce moment-là.")
