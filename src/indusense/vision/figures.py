@@ -215,3 +215,63 @@ def reconstructions(images: np.ndarray, recons: dict[str, np.ndarray], idx=(0, 1
         fig.suptitle(title, fontsize=11)
     fig.tight_layout()
     return fig
+
+
+def synthetic_defects(valid_images: np.ndarray, synth: dict, idx=(0, 1, 2)):
+    """Ligne par image de validation : la pièce saine, puis chaque faux défaut avec le contour de son masque."""
+    import matplotlib.pyplot as plt
+
+    rows = synth["rows"]
+    kinds = [k for k in rows["type"].unique() if k != "saine"]
+    fig, axes = plt.subplots(len(idx), 1 + len(kinds), figsize=(2.8 * (1 + len(kinds)), 2.9 * len(idx)))
+    axes = np.atleast_2d(axes)
+    for r, i in enumerate(idx):
+        axes[r, 0].imshow(valid_images[i])
+        axes[r, 0].set_title("saine (validation)", fontsize=9)
+        for c, k in enumerate(kinds, start=1):
+            j = rows.index[(rows["image"] == i) & (rows["type"] == k)][0]
+            axes[r, c].imshow(synth["images"][j])
+            axes[r, c].contour(synth["masks"][j], levels=[0.5], colors="#e53e3e", linewidths=0.8)
+            axes[r, c].set_title(f"faux défaut : {k}", fontsize=9)
+    for ax in axes.ravel():
+        ax.axis("off")
+    fig.tight_layout()
+    return fig
+
+
+def score_histogram(scores: np.ndarray, groups: pd.Series, threshold: float, title: str = ""):
+    """Histogramme des scores d'anomalie par groupe (« saine » puis chaque type de défaut), ligne du seuil."""
+    import matplotlib.pyplot as plt
+
+    groups = pd.Series(groups).reset_index(drop=True)
+    order = ["saine"] + [g for g in groups.unique() if g != "saine"]
+    palette = ["#2f855a", "#d9822b", "#c53030", "#6b46c1", "#2b6cb0", "#975a16"]
+    bins = np.linspace(np.min(scores), np.max(scores), 40)
+    fig, ax = plt.subplots(figsize=(9, 4))
+    for g, color in zip(order, palette):
+        s = np.asarray(scores)[groups == g]
+        ax.hist(s, bins=bins, alpha=0.55 if g != "saine" else 0.8, color=color, label=f"{g} ({len(s)})",
+                histtype="stepfilled" if g == "saine" else "step", lw=1.8)
+    ax.axvline(threshold, color="black", ls="--", lw=1.2)
+    ax.text(threshold, ax.get_ylim()[1] * 0.95, "  seuil", va="top", fontsize=9)
+    ax.set(xlabel="score d'anomalie (moyenne du 1 % des pixels les plus mal reconstruits)", ylabel="images",
+           title=title)
+    ax.legend(fontsize=9)
+    fig.tight_layout()
+    return fig
+
+
+def threshold_tradeoff(curve: pd.DataFrame, threshold: float, title: str = ""):
+    """Défauts détectés et fausses alertes selon le seuil : abaisser le seuil fait monter les deux."""
+    import matplotlib.pyplot as plt
+
+    fig, ax = plt.subplots(figsize=(8, 4))
+    ax.plot(curve["seuil"], 100 * curve["défauts détectés"], color="#c53030", label="défauts détectés (%)")
+    ax.plot(curve["seuil"], 100 * curve["fausses alertes"], color="#2b6cb0", label="saines en fausse alerte (%)")
+    ax.axvline(threshold, color="black", ls="--", lw=1.2)
+    ax.text(threshold, 97, "  seuil retenu", va="top", fontsize=9)
+    ax.set(xlabel="seuil", ylabel="%", ylim=(0, 101), title=title)
+    ax.grid(alpha=0.3)
+    ax.legend(fontsize=9)
+    fig.tight_layout()
+    return fig

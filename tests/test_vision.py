@@ -6,6 +6,7 @@ from __future__ import annotations
 import importlib.util
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from indusense import config
@@ -415,3 +416,62 @@ def test_run_mlflow_enregistre_et_remplace(tmp_path):
     assert run.data.params["learning_rate"] == "0.001" and run.data.params["loss"] == "mse"
     assert len(client.get_metric_history(second, "valid_loss")) == 2
 
+
+
+# ------------------------------------------------------------------ faux défauts, score, seuil, choix (B6-8)
+
+def _ecrous(n=4, size=64):
+    """Disques clairs sur fond sombre (pièces factices), avec un peu de texture."""
+    yy, xx = np.mgrid[:size, :size]
+    disk = ((yy - size / 2) ** 2 + (xx - size / 2) ** 2) < (size * 0.35) ** 2
+    rng = np.random.default_rng(0)
+    out = np.full((n, size, size, 3), 0.08, np.float32)
+    out[:, disk] = 0.55 + 0.1 * rng.random((n, int(disk.sum()), 3))
+    return out
+
+
+def test_faux_defauts_sur_la_piece_et_reproductibles():
+    from indusense.vision import synthetic
+
+    imgs = _ecrous()
+    a, b = synthetic.validation_set(imgs, seed=0), synthetic.validation_set(imgs, seed=0)
+    assert np.array_equal(a["images"], b["images"]) and np.array_equal(a["masks"], b["masks"])
+    rows = a["rows"]
+    assert list(rows["type"].value_counts().sort_index()) == [4, 4, 4, 4]          # saine + 3 faux défauts
+    assert (rows["label"] == (rows["type"] != "saine")).all()
+    defects = rows["label"] == 1
+    assert (a["masks"][defects.to_numpy()].reshape(defects.sum(), -1).sum(1) >= 5).all()
+    assert a["masks"][~defects.to_numpy()].sum() == 0
+    assert np.array_equal(a["images"][:4], imgs)                                     # les saines restent intactes
+    nut = imgs.mean(-1) > 0.25
+    for i in np.flatnonzero(defects):
+        assert (a["masks"][i] & ~nut[rows["image"].iloc[i]]).sum() <= a["masks"][i].sum() * 0.5   # surtout sur la pièce
+
+
+def test_carte_ssim_pixel_auroc_et_courbe_du_seuil():
+    pytest.importorskip("torch")
+    imgs = _ecrous(2, 32)
+    rec = imgs.copy()
+    rec[0, 10:14, 10:14] = 0.9                                                       # un défaut localisé
+    m = anomaly.error_map(imgs, rec, kind="ssim")
+    assert m.shape == (2, 32, 32) and m[1].max() < 1e-6 and m[0, 10:14, 10:14].mean() > m[0].mean()
+    mask = np.zeros((2, 32, 32), np.uint8)
+    mask[0, 10:14, 10:14] = 1
+    assert anomaly.pixel_auroc(anomaly.error_map(imgs, rec), mask) == pytest.approx(1.0)
+    with pytest.raises(ValueError):
+        anomaly.error_map(imgs, rec, kind="l1")
+    c = anomaly.threshold_curve(np.array([0.1, 0.2, 0.3, 0.8, 0.9]), np.array([0, 0, 0, 1, 1]))
+    assert c["défauts détectés"].is_monotonic_decreasing and c["fausses alertes"].is_monotonic_decreasing
+
+
+def test_regle_de_choix_et_egalite():
+    t = pd.DataFrame({"run": ["ae-A-ssim", "ae-A-mse", "ae-B-mse", "ae-B-ssim"], "carte": ["mse"] * 4,
+                      "paramètres": [186_371, 186_371, 48_011, 48_011], "AUROC image": [0.80, 0.70, 0.65, 0.60]})
+    assert train.choose_run(t) == ("ae-A-ssim", "mse")
+    t.loc[2, "AUROC image"] = 0.795                                                  # à moins de 0,01 : la moins chère
+    assert train.choose_run(t) == ("ae-B-mse", "mse")
+
+
+def test_variante_retenue_avant_le_test():
+    assert model.CHOSEN == ("A", "ssim", "mse")
+    assert model.CHOSEN[0] in model.VARIANTS and model.CHOSEN[1] in model.LOSSES and model.CHOSEN[2] in anomaly.MAP_KINDS

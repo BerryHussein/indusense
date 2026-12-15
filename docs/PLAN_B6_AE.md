@@ -165,7 +165,7 @@ L'un des objectifs du TP est de **comprendre pourquoi un auto-encodeur simple pe
   étude relancée.
 - Le pipeline DL attend maintenant la seule variante retenue (`model.CHOSEN`, B6-8). Tests : 97 passed.
 
-### Phase B6-8 — Score, seuil et choix de la variante (étape 3)
+### Phase B6-8 — Score, seuil et choix de la variante (étape 3) — ✅ 15/12
 - Score par image : `anomaly.image_scores`, sur la carte d'erreur qui correspond à la perte (MSE ou 1 − SSIM).
 - **Seuil** réglé sur les 44 saines de validation (Q7).
 - **Choix de la variante sans regarder le test** (Q6), sur des faux défauts ajoutés aux saines de validation :
@@ -174,6 +174,36 @@ L'un des objectifs du TP est de **comprendre pourquoi un auto-encodeur simple pe
 - Réflexion rappel / fausses alertes (point de la consigne) : courbe « défauts détectés / fausses alertes » selon
   le seuil, lue avec le coût métier (une pièce défectueuse livrée coûte plus cher qu'un contrôle manuel de trop).
 - Notebook, partie 3.
+
+**Résultats (15/12)** — notebook, partie 3 (39 cellules au total, exécuté sans erreur) :
+
+- `vision/synthetic.py` : faux défauts sur les 44 saines de validation, avec masques (rayure 1 pixel, tache
+  colorée, déformation par copier-coller tourné) ; médianes 24, 75 et 176 pixels modifiés. `anomaly.py` : carte
+  1 − SSIM, AUROC pixel, courbe du seuil. `train.py` : `evaluate_runs`, `choose_run`, `SELECTION_RULE`.
+- **Écart au plan, accord de l'utilisateur** : la carte SSIM est piégée par le fond noir (pour A-SSIM, 100 % du
+  « 1 % pire » sur le fond → AUROC 0,50). Choix étendu aux 8 combinaisons modèle × carte, sur la seule validation.
+
+| Modèle | Carte | AUROC image | Rayure | Tache | Déformation | AUROC pixel |
+|---|---|---|---|---|---|---|
+| **A-SSIM** | **MSE** | **0,798** | 0,976 | 0,830 | 0,588 | 0,831 |
+| A-MSE | MSE | 0,739 | 0,913 | 0,710 | 0,594 | 0,833 |
+| A-MSE | SSIM | 0,716 | 0,858 | 0,788 | 0,502 | 0,857 |
+| B-SSIM | MSE | 0,680 | 0,886 | 0,571 | 0,584 | 0,819 |
+| B-MSE | MSE | 0,661 | 0,867 | 0,548 | 0,567 | 0,821 |
+| B-SSIM | SSIM | 0,626 | 0,744 | 0,639 | 0,497 | 0,814 |
+| B-MSE | SSIM | 0,566 | 0,663 | 0,545 | 0,489 | 0,842 |
+| A-SSIM | SSIM | 0,503 | 0,500 | 0,510 | 0,500 | 0,814 |
+
+- **VARIANTE RETENUE, FIGÉE AVANT LE TEST : A-SSIM (goulot large, entraîné en SSIM), noté avec la carte MSE,
+  seuil 0,0210** (99e centile des 44 saines de validation). Écart avec la suivante : 0,059 (> 0,01). Enregistrée
+  dans `model.CHOSEN = ("A", "ssim", "mse")`.
+- **Surprise** : le goulot large (ratio 1,5) bat le goulot étroit partout. B reconstruit tout dans un flou qui
+  donne une erreur forte même sur les saines ; A reconstruit bien les saines et ne recopie pas les petits défauts
+  (rayures 0,976). Les déformations restent mal vues par tous (≤ 0,59).
+- Au seuil : 37 faux défauts sur 132 détectés (31 rayures / 44, 4 taches, 2 déformations), 1 saine sur 44 en
+  fausse alerte. Arbitrage : 5 % de fausses alertes → 44 % détectés ; 10 % → 52 % ; 20 % → 63 % ; 30 % → 79 %.
+- Figures `b6_ae_faux_defauts.png`, `b6_ae_scores_validation.png`, `b6_ae_seuil_validation.png`.
+- Pipeline DL : s'arrête désormais sur « pipeline de bout en bout réécrit (B6-10) ». Tests : 101 passed.
 
 ### Phase B6-9 — Heatmaps et évaluation sur le test (étape 4)
 - **Lecture unique du test** (115 images) pour les 4 variantes. La variante retenue en B6-8 reste la
@@ -227,7 +257,7 @@ Toutes les propositions recommandées sont retenues ; aucun commentaire libre.
 | Q15 | **Deux goulots** : A « large » (32, 64, 128 canaux ; ratio 1,5) et B « étroit » (32, 64, 8 ; ratio 24), toujours 3 conv + 3 déconv |
 | Q16 | Pertes **MSE et SSIM** (4 entraînements) ; SSIM codée dans le projet, vérifiée contre scikit-image |
 | Q17 | **200 époques** (révisé le 15/12 en B6-7 ; initialement 30), lots de 32, Adam à 1e-3, meilleure époque en validation gardée |
-| Q18 | Choix de la variante sur des **faux défauts dessinés sur les saines de validation** ; variante écrite dans le plan avant la lecture du test |
+| Q18 | Choix de la variante sur des **faux défauts dessinés sur les saines de validation** ; variante écrite dans le plan avant la lecture du test. **Étendu le 15/12 (B6-8)** aux 8 combinaisons modèle × carte d'erreur (MSE, SSIM), la carte SSIM étant instable sur le fond noir |
 | Q19 | Seuil : **99e centile** des scores des 44 saines de validation ; courbe défauts détectés / fausses alertes montrée |
 | Q20 | Score par image : **moyenne du 1 % des pixels les plus mal reconstruits** |
 | Q21 | Images en **128 × 128** |

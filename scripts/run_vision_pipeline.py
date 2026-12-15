@@ -22,6 +22,7 @@ from indusense import config
 from indusense.vision import anomaly, augment, dataset, model, train
 
 MISSING_PREREQUISITES = 3
+PIPELINE_READY = False          # B6-10 : enchaînement aligné sur les briques de B6 (données, modèle, choix)
 
 
 def parse_args(argv=None) -> argparse.Namespace:
@@ -54,6 +55,8 @@ def main(argv=None) -> dict:
 
     step(0, "prérequis")
     checks = train.prerequisites(args.category, args.data_dir)
+    checks.append({"prérequis": "pipeline de bout en bout réécrit (B6-10)", "ok": PIPELINE_READY,
+                   "détail": "fait" if PIPELINE_READY else "les briques sont prêtes ; enchaînement réécrit en B6-10"})
     for c in checks:
         print(f"      [{'OK' if c['ok'] else '--'}] {c['prérequis']} : {c['détail']}")
     if not all(c["ok"] for c in checks):

@@ -273,3 +273,64 @@ def run_study(prep: dict, epochs: int = config.EPOCHS, batch_size: int = config.
 
 def read_study(reports_dir: Path | None = None) -> pd.DataFrame:
     return pd.read_csv(Path(reports_dir or config.VISION_REPORTS_DIR) / TRAINING_DIR / STUDY_FILE)
+
+
+# ------------------------------------------------------------------ choix de la variante sans le test (B6-8)
+
+SELECTION_RULE = ("AUROC image la plus haute sur les faux défauts de validation, parmi les 4 modèles × 2 cartes "
+                  "d'erreur (MSE, SSIM) ; si les deux premières sont à moins de 0,01, la moins coûteuse (moins de "
+                  "paramètres, puis perte MSE, puis carte MSE)")
+TIE = 0.01
+
+
+def loss_of(run: str) -> str:
+    return run.rsplit("-", 1)[-1]
+
+
+def evaluate_runs(nets: dict, images: np.ndarray, rows: pd.DataFrame, masks: np.ndarray,
+                  map_kinds=("mse", "ssim")) -> dict:
+    """Pour chaque modèle et chaque carte d'erreur (B6-8 : la carte SSIM se révèle instable sur le fond noir, d'où
+    la comparaison des deux) : score par image, seuil au 99e centile des **saines** de `rows` (étiquette 0), AUROC
+    image (globale et par type de défaut), AUROC pixel, lecture au seuil, part du « 1 % pire » tombée sur le fond.
+    Renvoie {"table", "scores", "maps", "thresholds"} ; les dictionnaires sont indexés par (run, carte)."""
+    from indusense.vision import anomaly
+    from sklearn.metrics import roc_auc_score
+
+    labels = rows["label"].to_numpy()
+    background = (np.asarray(images).mean(axis=-1) <= 0.25).reshape(len(images), -1)
+    out = {"scores": {}, "maps": {}, "thresholds": {}}
+    table = []
+    for run, net in nets.items():
+        rec = reconstruct(net, images)
+        for kind in map_kinds:
+            maps = anomaly.error_map(images, rec, kind=kind)
+            scores = anomaly.image_scores(maps)
+            thr = anomaly.choose_threshold(scores[labels == 0])
+            ev = anomaly.evaluate(scores, labels, thr)
+            flat = maps.reshape(len(maps), -1)
+            k = max(1, int(np.ceil(anomaly.TOP_SHARE * flat.shape[1])))
+            top = np.argsort(flat, axis=1)[:, -k:]
+            row = {"run": run, "carte": kind, "paramètres": model.parameter_count(net), "AUROC image": ev["AUROC"],
+                   "AUROC pixel": anomaly.pixel_auroc(maps, masks)}
+            for d in [x for x in rows["type"].unique() if x != "saine"]:
+                keep = (rows["type"] == d) | (labels == 0)
+                row[f"AUROC {d}"] = float(roc_auc_score(labels[keep], scores[keep]))
+            row.update({"seuil": thr, "défauts détectés": ev["défauts détectés"], "défauts": ev["défauts"],
+                        "fausses alertes": ev["fausses alertes"], "saines": ev["saines"],
+                        "1 % pire sur le fond": float(np.take_along_axis(background, top, axis=1).mean())})
+            table.append(row)
+            key = (run, kind)
+            out["scores"][key], out["maps"][key], out["thresholds"][key] = scores, maps, thr
+    out["table"] = pd.DataFrame(table)
+    return out
+
+
+def choose_run(table: pd.DataFrame, tie: float = TIE) -> tuple[str, str]:
+    """Applique `SELECTION_RULE`. Renvoie (run, carte)."""
+    best = table["AUROC image"].max()
+    close = table[table["AUROC image"] >= best - tie].copy()
+    close["perte ssim"] = close["run"].map(lambda r: int(loss_of(r) == "ssim"))
+    close["carte ssim"] = (close["carte"] == "ssim").astype(int)
+    pick = close.sort_values(["paramètres", "perte ssim", "carte ssim", "AUROC image"],
+                             ascending=[True, True, True, False]).iloc[0]
+    return pick["run"], pick["carte"]
