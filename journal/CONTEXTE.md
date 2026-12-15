@@ -188,7 +188,7 @@ référentiel machines/maintenance).
 - PR `feature/ml-optimisation` → `feature/ml-comparaison` après validation du formateur (branche et tag `model-v2` poussés le 09/12).
 - B7 : confirmer la décision SHAP ; PR `feature/b7-optimisation-explicabilite` → `feature/ml-optimisation` après validation du formateur.
 - B8 : note d'arbitrage et model card à partir de `model-v2`.
-- B6 : pousser `feature/b6-vision-donnees` et le tag `mvtec-metal-nut-v1` (avec accord) ; puis partie 2 (auto-encodeur PyTorch).
+- B6 : branche `feature/b6-vision-donnees` et tag `mvtec-metal-nut-v1` poussés le 15/12 ; PR après validation du formateur ; puis partie 2 (auto-encodeur PyTorch).
 - B7 (optimisation) : arbres / XGBoost (`scale_pos_weight`), calibration, grille de `C` élargie, validation croisée
   temporelle, variables relatives à la machine ou à la saison (gold-v2). B8 : documentation.
 
