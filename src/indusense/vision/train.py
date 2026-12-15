@@ -25,6 +25,7 @@ from indusense import config
 from indusense.vision import augment, model
 
 VISION_EXPERIMENT = "indusense-vision"
+PIPELINE_EXPERIMENT = "indusense-vision-pipeline"     # exécutions du script, séparées de l'étude
 LEARNING_RATE = 1e-3
 TRAINING_DIR = "entrainement"           # sous reports/vision/ : historiques et tableau de l'étude (dans Git)
 
@@ -130,7 +131,8 @@ def run_name(variant: str, loss: str) -> str:
 def train_variant(variant: str, loss: str, prep: dict, epochs: int = config.EPOCHS,
                   batch_size: int = config.BATCH_SIZE, seed: int | None = None, use_mlflow: bool = True,
                   use_carbon: bool = True, models_dir: Path | None = None, reports_dir: Path | None = None,
-                  verbose: bool = False, mlflow_root: Path | None = None) -> dict:
+                  verbose: bool = False, mlflow_root: Path | None = None,
+                  experiment: str = VISION_EXPERIMENT) -> dict:
     """Construit, entraîne (CodeCarbon), sauvegarde et journalise (MLflow) une variante. Relancé, il redonne les
     mêmes poids et remplace son run MLflow (nom déterministe `ae-<variante>-<perte>`)."""
     from indusense.maintenance import carbon
@@ -163,22 +165,23 @@ def train_variant(variant: str, loss: str, prep: dict, epochs: int = config.EPOC
     saved = save(net, model_dir, {"run": name, "catégorie": category, "paramètres": params, "résultat": result})
     result["md5 du modèle"] = saved["model_md5"]
     if use_mlflow:
-        result["run MLflow"] = log_run(name, params, history, result, [hist_file, saved["card"]], mlflow_root)
+        result["run MLflow"] = log_run(name, params, history, result, [hist_file, saved["card"]], mlflow_root,
+                                       experiment)
     return {"résultat": result, "historique": history, "modèle": net, "fichiers": saved}
 
 
 def log_run(name: str, params: dict, history: pd.DataFrame, result: dict, artifacts: list[Path],
-            project_root=None) -> str:
+            project_root=None, experiment: str = VISION_EXPERIMENT) -> str:
     """Un run par variante dans l'expérience `indusense-vision` : paramètres, pertes par époque (courbes dans
     l'interface MLflow), résultat final, fichiers. Un run précédent du même nom est supprimé (idempotence)."""
     import math
 
     from indusense.maintenance import train as mtrain
 
-    client = mtrain.mlflow_setup(project_root, VISION_EXPERIMENT)
+    client = mtrain.mlflow_setup(project_root, experiment)
     import mlflow
 
-    exp = client.get_experiment_by_name(VISION_EXPERIMENT)
+    exp = client.get_experiment_by_name(experiment)
     for old in client.search_runs([exp.experiment_id], filter_string=f"attributes.run_name = '{name}'"):
         client.delete_run(old.info.run_id)
     # MLflow n'accepte dans les noms que lettres, chiffres, _ - . / et espaces : noms techniques en anglais

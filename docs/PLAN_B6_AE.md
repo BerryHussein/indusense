@@ -242,12 +242,23 @@ de validation, modèle retenu inchangé :
 - Figures `b6_ae_confusion_test.png`, `b6_ae_scores_test.png`, `b6_ae_heatmaps_test.png`. Tests : 104 passed.
 
 
-### Phase B6-10 — Industrialisation et livraison
+### Phase B6-10 — Industrialisation et livraison ✅ 15/12
 - `scripts/run_vision_pipeline.py` rendu exécutable de bout en bout avec la variante retenue. Il doit être
   **idempotent** : relancé, il redonne le même score et remplace son run MLflow.
 - Tests complétés ; synthèse `docs/B6_AUTOENCODEUR.md` (summary commenté, métriques, analyse critique, écarts).
 - README, journal, `CONTEXTE.md`, état des lieux ; push avec votre accord.
 - Modèle retenu versionné avec DVC, tag `model-ae-v1` (Q23).
+
+**Résultats (15/12)**
+- Script réécrit : valeurs par défaut prises dans `model.CHOSEN`, contrôles des arguments (taille multiple de 8),
+  étapes 0 à 6 (prérequis, données, entraînement, test, CSV, heatmaps, `run.json`), expérience MLflow
+  `indusense-vision-pipeline`. Sorties dans `reports/vision/pipeline/metal_nut/ae-A-ssim-mse/`.
+- **Relancé sur les vraies données : même md5 de poids que l'étude (`25c76d15…`)**, AUROC image 0,300, pixel 0,717,
+  1 défaut détecté sur 93 ; meilleure époque 198, 521 s. Un seul run MLflow après deux lancements.
+- **`model-ae-v1`** : `models/ae_v1/` (poids + fiche `card.json`, décision « NON utilisable ») versionné avec DVC,
+  poussé dans la réserve locale ; section dans `docs/MODEL_VERSIONS.md`. Tag local `model-ae-v1`.
+- Synthèse [docs/B6_AUTOENCODEUR.md](B6_AUTOENCODEUR.md), README (section B6 partie 2), notebook 52 cellules OK.
+- Tests : **105 passed** (dont pipeline de bout en bout idempotent sur de vraies images réduites).
 
 ## 5. Questions pour le formulaire
 

@@ -2,6 +2,44 @@
 
 _Une section par version, la plus récente en premier. Chaque version = un commit Git avec le pointeur `models/*.dvc` + un tag `model-vN` ; les octets (modèle + fiche JSON) sont dans le cache DVC et la réserve `../dvc_gold_store`. Fiches générées par `ml.model_version_doc`._
 
+## MODEL-AE-V1 — 15/12/2026 (vision, B6)
+
+**Décision** : modèle de **référence pédagogique** de B6 partie 2, choisi en B6-8 sur des faux défauts de validation,
+**avant** la lecture du test. **Non utilisable pour trier des pièces** : sur le test, il ne détecte pas les défauts
+réels (AUROC image 0,30, sous le hasard). Il est versionné pour que le résultat soit reproductible et vérifiable.
+Rapport : `docs/B6_AUTOENCODEUR.md`, notebook `IA_B6_AutoEncodeur.ipynb`.
+
+| Élément | Valeur |
+|---|---|
+| Tag Git | `model-ae-v1` |
+| Code (commit qui a produit le modèle) | `5148b72` (entraînement B6-7) |
+| `models/ae_v1/` (DVC md5) | `b280cd056c7ce1816b3f19846205c282.dir` ; `model.pt` md5 `25c76d150b37a122c528529bdc49718a` |
+| Données | `mvtec-metal-nut-v1` (MVTec AD `metal_nut`, miroir Hugging Face, révision `8db7371c`) ; 176 saines d'entraînement, 44 de validation, 115 images de test |
+| Tâche | détection d'anomalies non supervisée par reconstruction (appris sur des pièces saines seulement) |
+| Modèle | auto-encodeur convolutif PyTorch, 3 conv (32, 64, 128 canaux, pas 2) / 3 déconv, sortie sigmoïde ; 186 371 paramètres ; goulot 16 × 16 × 128 (ratio de compression 1,5) |
+| Entraînement | perte SSIM, Adam 1e-3, lots de 32, 200 époques (meilleure : 198), augmentation (rotation 0–360°, translation / échelle ± 5 %, luminosité / contraste ± 10 %), graine 0 |
+| Score | carte d'erreur MSE ; score d'image = moyenne du 1 % des pixels les plus mal reconstruits |
+| Seuil de décision | 0,0210 (99e centile des 44 saines de validation) |
+| Environnement | Python 3.15.2, torch 2.15.0 (CPU), 6 threads, algorithmes déterministes |
+
+| Mesure | Validation (faux défauts) | Test (défauts réels) |
+|---|---|---|
+| AUROC image | 0,798 | **0,300** (IC 90 % 0,183 – 0,431) |
+| AUROC pixel | 0,831 | 0,717 |
+| Défauts détectés au seuil | 37 / 132 | 1 / 93 |
+| Fausses alertes au seuil | 1 / 44 | 1 / 22 |
+
+**Limites connues** : recopie les défauts réels (piège de l'identité ; `flip` 0,12) ; score dominé par la luminosité
+et les reflets du métal ; bord de 5 pixels jamais appris (perte SSIM calculée sans les bords) ; faux défauts de
+validation trop contrastés, donc choix trompeur (0,80 contre 0,30).
+
+**Utilisation** : `net, card = indusense.vision.train.load("models/ae_v1")` ;
+`maps = anomaly.error_map(x, train.reconstruct(net, x), "mse")` ; alerte si `anomaly.image_scores(maps) >= 0.0210`.
+Images (n, 128, 128, 3) en float32 dans [0, 1], préparées par `dataset.prepare`.
+
+**Retrouver cette version** : `git switch --detach model-ae-v1` puis `uv run dvc checkout models/ae_v1.dvc` (ou
+`uv run dvc pull models/ae_v1.dvc`). Régénérer : `uv run python scripts/run_vision_pipeline.py` (même md5).
+
 ## MODEL-V2 — 09/12/2026
 
 **Décision** : **remplace `model-v1` comme modèle de référence** (règle O8 : meilleur en validation croisée et sur la validation, décidé avant le test ; confirmé en tendance sur le test, sans significativité). Logistique optimisée par Optuna (essai 31 sur 200). Rapport : `docs/OPTIMISATION_ML.md`, notebook `IA_ML_Optimisation.ipynb`.

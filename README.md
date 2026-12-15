@@ -39,14 +39,14 @@ indusense/
 │   ├── maintenance/               # B7 : code ML par responsabilité
 │   │   ├── data.py  model.py  train.py  evaluate.py  tune.py  carbon.py  explain.py
 │   │   └── phases/                # déroulé de chaque exercice : b5, comparison, optimization, b7
-│   ├── vision/                    # B6 : images MVTec AD (dataset.py, augment.py, figures.py) ; auto-encodeur en partie 2
+│   ├── vision/                    # B6 : MVTec AD (dataset, augment), auto-encodeur PyTorch (model, train), anomaly, synthetic, figures
 │   └── ml.py, ml_compare.py, ml_optimize.py, ml_b7.py   # réexports (compatibilité des notebooks)
 ├── scripts/
 │   ├── run_maintenance_pipeline.py  # pipeline ML en une commande (B7)
-│   ├── run_vision_pipeline.py       # pipeline DL (squelette, B7)
+│   ├── run_vision_pipeline.py       # B6 : pipeline DL en une commande (auto-encodeur retenu, test, heatmaps)
 │   └── download_data.py             # B6 : téléchargement de MVTec AD (--mvtec), révision figée, manifeste md5
 ├── reports/maintenance/           # rapports B7 : référence, carbone, SHAP, arbitrage, sorties du script
-├── reports/vision/figures/        # B6 : figures (saines / défauts, géométrie, augmentations)
+├── reports/vision/                # B6 : figures/, entrainement/ (étude, émissions), evaluation/ (test), pipeline/
 ├── tests/                         # tests pytest (contrats, bronze, réception, maintenance, pipeline, vision)
 ├── dictionary/silver.yaml         # dictionnaire Silver (règles de transformation)
 ├── dictionary/gold.yaml           # dictionnaire Gold (généré depuis gold.py)
@@ -65,6 +65,7 @@ indusense/
 ├── IA_ML.ipynb                    # notebook ML B5 : premier modèle de prédiction des pannes (parties 1 à 7)
 ├── IA_B7_Optimisation_Explicabilite.ipynb  # B7 : Optuna, CodeCarbon, SHAP, industrialisation, synthèse (parties 1 à 8)
 ├── IA_B6_Vision_Donnees.ipynb     # B6 partie 1 : images MVTec AD, préparation et augmentation (parties 1 et 2)
+├── IA_B6_AutoEncodeur.ipynb       # B6 partie 2 : auto-encodeur, entraînement, seuil, heatmaps, évaluation (parties 1 à 4)
 ├── pyproject.toml / uv.lock       # dépendances (gérées avec uv)
 └── README.md
 ```
@@ -315,8 +316,7 @@ Sorties : `reports/maintenance/pipeline/<modèle>/` (tableau d'arbitrage, émiss
 `models/pipeline/<modèle>/` (hors Git). Relancé, le script redonne les mêmes scores et remplace son run MLflow
 (expérience `indusense-pipeline`).
 
-**Pipeline DL** : `uv run python scripts/run_vision_pipeline.py` ; squelette, il s'arrête en listant ce qui manque
-tant que la partie 2 de B6 (auto-encodeur) n'est pas faite.
+**Pipeline DL** : `uv run python scripts/run_vision_pipeline.py` (voir la section B6 partie 2 ci-dessous).
 
 **Tests** : `uv run pytest -q`.
 
@@ -341,6 +341,30 @@ Puis ouvrir `IA_B6_Vision_Donnees.ipynb` et **Run All** (environ 30 s) :
 - Figures dans `reports/vision/figures/`.
 
 Importer albumentations via `indusense.vision` : le package coupe sa vérification de version en ligne.
+
+### B6 (partie 2) — Auto-encodeur et détection d'anomalies
+
+Synthèse et analyse critique : [docs/B6_AUTOENCODEUR.md](docs/B6_AUTOENCODEUR.md) ; plan :
+[docs/PLAN_B6_AE.md](docs/PLAN_B6_AE.md) ; choix : [docs/FORMULAIRE_B6_AE.md](docs/FORMULAIRE_B6_AE.md) ; modèle :
+`model-ae-v1` ([docs/MODEL_VERSIONS.md](docs/MODEL_VERSIONS.md)).
+
+- **PyTorch 2.15 (CPU)** au lieu de Keras / TensorFlow (indisponible pour Python 3.15).
+- 4 auto-encodeurs (goulot large / étroit × perte MSE / SSIM), 200 époques, suivis par MLflow (`indusense-vision`)
+  et CodeCarbon (0,65 gCO₂eq au total).
+- Choix **avant le test**, sur des faux défauts dessinés sur la validation : goulot large, perte SSIM, carte MSE.
+- **Test (lu une fois) : AUROC image 0,30**, sous le hasard ; AUROC pixel 0,72. Le modèle recopie les défauts (piège
+  de l'identité) : **non utilisable** pour trier des pièces. Pistes : PatchCore / PaDiM, validation sur de vrais
+  défauts.
+
+```bash
+uv run python scripts/run_vision_pipeline.py                  # combinaison retenue : ~10 min, même modèle (md5) à chaque relance
+uv run python scripts/run_vision_pipeline.py --variant B --loss mse --map mse   # une autre combinaison
+uv run dvc pull models/ae_v1.dvc                              # le modèle model-ae-v1 depuis la réserve DVC locale
+```
+
+Sorties : `reports/vision/pipeline/<catégorie>/<run>/` (run.json, tableaux du test, heatmaps) et
+`models/vision/pipeline/` (hors Git) ; run MLflow `indusense-vision-pipeline`, remplacé à chaque relance. Puis ouvrir
+`IA_B6_AutoEncodeur.ipynb` et **Run All** (les 4 modèles de l'étude sont relus, ou réentraînés s'ils manquent).
 
 ## Étape 6 — Versionner avec Git
 

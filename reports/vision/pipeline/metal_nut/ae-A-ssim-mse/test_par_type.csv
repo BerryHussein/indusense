@@ -1,0 +1,6 @@
+run,carte,classe,images,au-dessus du seuil,score médian
+ae-A-ssim,mse,bent,25,0,0.016737931995110998
+ae-A-ssim,mse,color,22,1,0.016953946502980915
+ae-A-ssim,mse,flip,23,0,0.01582295360435655
+ae-A-ssim,mse,good,22,1,0.017747874562946717
+ae-A-ssim,mse,scratch,23,0,0.016553184586854914

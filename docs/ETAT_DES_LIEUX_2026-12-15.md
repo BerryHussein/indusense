@@ -1,7 +1,8 @@
 # État des lieux — travail du 15/12/2026
 
-_Projet indusense — point arrêté le 15/12/2026, fin de journée. Module traité : **B6 (partie 1) — préparation des
-données images** (consigne `b6_deep_learning_donnees.md`)._
+_Projet indusense — point arrêté le 15/12/2026, fin de journée. Modules traités : **B6 (partie 1) — préparation des
+données images** (consigne `b6_deep_learning_donnees.md`) et **B6 (partie 2) — auto-encodeur et détection
+d'anomalies** (consigne `b6_deep_learning_auto_encodeur.md`, section 10)._
 
 ## En bref
 
@@ -20,6 +21,9 @@ données images** (consigne `b6_deep_learning_donnees.md`)._
 - **Tests** : **86 OK** (`uv run pytest -q`), contre 75 le 14/12.
 - **Notebook** `IA_B6_Vision_Donnees.ipynb` : parties 1 et 2, 26 cellules, exécuté sans erreur en 24 s.
 - **Les 4 livrables de la consigne sont faits** (voir section 6).
+
+> **Partie 2 en une phrase** : la chaîne auto-encodeur est complète, reproductible et versionnée, mais le modèle
+> **ne détecte pas les défauts réels** (AUROC image 0,30 sur le test, sous le hasard). Voir section 10.
 
 Problème posé : repérer les défauts visuels des pièces sans défauts annotés. On prépare les images pour un
 auto-encodeur (partie 2) qui n'apprendra que des pièces saines.
@@ -125,26 +129,57 @@ transformation écartée à côté du défaut qu'elle imite).
 | `data/mvtec/metal_nut/` | images et masques MVTec AD | non (DVC, pointeur `metal_nut.dvc` dans Git) |
 | `data/manifests/mvtec_metal_nut.csv` | manifeste md5 des 428 fichiers | oui |
 | `reports/vision/figures/` | les 4 figures de B6 | oui |
-| `src/indusense/vision/` | `dataset.py`, `augment.py`, `figures.py` (codés) ; `model.py`, `train.py` (squelettes) | oui |
+| `src/indusense/vision/` | `dataset.py`, `augment.py`, `figures.py`, `model.py`, `train.py`, `anomaly.py`, `synthetic.py` | oui |
 
-Aucun modèle n'a été entraîné ni téléchargé aujourd'hui.
+Pour la partie 2, voir la section 10.
 
 ## 8. État de Git
 
 | Branche | Créée depuis | Sur GitHub |
 |---|---|---|
+| `feature/b6-auto-encodeur` | `feature/b6-vision-donnees` | **non poussée** (attend l'accord) |
 | `feature/b6-vision-donnees` | `feature/b7-optimisation-explicabilite` | **à jour** (`eaa374d`) |
 | `feature/b7-optimisation-explicabilite` | `feature/ml-optimisation` | à jour (`6134576`) |
 
 - Lien pour le formateur : https://github.com/BerryHussein/indusense/tree/feature/b6-vision-donnees
-- Tags : `gold-v1`, `model-v1`, `model-v2`, et **`mvtec-metal-nut-v1`** (nouveau, poussé).
+- Tags : `gold-v1`, `model-v1`, `model-v2`, **`mvtec-metal-nut-v1`** (nouveau, poussé) et
+  **`model-ae-v1`** (nouveau, local).
 - Aucune PR ouverte : elles attendent la validation du formateur.
 
 ## 9. Reste à faire
 
-1. **B6 partie 2** : auto-encodeur convolutif en PyTorch, entraîné sur les 176 saines augmentées ; seuil réglé sur les
-   44 saines de validation ; évaluation sur les 115 images de test avec les masques. Puis compléter `vision/model.py`,
-   `train.py` et le pipeline DL.
+1. **B6 partie 2 faite** (section 10) : pousser `feature/b6-auto-encodeur` et le tag `model-ae-v1` avec accord.
+   Si la détection doit fonctionner : essayer PatchCore / PaDiM (nécessite un modèle pré-entraîné, donc un accord
+   pour le téléchargement).
 2. Après validation du formateur : ouvrir les PR de B6, de B7 et des branches précédentes.
 3. Toujours en attente du 14/12 : confirmer la décision SHAP (garder `model-v2`, puis gold-v2) ; B8 (note
    d'arbitrage et model card).
+
+---
+
+## 10. B6 (partie 2) — auto-encodeur et détection d'anomalies
+
+| Phase | Contenu | Statut | Commit |
+|---|---|---|---|
+| Plan, formulaire | Plan `docs/PLAN_B6_AE.md`, Q13 à Q26 (toutes les recommandations) | ✅ | `c95b844` |
+| B6-5 | PyTorch 2.15 CPU, reproductibilité, aucune sortie réseau | ✅ | `3e12e99` |
+| B6-6 | Auto-encodeur 3 conv / 3 déconv, `summary`, SSIM | ✅ | `033b9ca` |
+| B6-7 | 4 variantes (2 goulots × MSE / SSIM), 200 époques, MLflow, CodeCarbon | ✅ | `5148b72` |
+| B6-8 | Faux défauts de validation, seuil, choix figé avant le test | ✅ | `fd7dcef` |
+| B6-9 | Test lu une fois, heatmaps, AUROC, analyse critique | ✅ | `9d53f21` |
+| B6-10 | Pipeline DL idempotent, DVC `model-ae-v1`, synthèse, README | ✅ | ce commit |
+
+- **Branche** `feature/b6-auto-encodeur`, créée depuis `feature/b6-vision-donnees`, **non poussée**.
+- **Notebook** `IA_B6_AutoEncodeur.ipynb` : 52 cellules, exécuté sans erreur. **Tests : 105 OK.**
+- **Modèles** : A (filtres 32/64/128, 186 371 paramètres, ratio 1,5) et B (32/64/8, 48 011 paramètres, ratio 24).
+  Entraînement : 29 min en tout sur CPU, 0,65 gCO₂eq.
+- **Choix avant le test** (faux défauts dessinés sur les 44 saines de validation) : A entraîné en SSIM, noté en carte
+  MSE, AUROC validation 0,798 ; seuil 0,0210 (99ᵉ centile des saines de validation).
+- **Test (lu une fois)** : AUROC image **0,300** (IC 90 % 0,18 – 0,43), AUROC pixel 0,717 ; matrice
+  [[21, 1], [92, 1]] : 1 défaut détecté sur 93.
+- **Pourquoi** : le modèle recopie aussi les défauts (piège de l'identité), le score suit la luminosité des pièces,
+  et les faux défauts de validation, trop contrastés, ont trompé le choix. Pistes : PatchCore / PaDiM, score limité à
+  la pièce, normalisation de luminosité, validation sur de vrais défauts réservés.
+- **Industrialisation** : `uv run python scripts/run_vision_pipeline.py` refait tout et redonne les mêmes poids
+  (md5 `25c76d15…`) ; `models/ae_v1` en DVC avec une fiche « NON utilisable » ; tag local `model-ae-v1`.
+- Synthèse : [docs/B6_AUTOENCODEUR.md](B6_AUTOENCODEUR.md) ; version : [docs/MODEL_VERSIONS.md](MODEL_VERSIONS.md).

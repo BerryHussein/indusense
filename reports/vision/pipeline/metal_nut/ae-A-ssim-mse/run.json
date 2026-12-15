@@ -1,0 +1,25 @@
+{
+  "run": "ae-A-ssim",
+  "carte": "mse",
+  "catégorie": "metal_nut",
+  "époques": 200,
+  "img_size": 128,
+  "lots": 32,
+  "graine": 0,
+  "md5 du modèle": "25c76d150b37a122c528529bdc49718a",
+  "modèle": "models/vision/pipeline/metal_nut/ae-A-ssim/model.pt",
+  "seuil (validation)": 0.021049202095147216,
+  "AUROC image": 0.300097751710655,
+  "IC 90 %": [
+    0.18277126099706742,
+    0.4306207233626589
+  ],
+  "AUROC pixel": 0.7166864293689896,
+  "défauts détectés": 1,
+  "défauts": 93,
+  "fausses alertes": 1,
+  "saines": 22,
+  "durée d'entraînement (s)": 521.5,
+  "gCO2eq": 0.1896771537512472,
+  "retenu en B6-8": true
+}

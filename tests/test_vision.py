@@ -110,18 +110,71 @@ def script():
 
 def test_options_du_script(script):
     a = script.parse_args([])
-    assert (a.epochs, a.img_size, a.batch_size, a.loss) == (200, 128, 32, "mse")
-    with pytest.raises(SystemExit) as e:
-        script.parse_args(["--epochs", "0"])
-    assert e.value.code == 2
+    assert (a.epochs, a.img_size, a.batch_size) == (200, 128, 32)
+    assert (a.variant, a.loss, a.map) == model.CHOSEN                       # combinaison retenue en B6-8
+    for bad in (["--epochs", "0"], ["--img-size", "100"], ["--variant", "C"]):
+        with pytest.raises(SystemExit) as e:
+            script.parse_args(bad)
+        assert e.value.code == 2
 
 
-def test_script_s_arrete_proprement_sans_b6(script, fake_mvtec, capsys):
+def test_script_s_arrete_proprement_sans_donnees(script, tmp_path, capsys):
     with pytest.raises(SystemExit) as e:
-        script.main(["--category", "bottle", "--data-dir", str(fake_mvtec.parent), "--no-mlflow", "--no-carbon"])
+        script.main(["--data-dir", str(tmp_path / "absent"), "--no-mlflow", "--no-carbon"])
     assert e.value.code == script.MISSING_PREREQUISITES
     out = capsys.readouterr().out
-    assert "[OK] données MVTec AD présentes" in out and "partie 2 de B6" in out
+    assert "[--] données MVTec AD présentes" in out and "il manque" in out
+
+
+@pytest.fixture
+def real_mvtec(tmp_path):
+    """Petit jeu MVTec en vraies images PNG : 10 saines d'entraînement, 3 saines et 2 défauts au test, 2 masques."""
+    from PIL import Image
+
+    rng = np.random.default_rng(0)
+    yy, xx = np.mgrid[:48, :48]
+    disk = ((yy - 24) ** 2 + (xx - 24) ** 2) < 15 ** 2
+    root = tmp_path / "toy"
+
+    def write(path, defect=False):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        img = np.full((48, 48, 3), 20, np.uint8)
+        img[disk] = 120 + rng.integers(0, 30, (int(disk.sum()), 3))
+        if defect:
+            img[20:26, 10:30] = 250
+        Image.fromarray(img).save(path)
+
+    for i in range(10):
+        write(root / "train" / "good" / f"{i:03d}.png")
+    for i in range(3):
+        write(root / "test" / "good" / f"{i:03d}.png")
+    for i in range(2):
+        write(root / "test" / "scratch" / f"{i:03d}.png", defect=True)
+        m = np.zeros((48, 48), np.uint8)
+        m[20:26, 10:30] = 255
+        (root / "ground_truth" / "scratch").mkdir(parents=True, exist_ok=True)
+        Image.fromarray(m).save(root / "ground_truth" / "scratch" / f"{i:03d}_mask.png")
+    return root
+
+
+def test_pipeline_de_bout_en_bout_et_idempotent(script, real_mvtec, tmp_path):
+    pytest.importorskip("torch")
+    import json
+
+    argv = ["--category", "toy", "--data-dir", str(real_mvtec.parent), "--epochs", "2", "--img-size", "32",
+            "--batch-size", "4", "--no-carbon", "--out-dir", str(tmp_path / "out")]
+    first = script.main(argv)
+    card = json.loads((first["rapports"] / "run.json").read_text(encoding="utf-8"))
+    second = script.main(argv)
+    assert card["md5 du modèle"] == second["résumé"]["md5 du modèle"]            # même modèle à l'octet
+    assert card["AUROC image"] == second["résumé"]["AUROC image"]
+    assert card["défauts"] == 2 and card["saines"] == 3 and card["retenu en B6-8"] is True
+    for f in ("test_tableau.csv", "test_par_type.csv", "test_confusion.csv", "heatmaps_test.png"):
+        assert (first["rapports"] / f).exists()
+    import mlflow
+
+    exp = mlflow.MlflowClient().get_experiment_by_name(train.PIPELINE_EXPERIMENT)
+    assert len(mlflow.MlflowClient().search_runs([exp.experiment_id])) == 1          # run remplacé, pas cumulé
 
 
 def test_aucune_sortie_reseau_cachee():

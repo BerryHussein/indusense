@@ -1,0 +1,2 @@
+run,carte,retenu,AUROC image,IC 90 % bas,IC 90 % haut,AUROC pixel,seuil (validation),défauts détectés,défauts,fausses alertes,saines
+ae-A-ssim,mse,True,0.300097751710655,0.18277126099706742,0.4306207233626589,0.7166864293689896,0.021049202095147216,1,93,1,22

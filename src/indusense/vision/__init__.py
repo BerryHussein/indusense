@@ -1,6 +1,6 @@
 """Briques Deep Learning (vision, détection d'anomalies sur MVTec AD `metal_nut`).
 
-Squelette posé en B7-7 ; partie 1 de B6 (données) faite ; partie 2 (auto-encodeur) en **PyTorch** : TensorFlow
+Squelette posé en B7-7 ; partie 1 de B6 (données) faite ; partie 2 (auto-encodeur, faite) en **PyTorch** : TensorFlow
 n'existe pas pour Python 3.15 (décisions B6-Q3 et B6-Q14).
 
 | Module | Rôle | État |
@@ -10,7 +10,8 @@ n'existe pas pour Python 3.15 (décisions B6-Q3 et B6-Q14).
 | `figures.py` | figures du notebook | codé (B6 partie 1), complété en partie 2 |
 | `model.py` | auto-encodeur 3 conv / 3 déconv, summary, pertes MSE / SSIM, reproductibilité | codé (B6-5, B6-6) |
 | `train.py` | entraînement + MLflow + CodeCarbon, sauvegarde | codé (B6-7) ; MLflow et CodeCarbon réutilisent `maintenance` |
-| `anomaly.py` | erreur de reconstruction, score, seuil, AUROC, heatmaps | codé et testé (numpy, indépendant du framework) |
+| `anomaly.py` | carte d'erreur (MSE, SSIM), score, seuil, AUROC image / pixel, bootstrap, confusion | codé (B7-7, B6-8, B6-9) |
+| `synthetic.py` | faux défauts sur les saines de validation (choix sans le test) | codé (B6-8) |
 
 """
 
@@ -21,3 +22,4 @@ import os
 os.environ.setdefault("NO_ALBUMENTATIONS_UPDATE", "1")
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 os.environ.setdefault("HF_HUB_DISABLE_IMPLICIT_TOKEN", "1")
+os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")       # message d'aide de MLflow en console (sans réseau)
