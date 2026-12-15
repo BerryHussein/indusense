@@ -144,7 +144,7 @@ Chaque phase se termine par des contrôles **GO / NO GO**, une entrée de journa
   l'utilisateur avant B6-3.
 - Tests : 83 passed (chargement, masques binaires, orientation sur rotation connue, géométrie, données réelles).
 
-### Phase B6-3 — Augmentation (étape 2 de la consigne)
+### Phase B6-3 — Augmentation (étape 2 de la consigne) — ✅ 15/12
 - `augment.make_augmenter` : pipeline Albumentations appliqué **uniquement** aux saines d'entraînement, graine
   fixée (reproductible).
 - Choix **justifiés par les défauts de `metal_nut`** (proposition, à arbitrer en Q8) :
@@ -165,6 +165,18 @@ Chaque phase se termine par des contrôles **GO / NO GO**, une entrée de journa
   fabriquer un défaut. Paragraphe rédigé, sans télécharger de texture (Q9).
 - Contrôle : une augmentation garde la forme et la plage [0, 1] ; deux appels avec la même graine donnent la même
   image ; aucune transformation écartée n'est présente dans le pipeline.
+
+**Résultats (15/12)** — notebook, partie 2 (26 cellules au total, exécuté sans erreur) :
+
+- `vision/augment.py` : `make_augmenter` (Albumentations : `Affine` rotation 0–360°, translation ± 5 %, échelle
+  ± 5 %, coins remplis par la couleur médiane du fond ; `RandomBrightnessContrast` ± 10 %), `augment_images`
+  (graine via `random` et `numpy`), `augmentation_checks` (6 contrôles OK), liste `EXCLUDED`.
+- Figures `b6_augmentations.png` (originale + 8 versions) et `b6_transformations_ecartees.png` (retournement contre
+  `flip`, teinte contre `color`, bruit + flou contre `scratch`).
+- Géométrie remesurée sur les images augmentées : orientations toujours uniformes ; décentrage jusqu'à ± 6 à 8 %
+  (réel : ± 3,5 %), un peu plus large que le réel, sans aspect de défaut.
+- Paragraphe de justification (tableau retenues / écartées) et comparaison objet / texture dans le notebook.
+- Tests : 86 passed (reproductibilité, aucune transformation écartée, plage, fond).
 
 ### Phase B6-4 — Livraison
 - Notebook `IA_B6_Vision_Donnees.ipynb` (Q10) : parties 1 et 2, uniquement des appels au package et des figures.

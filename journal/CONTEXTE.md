@@ -119,6 +119,8 @@ référentiel machines/maintenance).
   - B6-2 fait : chargement 128 × 128 float32 [0, 1], masques binaires, split 176 / 44 / 115, notebook
     `IA_B6_Vision_Donnees.ipynb` partie 1 ; écrous centrés, orientations **uniformes** (symétrie au quart de tour),
     `flip` = image miroir ; la rotation ± 10° de Q8 est à revoir (décision demandée) ; 83 tests.
+  - B6-3 fait : `vision/augment.py` (rotation 0–360° décidée le 15/12, translation / échelle ± 5 %, luminosité /
+    contraste ± 10 % ; écartés : retournements, teinte, flou, bruit, découpe), figures, justification ; 86 tests.
   - Partie 2 (auto-encodeur) prévue en **PyTorch** (TensorFlow indisponible pour Python 3.15).
 
 ## Règles et décisions en vigueur
@@ -205,4 +207,4 @@ référentiel machines/maintenance).
 - [2026-12-08](2026-12-08.md) — rapport des métriques d'évaluation ; ML B5 phases 1 à 7 (préparation, déséquilibre, logistique, réglage sans machine, seuil F2, test, modèle `model-v1` versionné par DVC).
 - [2026-12-09](2026-12-09.md) — comparaison de modèles : plan, formulaire (C1–C7), branche `feature/ml-comparaison`, phases C0 à C5 (forêt aléatoire et gradient boosting contre `model-v1`, rapport `docs/COMPARAISON_ML.md`, `model-v1` gardé) ; optimisation des hyperparamètres : plan, formulaire (O1–O11), branche `feature/ml-optimisation`, phases O0 à O6 (Optuna, validation croisée temporelle, `model-v2`, MLflow, synthèse `docs/OPTIMISATION_ML.md`).
 - [2026-12-14](2026-12-14.md) — B7 : plan, formulaire (Q1–Q16), branche `feature/b7-optimisation-explicabilite`, phase B7-0 (xgboost, shap, codecarbon hors ligne, essai à blanc réseau bloqué), B7-1 à B7-4 (baseline XGBoost, Optuna, CodeCarbon, SHAP), B7-5 (refactor `maintenance/`, 60 tests), B7-6 (pipeline ML en une commande), B7-7 (squelette DL), B7-8 (synthèse : `model-v2` recommandé, test lu une fois).
-- [2026-12-15](2026-12-15.md) — B6 partie 1 : plan, formulaire (Q1–Q12), branche `feature/b6-vision-donnees`, phase B6-0 (groupe `dl`, albumentations 1.4.18, sorties réseau cachées coupées), B6-1 (téléchargement `metal_nut`, manifeste, DVC), B6-2 (chargement, split, géométrie des pièces).
+- [2026-12-15](2026-12-15.md) — B6 partie 1 : plan, formulaire (Q1–Q12), branche `feature/b6-vision-donnees`, phase B6-0 (groupe `dl`, albumentations 1.4.18, sorties réseau cachées coupées), B6-1 (téléchargement `metal_nut`, manifeste, DVC), B6-2 (chargement, split, géométrie des pièces), B6-3 (augmentation, rotation 0–360°).

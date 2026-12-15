@@ -92,7 +92,7 @@ def test_categorie_par_defaut_et_obligatoire(tmp_path, monkeypatch):
 
 
 def test_parties_b6_signalees():
-    for call in (lambda: augment.make_augmenter(128),
+    for call in (
                  lambda: model.make_autoencoder(128), lambda: train.fit(None, None, None, 1, 1),
                  lambda: train.reconstruct(None, None), lambda: train.save(None, None, {})):
         with pytest.raises(NotImplementedError, match="B6"):
@@ -218,3 +218,35 @@ def test_donnees_reelles_preparees():
     prep = dataset.prepare()
     assert {k: v.shape[0] for k, v in prep["images"].items()} == {"train": 176, "valid": 44, "test": 115}
     assert dataset.prepare_checks(prep)["ok"].all()
+
+
+# ------------------------------------------------------------------ augmentation (B6-3)
+
+def _nut_like(n=6, size=64):
+    import cv2
+    imgs = np.full((n, size, size, 3), 0.08, dtype=np.float32)
+    for k in range(n):
+        cv2.circle(imgs[k], (size // 2, size // 2), size // 3, (0.7, 0.75, 0.7), -1)
+        cv2.rectangle(imgs[k], (size // 2 - 2, 4), (size // 2 + 2, size // 2), (0.9, 0.9, 0.9), -1)
+    return imgs
+
+
+def test_augmentation_reproductible_et_sans_transformation_ecartee():
+    imgs = _nut_like()
+    aug = augment.make_augmenter(img_size=64, background=augment.background_color(imgs))
+    chk = augment.augmentation_checks(imgs, aug, seed=0)
+    assert chk["ok"].all(), chk
+    assert augment.transform_names(aug) == ["Affine", "RandomBrightnessContrast"]
+    assert augment.ROTATE == (-180, 180)                         # décision Q8 révisée le 15/12
+
+
+def test_augmentation_copies_et_plage():
+    imgs = _nut_like(3)
+    out = augment.augment_images(imgs, augment.make_augmenter(img_size=64), copies=4, seed=1)
+    assert out.shape == (12, 64, 64, 3) and out.dtype == np.float32
+    assert out.min() >= 0 and out.max() <= 1
+
+
+def test_fond_mesure_sur_pixels_sombres():
+    imgs = _nut_like(2)
+    assert augment.background_color(imgs) == pytest.approx((0.08, 0.08, 0.08), abs=1e-6)

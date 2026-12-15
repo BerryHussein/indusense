@@ -69,3 +69,60 @@ def geometry_figure(geo: pd.DataFrame, angles: np.ndarray, sym: int = 4):
     fig.suptitle("Géométrie des 176 pièces saines d'entraînement : ce qui varie vraiment d'une photo à l'autre")
     fig.tight_layout()
     return fig
+
+
+def augmentations(image: np.ndarray, augmenter, n: int = 8, seed: int = 0):
+    """Figure 2 de la consigne : une pièce saine originale et `n` versions augmentées (même graine → même figure)."""
+    import matplotlib.pyplot as plt
+
+    from indusense.vision import augment
+
+    aug = augment.augment_images(image[None], augmenter, n, seed)
+    cols = (n + 1 + 1) // 2
+    fig, axes = plt.subplots(2, cols, figsize=(2.6 * cols, 6.2))
+    for ax in axes.ravel():
+        ax.axis("off")
+    axes[0, 0].imshow(image)
+    axes[0, 0].set_title("originale", fontsize=10, color="tab:blue")
+    for k in range(n):
+        ax = axes.ravel()[k + 1]
+        ax.imshow(aug[k])
+        ax.set_title(f"augmentée {k + 1}", fontsize=9)
+    fig.suptitle("Augmentation des saines : rotation 0–360°, translation / échelle ± 5 %, luminosité / contraste ± 10 %")
+    fig.tight_layout(h_pad=2.0)
+    return fig
+
+
+def rejected(image: np.ndarray, prep: dict, seed: int = 0):
+    """Pourquoi certaines transformations sont écartées : chacune à côté du défaut réel qu'elle imite."""
+    import random
+
+    import albumentations as A
+    import matplotlib.pyplot as plt
+
+    rows_te, te = prep["rows"]["test"], prep["images"]["test"]
+
+    def defect(name):
+        return te[int(rows_te.index[rows_te["classe"] == name][0])]
+
+    def apply(t):
+        random.seed(seed)
+        np.random.seed(seed)
+        return np.clip(A.Compose([t])(image=image)["image"], 0, 1)
+
+    panels = [
+        ("retournement (miroir)", apply(A.HorizontalFlip(p=1)), "défaut réel : flip", defect("flip")),
+        ("teinte / saturation", apply(A.HueSaturationValue(hue_shift_limit=(15, 15), sat_shift_limit=(0.15, 0.15),
+                                                             val_shift_limit=0, p=1)), "défaut réel : color", defect("color")),
+        ("bruit + flou", apply(A.Compose([A.GaussNoise(var_limit=(0.002, 0.002), p=1), A.Blur(blur_limit=(5, 5), p=1)])),
+         "défaut réel : scratch (texture fine)", defect("scratch")),
+    ]
+    fig, axes = plt.subplots(len(panels), 3, figsize=(8, 2.7 * len(panels)))
+    for r, (t_name, t_img, d_name, d_img) in enumerate(panels):
+        for c, (img, title) in enumerate(((image, "saine originale"), (t_img, f"écartée : {t_name}"), (d_img, d_name))):
+            axes[r, c].imshow(img)
+            axes[r, c].set_title(title, fontsize=9, color="tab:red" if c == 1 else "black")
+            axes[r, c].axis("off")
+    fig.suptitle("Transformations écartées : chacune rapproche une pièce saine d'un défaut réel")
+    fig.tight_layout()
+    return fig
