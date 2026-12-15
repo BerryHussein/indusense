@@ -25,6 +25,8 @@ mlruns/
 mlartifacts/
 optuna.db
 
-# Deep Learning (B6 / B7-7) : images MVTec AD et modèles entraînés, jamais dans Git (DVC si besoin)
-data/mvtec/
+# Deep Learning (B6) : images MVTec AD (suivies par DVC : seul metal_nut.dvc est dans Git) et modèles entraînés
+data/mvtec/*
+!data/mvtec/*.dvc
+!data/mvtec/.gitignore
 models/vision/

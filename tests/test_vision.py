@@ -133,3 +133,36 @@ def test_aucune_sortie_reseau_cachee():
     import indusense.vision  # noqa: F401
     assert os.environ["NO_ALBUMENTATIONS_UPDATE"] == "1"
     assert os.environ["HF_HUB_DISABLE_TELEMETRY"] == "1"
+
+
+# ------------------------------------------------------------------ téléchargement et manifeste (B6-1)
+
+def test_manifeste_et_verification(fake_mvtec):
+    (fake_mvtec / "train" / "good" / "000.png").write_bytes(b"a")
+    m = dataset.build_manifest(fake_mvtec)
+    assert len(m) == 17 and list(m.columns) == ["fichier", "octets", "md5"]     # 10 + 5 + 2 masques
+    assert dataset.verify(fake_mvtec, m)["ok"]
+    (fake_mvtec / "train" / "good" / "000.png").write_bytes(b"b")               # fichier modifié
+    (fake_mvtec / "train" / "good" / "001.png").unlink()                        # fichier manquant
+    v = dataset.verify(fake_mvtec, m)
+    assert not v["ok"] and v["modifiés"] == ["train/good/000.png"] and v["manquants"] == ["train/good/001.png"]
+
+
+def test_revision_figee_et_manifeste_versionne():
+    """La source est figée (commit du miroir) et le manifeste attendu est dans le dépôt."""
+    assert len(config.MVTEC_HF_REVISION) == 40
+    m = dataset.manifest_file()
+    assert m.exists() and m.is_relative_to(config.PROJECT_ROOT)
+    import pandas as pd
+    t = pd.read_csv(m)
+    assert len(t) == 428 and t["md5"].str.fullmatch(r"[0-9a-f]{32}").all()
+
+
+def test_script_telechargement_exige_un_jeu(capsys):
+    spec = importlib.util.spec_from_file_location("download_data", config.PROJECT_ROOT / "scripts" / "download_data.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    with pytest.raises(SystemExit) as e:
+        mod.parse_args([])
+    assert e.value.code == 2
+    assert mod.parse_args(["--mvtec"]).revision == config.MVTEC_HF_REVISION

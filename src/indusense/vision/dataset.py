@@ -72,6 +72,53 @@ def split(inv: pd.DataFrame, seed: int | None = None, valid_share: float = VALID
             "test": inv[inv["partie"] == "test"].reset_index(drop=True)}
 
 
+# ------------------------------------------------------------------ téléchargement et manifeste (B6-1)
+
+def manifest_file(category: str | None = None) -> Path:
+    return config.MVTEC_MANIFEST_DIR / f"mvtec_{category or config.MVTEC_CATEGORY}.csv"
+
+
+def md5(path: Path) -> str:
+    import hashlib
+    h = hashlib.md5()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def build_manifest(root: Path) -> pd.DataFrame:
+    """Une ligne par fichier image de la catégorie : chemin relatif, taille, md5. Tri déterministe."""
+    root = Path(root)
+    files = sorted(p for p in root.rglob("*") if p.is_file() and p.suffix.lower() in IMAGE_SUFFIXES)
+    return pd.DataFrame([{"fichier": p.relative_to(root).as_posix(), "octets": p.stat().st_size, "md5": md5(p)}
+                         for p in files], columns=["fichier", "octets", "md5"])
+
+
+def verify(root: Path, expected: pd.DataFrame) -> dict:
+    """Compare les fichiers présents au manifeste attendu : manquants, en trop, modifiés."""
+    have = build_manifest(root).set_index("fichier") if Path(root).is_dir() else pd.DataFrame(columns=["octets", "md5"])
+    exp = expected.set_index("fichier")
+    missing = sorted(set(exp.index) - set(have.index))
+    extra = sorted(set(have.index) - set(exp.index))
+    common = exp.index.intersection(have.index)
+    changed = sorted(common[(exp.loc[common, "md5"] != have.loc[common, "md5"]).to_numpy()])
+    return {"attendus": len(exp), "présents": len(have), "manquants": missing, "en trop": extra, "modifiés": changed,
+            "ok": not (missing or extra or changed)}
+
+
+def download(category: str | None = None, revision: str | None = None, data_dir: Path | None = None) -> Path:
+    """Télécharge une catégorie MVTec AD depuis le miroir Hugging Face, à une **révision figée** (jeu de données,
+    pas un modèle). Les fichiers déjà présents et identiques ne sont pas retéléchargés. Renvoie le dossier."""
+    from huggingface_hub import snapshot_download
+
+    category = category or config.MVTEC_CATEGORY
+    data_dir = Path(data_dir or config.MVTEC_DIR)
+    snapshot_download(repo_id=config.MVTEC_HF_REPO, repo_type="dataset", revision=revision or config.MVTEC_HF_REVISION,
+                      allow_patterns=[f"{category}/**", "README.md"], local_dir=data_dir)
+    return data_dir / category
+
+
 def load_images(root: Path, rows: pd.DataFrame, img_size: int = config.IMG_SIZE):
     """Images redimensionnées `img_size` × `img_size`, valeurs dans [0, 1] (normalisation de B6)."""
     raise NotImplementedError(B6_TODO)

@@ -83,7 +83,7 @@ Chaque phase se termine par des contrôles **GO / NO GO**, une entrée de journa
   `IMG_SIZE = 128`.
 - Tests : 76 passed (test de la catégorie par défaut et test « aucune sortie réseau cachée » ajoutés).
 
-### Phase B6-1 — Téléchargement et inventaire
+### Phase B6-1 — Téléchargement et inventaire — ✅ 15/12
 - `scripts/download_data.py --mvtec` (nom imposé par la consigne) :
   - télécharge le miroir Hugging Face `MSherbinii/mvtec-ad-metal-nut` dans `data/mvtec/metal_nut/` ;
   - **révision figée** (identifiant de commit du dépôt Hugging Face) : la même commande redonne les mêmes fichiers ;
@@ -94,6 +94,22 @@ Chaque phase se termine par des contrôles **GO / NO GO**, une entrée de journa
   220 saines d'entraînement, 4 défauts (`bent`, `color`, `flip`, `scratch`), un masque par image défectueuse.
 - Versionnement des images : selon Q6 (recommandé : **DVC**, comme le Gold, avec la réserve locale).
 - Fiche des données `docs/DONNEES_MVTEC.md` : source, licence, citation, structure, effectifs, révision, manifeste.
+
+**Résultats (15/12)** — fiche [DONNEES_MVTEC.md](DONNEES_MVTEC.md) :
+
+- Miroir inspecté avant téléchargement (métadonnées seules) : structure MVTec conforme, **166 Mo** (et non ~90 Mo
+  comme l'annonce la consigne), révision `8db7371c…` (13/11/2025) figée dans `config.MVTEC_HF_REVISION`.
+- `scripts/download_data.py --mvtec` (briques `dataset.download`, `build_manifest`, `verify`) : téléchargement
+  limité à `metal_nut/` ; **manifeste md5** `data/manifests/mvtec_metal_nut.csv` (428 images et masques, dans Git) ;
+  relance → « rien à télécharger » ; `--check` réseau coupé → 0 tentative de connexion.
+- Inventaire : 220 saines d'entraînement, 22 saines de test, 93 défauts (bent 25, color 22, flip 23, scratch 23),
+  93 / 93 masques ; images RVB 700 × 700, masques en niveaux de gris ; 4 contrôles OK. Split à graine fixe :
+  176 train / 44 validation / 115 test.
+- **Licence** : la page du miroir indique « MIT », mais les fichiers livrés (`license.txt`, `readme.txt`) sont ceux de
+  MVTec : **CC BY-NC-SA 4.0** retenue, citation Bergmann et al. (CVPR 2019).
+- **DVC** : `data/mvtec/metal_nut.dvc` (430 fichiers, 165,9 Mo), poussé dans la réserve locale ; `.gitignore` ajusté
+  pour garder le pointeur dans Git. Tag `mvtec-metal-nut-v1` posé au commit.
+- Tests : 79 passed (manifeste et vérification, révision figée, options du script).
 
 ### Phase B6-2 — Chargement, normalisation, split (étape 1 de la consigne)
 - `dataset.load_images` : lecture (pillow ou opencv), conversion RVB, **redimensionnement** à la taille retenue (Q4)

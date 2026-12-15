@@ -112,6 +112,10 @@ référentiel machines/maintenance).
   - B6-0 fait : groupe `dl` (albumentations **1.4.18**, scikit-image **0.27.0rc1** : seules versions précompilées
     pour Python 3.15 sous Windows ; opencv, pillow, huggingface_hub) ; vérification de version d'albumentations
     (pypi.org) et télémétrie Hugging Face **coupées** dans `indusense.vision` ; 76 tests.
+  - B6-1 fait : `scripts/download_data.py --mvtec` (miroir Hugging Face, révision `8db7371c…` figée, manifeste md5
+    `data/manifests/mvtec_metal_nut.csv`, idempotent) ; 335 images RVB 700 × 700 + 93 masques ; DVC
+    `data/mvtec/metal_nut.dvc` (réserve locale), tag `mvtec-metal-nut-v1` ; licence **CC BY-NC-SA 4.0** (le « MIT » du
+    miroir est erroné) ; fiche `docs/DONNEES_MVTEC.md` ; 79 tests.
   - Partie 2 (auto-encodeur) prévue en **PyTorch** (TensorFlow indisponible pour Python 3.15).
 
 ## Règles et décisions en vigueur
@@ -198,4 +202,4 @@ référentiel machines/maintenance).
 - [2026-12-08](2026-12-08.md) — rapport des métriques d'évaluation ; ML B5 phases 1 à 7 (préparation, déséquilibre, logistique, réglage sans machine, seuil F2, test, modèle `model-v1` versionné par DVC).
 - [2026-12-09](2026-12-09.md) — comparaison de modèles : plan, formulaire (C1–C7), branche `feature/ml-comparaison`, phases C0 à C5 (forêt aléatoire et gradient boosting contre `model-v1`, rapport `docs/COMPARAISON_ML.md`, `model-v1` gardé) ; optimisation des hyperparamètres : plan, formulaire (O1–O11), branche `feature/ml-optimisation`, phases O0 à O6 (Optuna, validation croisée temporelle, `model-v2`, MLflow, synthèse `docs/OPTIMISATION_ML.md`).
 - [2026-12-14](2026-12-14.md) — B7 : plan, formulaire (Q1–Q16), branche `feature/b7-optimisation-explicabilite`, phase B7-0 (xgboost, shap, codecarbon hors ligne, essai à blanc réseau bloqué), B7-1 à B7-4 (baseline XGBoost, Optuna, CodeCarbon, SHAP), B7-5 (refactor `maintenance/`, 60 tests), B7-6 (pipeline ML en une commande), B7-7 (squelette DL), B7-8 (synthèse : `model-v2` recommandé, test lu une fois).
-- [2026-12-15](2026-12-15.md) — B6 partie 1 : plan, formulaire (Q1–Q12), branche `feature/b6-vision-donnees`, phase B6-0 (groupe `dl`, albumentations 1.4.18, sorties réseau cachées coupées).
+- [2026-12-15](2026-12-15.md) — B6 partie 1 : plan, formulaire (Q1–Q12), branche `feature/b6-vision-donnees`, phase B6-0 (groupe `dl`, albumentations 1.4.18, sorties réseau cachées coupées), B6-1 (téléchargement `metal_nut`, manifeste, DVC).
