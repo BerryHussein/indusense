@@ -31,6 +31,7 @@ THREADS = 6
 
 VARIANTS = {"A": (32, 64, 128), "B": (32, 64, 8)}       # B6-Q15 : goulot large (piège) / goulot étroit
 DEFAULT_VARIANT = "B"
+CHOSEN = None              # (variante, perte) retenue en B6-8 sur les faux défauts de validation, avant le test
 KERNEL, STRIDE = 3, 2
 LOSSES = ("mse", "ssim")
 

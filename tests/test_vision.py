@@ -91,12 +91,10 @@ def test_categorie_par_defaut_et_obligatoire(tmp_path, monkeypatch):
         dataset.category_dir(None, tmp_path)
 
 
-def test_parties_b6_signalees():
-    for call in (
-                 lambda: train.fit(None, None, None, 1, 1),
-                 lambda: train.reconstruct(None, None), lambda: train.save(None, None, {})):
-        with pytest.raises(NotImplementedError, match="B6"):
-            call()
+def test_plus_aucun_squelette():
+    """B6-7 : tout le package vision est écrit ; un appel incomplet est refusé avec une vraie erreur."""
+    with pytest.raises(ValueError, match="requis"):
+        train.fit(None, None, None, 1, 1)
 
 
 # ------------------------------------------------------------------ script
@@ -111,7 +109,7 @@ def script():
 
 def test_options_du_script(script):
     a = script.parse_args([])
-    assert (a.epochs, a.img_size, a.batch_size, a.loss) == (30, 128, 32, "mse")
+    assert (a.epochs, a.img_size, a.batch_size, a.loss) == (200, 128, 32, "mse")
     with pytest.raises(SystemExit) as e:
         script.parse_args(["--epochs", "0"])
     assert e.value.code == 2
@@ -337,9 +335,11 @@ def test_pertes_et_conversions():
         model.make_loss("l1")
 
 
-def test_prerequis_entrainement_a_ecrire():
+def test_prerequis_variante_a_choisir():
+    """B6-7 : l'entraînement est écrit ; le pipeline attend encore la variante retenue en B6-8."""
     checks = {c["prérequis"]: c["ok"] for c in train.prerequisites("metal_nut", None)}
-    assert checks["entraînement écrit (vision/train.py, B6)"] is False
+    assert checks["entraînement écrit (vision/train.py, B6)"] is True
+    assert checks["variante retenue (model.CHOSEN, B6-8)"] is (model.CHOSEN is not None)
 
 
 
@@ -353,3 +353,65 @@ def test_figure_du_goulot(tmp_path):
     s = {k: model.summary(model.make_autoencoder(32, filters=k)) for k in model.VARIANTS}
     f = figures.save(figures.bottleneck_figure(s, input_values=3 * 32 * 32), "goulot.png", tmp_path)
     assert f.exists() and f.stat().st_size > 0
+
+
+# ------------------------------------------------------------------ entraînement (B6-7)
+
+def _petit_prep(tmp_path, n_train=8, n_valid=4, size=32):
+    rng = np.random.default_rng(0)
+    imgs = lambda n: (0.1 + 0.6 * rng.random((n, size, size, 3))).astype(np.float32)      # noqa: E731
+    return {"root": tmp_path / "metal_nut", "img_size": size,
+            "images": {"train": imgs(n_train), "valid": imgs(n_valid), "test": imgs(2)}}
+
+
+def test_entrainement_reproductible_et_meilleure_epoque(tmp_path):
+    torch = pytest.importorskip("torch")
+    prep = _petit_prep(tmp_path)
+    runs = []
+    for _ in range(2):
+        net = model.make_autoencoder(32, filters="B", seed=0)
+        aug = augment.make_augmenter(32, 0)
+        h = train.fit(net, prep["images"]["train"], prep["images"]["valid"], epochs=3, batch_size=4, seed=0,
+                      loss="mse", augmenter=aug)
+        runs.append((h, torch.cat([p.flatten() for p in net.parameters()])))
+    (h1, w1), (h2, w2) = runs
+    assert torch.equal(w1, w2) and h1["perte validation"].equals(h2["perte validation"])
+    assert list(h1.columns[:5]) == ["époque", "perte train", "perte validation", "MSE validation", "SSIM validation"]
+    assert h1["meilleure"].sum() == 1
+    assert h1.loc[h1["meilleure"], "perte validation"].iloc[0] == h1["perte validation"].min()
+    with pytest.raises(ValueError):
+        train.fit(net, prep["images"]["train"], prep["images"]["valid"], epochs=0, batch_size=4)
+
+
+def test_reconstruction_sauvegarde_et_rechargement(tmp_path):
+    pytest.importorskip("torch")
+    prep = _petit_prep(tmp_path)
+    out = train.train_variant("B", "ssim", prep, epochs=2, batch_size=4, seed=0, use_mlflow=False,
+                              use_carbon=False, models_dir=tmp_path / "models", reports_dir=tmp_path / "reports")
+    r = out["résultat"]
+    assert r["run"] == "ae-B-ssim" and r["paramètres"] == 48_011 and 1 <= r["meilleure époque"] <= 2
+    rec = train.reconstruct(out["modèle"], prep["images"]["valid"])
+    assert rec.shape == prep["images"]["valid"].shape and rec.min() >= 0 and rec.max() <= 1
+    net, card = train.load(out["fichiers"]["model"].parent)
+    assert card["run"] == "ae-B-ssim" and card["architecture"]["filters"] == [32, 64, 8]
+    assert np.array_equal(train.reconstruct(net, prep["images"]["valid"]), rec)          # mêmes poids rechargés
+    assert (tmp_path / "reports" / train.TRAINING_DIR / "ae-B-ssim_historique.csv").exists()
+
+
+def test_run_mlflow_enregistre_et_remplace(tmp_path):
+    """Le run MLflow s'écrit réellement (noms de paramètres acceptés) et une relance le remplace."""
+    pytest.importorskip("torch")
+    mlflow = pytest.importorskip("mlflow")
+    prep = _petit_prep(tmp_path)
+    kw = dict(epochs=2, batch_size=4, seed=0, use_carbon=False, models_dir=tmp_path / "models",
+              reports_dir=tmp_path / "reports", mlflow_root=tmp_path)
+    first = train.train_variant("B", "mse", prep, **kw)["résultat"]["run MLflow"]
+    second = train.train_variant("B", "mse", prep, **kw)["résultat"]["run MLflow"]
+    client = mlflow.MlflowClient()
+    exp = client.get_experiment_by_name(train.VISION_EXPERIMENT)
+    runs = client.search_runs([exp.experiment_id])
+    assert [r.info.run_id for r in runs] == [second] and first != second
+    run = runs[0]
+    assert run.data.params["learning_rate"] == "0.001" and run.data.params["loss"] == "mse"
+    assert len(client.get_metric_history(second, "valid_loss")) == 2
+

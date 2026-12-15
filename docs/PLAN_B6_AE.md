@@ -124,7 +124,7 @@ L'un des objectifs du TP est de **comprendre pourquoi un auto-encodeur simple pe
 - Prérequis du pipeline DL complétés (« entraînement écrit ») ; il s'arrête maintenant sur la seule absence de
   `train.fit`. Tests : 94 passed.
 
-### Phase B6-7 — Entraînement (étape 2)
+### Phase B6-7 — Entraînement (étape 2) — ✅ 15/12
 - `vision/train.py` :
   - `fit` : Adam ; **augmentation à la volée** sur les saines d'entraînement (nouvelles versions à chaque époque) ;
     perte de validation sur les 44 saines **non augmentées** ; on garde le modèle de la meilleure époque en
@@ -133,8 +133,37 @@ L'un des objectifs du TP est de **comprendre pourquoi un auto-encodeur simple pe
   - `save` : `model.pt` et `card.json` dans `models/vision/` (hors Git).
 - **MLflow** : expérience `indusense-vision`. Chaque run enregistre les paramètres, les pertes par époque, la
   durée et les émissions **CodeCarbon**.
-- **Étude** : 4 entraînements, goulot (A / B) × perte (MSE / SSIM), même graine et même nombre d'époques (Q4).
+- **Étude** : 4 entraînements, goulot (A / B) × perte (MSE / SSIM), même graine et même nombre d'époques (Q15, Q16).
 - Notebook, partie 2 : courbes d'apprentissage, reconstructions de saines de validation, tableau durée / CO₂.
+
+**Résultats (15/12)** — notebook, partie 2 (28 cellules au total, exécuté sans erreur) :
+
+- `vision/train.py` : `fit` (augmentation à la volée, graine + numéro d'époque ; meilleure époque gardée ; MSE et
+  SSIM de validation suivies pour tous), `reconstruct`, `save` / `load` (`model.pt` + `card.json`),
+  `train_variant`, `log_run` (MLflow, run remplacé à la relance), `run_study`, `read_study`.
+- **Q17 révisée** : à 30 époques (6 pas par époque, 180 en tout), perte de validation encore 3 fois plus haute qu'à
+  200 (B-MSE : 0,0043 contre 0,0015). Décision de l'utilisateur : **200 époques** (`config.EPOCHS`).
+
+| Modèle | Paramètres | Meilleure époque | MSE validation | SSIM validation | Durée | gCO₂eq |
+|---|---|---|---|---|---|---|
+| A-MSE | 186 371 | 200 | 0,00087 | 0,884 | 6,2 min | 0,137 |
+| A-SSIM | 186 371 | 198 | **0,00071** | **0,934** | 9,6 min | 0,214 |
+| B-MSE | 48 011 | 200 | 0,00148 | 0,816 | 5,1 min | 0,113 |
+| B-SSIM | 48 011 | 195 | 0,00141 | 0,847 | 8,2 min | 0,182 |
+
+- Total : 29 min, 15,6 Wh, **0,65 gCO₂eq**. Reproductible : A-MSE et B-MSE redonnent exactement les pertes de
+  l'essai de 200 époques fait avant l'étude.
+- Lecture : A reconstruit mieux (16 fois plus de valeurs au goulot) et recopie des détails fins (encoche d'un
+  ergot) que B lisse : comportement de quasi-copie attendu. Les modèles SSIM ont une MSE plus basse que les modèles
+  MSE. Toutes les reconstructions sont floues (grain du métal perdu). Écart train / validation (A-MSE : 0,00057
+  contre 0,00090) : le modèle s'habitue un peu aux 176 pièces malgré l'augmentation.
+- Figures `b6_ae_courbes.png`, `b6_ae_reconstructions.png` ; tableaux `reports/vision/entrainement/` (étude,
+  historiques, émissions) ; modèles dans `models/vision/metal_nut/ae-*/` (hors Git) ; 4 runs MLflow
+  (`indusense-vision`).
+- **Incident** : la première exécution de l'étude a échoué à l'enregistrement MLflow (apostrophe refusée dans un nom
+  de paramètre), après 6 min de calcul. Noms MLflow passés en anglais technique, test qui écrit un vrai run ajouté,
+  étude relancée.
+- Le pipeline DL attend maintenant la seule variante retenue (`model.CHOSEN`, B6-8). Tests : 97 passed.
 
 ### Phase B6-8 — Score, seuil et choix de la variante (étape 3)
 - Score par image : `anomaly.image_scores`, sur la carte d'erreur qui correspond à la perte (MSE ou 1 − SSIM).
@@ -197,7 +226,7 @@ Toutes les propositions recommandées sont retenues ; aucun commentaire libre.
 | Q14 | **torch 2.15.0 CPU** dans le groupe `dl` (seul téléchargement de la partie 2) ; pas de torchvision ; verrou et sorties réseau vérifiés |
 | Q15 | **Deux goulots** : A « large » (32, 64, 128 canaux ; ratio 1,5) et B « étroit » (32, 64, 8 ; ratio 24), toujours 3 conv + 3 déconv |
 | Q16 | Pertes **MSE et SSIM** (4 entraînements) ; SSIM codée dans le projet, vérifiée contre scikit-image |
-| Q17 | **30 époques**, lots de 32, Adam à 1e-3, meilleure époque en validation gardée ; réduit et signalé si plus de ~10 min par entraînement |
+| Q17 | **200 époques** (révisé le 15/12 en B6-7 ; initialement 30), lots de 32, Adam à 1e-3, meilleure époque en validation gardée |
 | Q18 | Choix de la variante sur des **faux défauts dessinés sur les saines de validation** ; variante écrite dans le plan avant la lecture du test |
 | Q19 | Seuil : **99e centile** des scores des 44 saines de validation ; courbe défauts détectés / fausses alertes montrée |
 | Q20 | Score par image : **moyenne du 1 % des pixels les plus mal reconstruits** |

@@ -8,11 +8,10 @@ n'existe pas pour Python 3.15 (décisions B6-Q3 et B6-Q14).
 | `dataset.py` | téléchargement, chargement, normalisation, split, masques, géométrie | codé (B6 partie 1) |
 | `augment.py` | augmentation Albumentations des saines d'entraînement | codé (B6 partie 1) |
 | `figures.py` | figures du notebook | codé (B6 partie 1), complété en partie 2 |
-| `model.py` | auto-encodeur 3 conv / 3 déconv, pertes MSE / SSIM, reproductibilité | `setup_torch` codé (B6-5) ; modèle en B6-6 |
-| `train.py` | entraînement + MLflow + CodeCarbon | B6-7 ; MLflow et CodeCarbon réutilisent `maintenance` |
+| `model.py` | auto-encodeur 3 conv / 3 déconv, summary, pertes MSE / SSIM, reproductibilité | codé (B6-5, B6-6) |
+| `train.py` | entraînement + MLflow + CodeCarbon, sauvegarde | codé (B6-7) ; MLflow et CodeCarbon réutilisent `maintenance` |
 | `anomaly.py` | erreur de reconstruction, score, seuil, AUROC, heatmaps | codé et testé (numpy, indépendant du framework) |
 
-Ce qui reste à écrire lève `NotImplementedError` avec la raison.
 """
 
 import os
@@ -22,5 +21,3 @@ import os
 os.environ.setdefault("NO_ALBUMENTATIONS_UPDATE", "1")
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 os.environ.setdefault("HF_HUB_DISABLE_IMPLICIT_TOKEN", "1")
-
-B6_TODO = "à écrire en B6 partie 2 (auto-encodeur PyTorch) : voir docs/PLAN_B6_AE.md."

@@ -19,7 +19,6 @@ import numpy as np
 import pandas as pd
 
 from indusense import config
-from indusense.vision import B6_TODO
 
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".bmp"}
 GOOD = "good"

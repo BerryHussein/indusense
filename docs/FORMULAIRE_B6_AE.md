@@ -90,6 +90,10 @@ Commentaire : ____
 
 Commentaire : ____
 
+> **Révisé le 15/12 (B6-7)** : à 30 époques (180 pas d'apprentissage), les modèles n'avaient pas convergé (perte de
+> validation 3 fois plus haute qu'à 200). Décision de l'utilisateur après mesure : **200 époques** (6,4 min par
+> entraînement, sous le budget de 10 min).
+
 ### B6-Q21 — Taille des images
 
 - [x] **128 × 128, comme en partie 1** **(recommandé)**

@@ -166,3 +166,52 @@ def bottleneck_figure(summaries: dict[str, pd.DataFrame], input_values: int):
     ax.grid(alpha=0.3, which="both")
     fig.tight_layout()
     return fig
+
+
+RUN_COLORS = {"ae-A-mse": "#d9822b", "ae-A-ssim": "#f0b37e", "ae-B-mse": "#2b6cb0", "ae-B-ssim": "#7fb3e0"}
+
+
+def learning_curves(histories: dict[str, pd.DataFrame]):
+    """Trois panneaux, une courbe par variante : perte d'entraînement et de validation (chaque modèle avec sa propre
+    perte), puis MSE et SSIM de validation (mêmes mesures pour tous : comparables)."""
+    import matplotlib.pyplot as plt
+
+    fig, axes = plt.subplots(1, 3, figsize=(15, 4.3))
+    for name, h in histories.items():
+        c = RUN_COLORS.get(name)
+        axes[0].plot(h["époque"], h["perte train"], color=c, ls=":", lw=1)
+        axes[0].plot(h["époque"], h["perte validation"], color=c, lw=1.6, label=name)
+        axes[1].plot(h["époque"], h["MSE validation"], color=c, lw=1.6, label=name)
+        axes[2].plot(h["époque"], h["SSIM validation"], color=c, lw=1.6, label=name)
+        best = h.loc[h["meilleure"]].iloc[0]
+        axes[0].plot(best["époque"], best["perte validation"], "o", color=c, ms=5)
+    axes[0].set(title="Perte propre à chaque modèle\n(pointillé : train ; plein : validation ; ● meilleure époque)",
+                yscale="log", xlabel="époque")
+    axes[1].set(title="MSE de validation (plus bas = mieux)", yscale="log", xlabel="époque")
+    axes[2].set(title="SSIM de validation (plus haut = mieux)", xlabel="époque")
+    for ax in axes:
+        ax.grid(alpha=0.3, which="both")
+    axes[1].legend(fontsize=9)
+    fig.tight_layout()
+    return fig
+
+
+def reconstructions(images: np.ndarray, recons: dict[str, np.ndarray], idx=(0, 1, 2), title: str = ""):
+    """Une ligne par image : l'original puis la reconstruction de chaque variante (pièces saines de validation)."""
+    import matplotlib.pyplot as plt
+
+    cols = 1 + len(recons)
+    fig, axes = plt.subplots(len(idx), cols, figsize=(2.6 * cols, 2.7 * len(idx)))
+    axes = np.atleast_2d(axes)
+    for r, i in enumerate(idx):
+        axes[r, 0].imshow(images[i])
+        axes[r, 0].set_title("original", fontsize=9)
+        for c, (name, rec) in enumerate(recons.items(), start=1):
+            axes[r, c].imshow(np.clip(rec[i], 0, 1))
+            axes[r, c].set_title(name, fontsize=9)
+    for ax in axes.ravel():
+        ax.axis("off")
+    if title:
+        fig.suptitle(title, fontsize=11)
+    fig.tight_layout()
+    return fig

@@ -35,7 +35,7 @@ VISION_MODELS_DIR = MODELS_DIR / "vision"
 VISION_REPORTS_DIR = PROJECT_ROOT / "reports" / "vision"
 VISION_FIGURES_DIR = VISION_REPORTS_DIR / "figures"
 IMG_SIZE = 128
-EPOCHS = 30
+EPOCHS = 200                 # B6-Q17 révisé le 15/12 : 30 époques = 180 pas seulement, modèles non convergés
 BATCH_SIZE = 32
 
 # Reproductibilité et mesure
