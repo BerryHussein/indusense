@@ -39,17 +39,21 @@ indusense/
 │   ├── maintenance/               # B7 : code ML par responsabilité
 │   │   ├── data.py  model.py  train.py  evaluate.py  tune.py  carbon.py  explain.py
 │   │   └── phases/                # déroulé de chaque exercice : b5, comparison, optimization, b7
-│   ├── vision/                    # B7 : squelette DL (MVTec AD, auto-encodeur à écrire avec B6)
+│   ├── vision/                    # B6 : images MVTec AD (dataset.py, augment.py, figures.py) ; auto-encodeur en partie 2
 │   └── ml.py, ml_compare.py, ml_optimize.py, ml_b7.py   # réexports (compatibilité des notebooks)
 ├── scripts/
 │   ├── run_maintenance_pipeline.py  # pipeline ML en une commande (B7)
-│   └── run_vision_pipeline.py       # pipeline DL (squelette, B7)
+│   ├── run_vision_pipeline.py       # pipeline DL (squelette, B7)
+│   └── download_data.py             # B6 : téléchargement de MVTec AD (--mvtec), révision figée, manifeste md5
 ├── reports/maintenance/           # rapports B7 : référence, carbone, SHAP, arbitrage, sorties du script
+├── reports/vision/figures/        # B6 : figures (saines / défauts, géométrie, augmentations)
 ├── tests/                         # tests pytest (contrats, bronze, réception, maintenance, pipeline, vision)
 ├── dictionary/silver.yaml         # dictionnaire Silver (règles de transformation)
 ├── dictionary/gold.yaml           # dictionnaire Gold (généré depuis gold.py)
 ├── contracts/gold/gold.yaml       # contrat du Gold (contrôlé à l'export)
 ├── data/gold/                     # Gold parquet — octets suivis par DVC, seuls les *.dvc sont dans Git
+├── data/mvtec/                    # B6 : images MVTec AD metal_nut — octets suivis par DVC (metal_nut.dvc dans Git)
+├── data/manifests/                # B6 : manifeste md5 des images (dans Git)
 ├── models/                        # modèles (model.joblib + card.json) — suivis par DVC, seuls les *.dvc dans Git
 ├── .dvc/                          # configuration DVC (réserve locale dans .dvc/config.local, non versionné)
 ├── docs/                          # plans, méthodologies, registres de choix, questions au métier
@@ -60,6 +64,7 @@ indusense/
 ├── IA_Gold.ipynb                  # notebook Gold (parties 1 à 7)
 ├── IA_ML.ipynb                    # notebook ML B5 : premier modèle de prédiction des pannes (parties 1 à 7)
 ├── IA_B7_Optimisation_Explicabilite.ipynb  # B7 : Optuna, CodeCarbon, SHAP, industrialisation, synthèse (parties 1 à 8)
+├── IA_B6_Vision_Donnees.ipynb     # B6 partie 1 : images MVTec AD, préparation et augmentation (parties 1 et 2)
 ├── pyproject.toml / uv.lock       # dépendances (gérées avec uv)
 └── README.md
 ```
@@ -310,10 +315,32 @@ Sorties : `reports/maintenance/pipeline/<modèle>/` (tableau d'arbitrage, émiss
 `models/pipeline/<modèle>/` (hors Git). Relancé, le script redonne les mêmes scores et remplace son run MLflow
 (expérience `indusense-pipeline`).
 
-**Pipeline DL** : `uv run python scripts/run_vision_pipeline.py --category bottle` ; squelette, il s'arrête en listant
-ce qui manque tant que B6 (auto-encodeur, données MVTec AD) n'est pas fait.
+**Pipeline DL** : `uv run python scripts/run_vision_pipeline.py` ; squelette, il s'arrête en listant ce qui manque
+tant que la partie 2 de B6 (auto-encodeur) n'est pas faite.
 
 **Tests** : `uv run pytest -q`.
+
+### B6 (partie 1) — Données images : MVTec AD `metal_nut`
+
+Synthèse et justification des transformations : [docs/B6_DONNEES.md](docs/B6_DONNEES.md) ; fiche des données :
+[docs/DONNEES_MVTEC.md](docs/DONNEES_MVTEC.md) ; plan : [docs/PLAN_B6.md](docs/PLAN_B6.md) ; choix :
+[docs/FORMULAIRE_B6.md](docs/FORMULAIRE_B6.md).
+
+```bash
+uv run python scripts/download_data.py --mvtec           # télécharge metal_nut (166 Mo, révision figée) ou vérifie
+uv run python scripts/download_data.py --mvtec --check   # vérifie le manifeste md5 sans réseau
+dvc pull data/mvtec/metal_nut.dvc                         # variante : depuis la réserve DVC locale
+```
+
+Puis ouvrir `IA_B6_Vision_Donnees.ipynb` et **Run All** (environ 30 s) :
+
+- **Préparation** : 128 × 128, [0, 1], masques binaires ; split 176 train / 44 validation (saines) / 115 test.
+- **Géométrie mesurée** : pièces centrées, orientations uniformes, `flip` = image miroir.
+- **Augmentation** (saines d'entraînement seulement) : rotation 0 à 360°, translation et échelle ± 5 %,
+  luminosité / contraste ± 10 % ; retournements, teinte, flou, bruit et découpe écartés.
+- Figures dans `reports/vision/figures/`.
+
+Importer albumentations via `indusense.vision` : le package coupe sa vérification de version en ligne.
 
 ## Étape 6 — Versionner avec Git
 

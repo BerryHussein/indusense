@@ -178,12 +178,22 @@ Chaque phase se termine par des contrôles **GO / NO GO**, une entrée de journa
 - Paragraphe de justification (tableau retenues / écartées) et comparaison objet / texture dans le notebook.
 - Tests : 86 passed (reproductibilité, aucune transformation écartée, plage, fond).
 
-### Phase B6-4 — Livraison
+### Phase B6-4 — Livraison — ✅ 15/12
 - Notebook `IA_B6_Vision_Donnees.ipynb` (Q10) : parties 1 et 2, uniquement des appels au package et des figures.
 - Figures enregistrées dans `reports/vision/figures/`.
 - Tests pytest `tests/test_vision.py` complétés (chargement, normalisation, masques, split, augmentation).
 - Synthèse courte `docs/B6_DONNEES.md` (paragraphe de justification des transformations, demandé par la consigne),
   README, journal, `CONTEXTE.md`, push avec votre accord.
+
+**Résultats (15/12)** :
+
+- Synthèse [B6_DONNEES.md](B6_DONNEES.md) : ce qui a été fait, paragraphe de justification des transformations
+  (livrable 4), tableau retenues / écartées, réflexion objet / texture, écarts et limites, suite.
+- README : arborescence (`vision/`, `data/mvtec/`, `data/manifests/`, `reports/vision/`, `download_data.py`,
+  notebook) et section « B6 (partie 1) » (téléchargement, vérification, notebook).
+- `scripts/run_vision_pipeline.py` : message d'arrêt mis à jour (données et augmentation prêtes ; restent
+  `model.py` et `train.py`).
+- Vérifications : pytest **86 passed** ; notebook ré-exécuté (26 cellules, 24 s), figures régénérées identiques.
 
 ## 5. Questions pour le formulaire
 

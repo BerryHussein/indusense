@@ -122,7 +122,7 @@ def test_script_s_arrete_proprement_sans_b6(script, fake_mvtec, capsys):
         script.main(["--category", "bottle", "--data-dir", str(fake_mvtec.parent), "--no-mlflow", "--no-carbon"])
     assert e.value.code == script.MISSING_PREREQUISITES
     out = capsys.readouterr().out
-    assert "[OK] données MVTec AD présentes" in out and "B7-Q13" in out
+    assert "[OK] données MVTec AD présentes" in out and "partie 2 de B6" in out
 
 
 def test_aucune_sortie_reseau_cachee():
