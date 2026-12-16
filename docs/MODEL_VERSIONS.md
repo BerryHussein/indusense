@@ -2,6 +2,47 @@
 
 _Une section par version, la plus récente en premier. Chaque version = un commit Git avec le pointeur `models/*.dvc` + un tag `model-vN` ; les octets (modèle + fiche JSON) sont dans le cache DVC et la réserve `../dvc_gold_store`. Fiches générées par `ml.model_version_doc`._
 
+## MODEL-PATCHCORE-V1 — 16/12/2026 (vision, B6 « pour aller plus loin »)
+
+**Décision** : **méthode retenue** pour détecter les défauts de `metal_nut`. Réglages de l'article, figés avant le
+test ; test lu une seule fois (B6-13). Sur le même test et à règle de seuil égale, elle détecte 91 défauts sur 93
+contre 1 pour `model-ae-v1`. **Utilisable pour une démonstration** ; avant un usage réel, mesurer les fausses alertes
+sur beaucoup plus de pièces saines (22 seulement au test). Rapport : `docs/B6_PATCHCORE.md`, notebook
+`IA_B6_PatchCore.ipynb`.
+
+| Élément | Valeur |
+|---|---|
+| Tag Git | `model-patchcore-v1` |
+| Code (commit qui a produit la banque) | `1a3db1f` (B6-12) |
+| `models/patchcore_v1/` (DVC md5) | `0d2712cc2702470ad16c6524d3b3064d.dir` ; `bank.pt` md5 `5eb0cf834a0a0a8158edfbde9316822b` |
+| Réseau pré-entraîné | WideResNet-50-2, ImageNet (torchvision `IMAGENET1K_V1`, licence BSD-3) ; `models/backbones/` (DVC `models/backbones.dvc`), SHA-256 `95faca4d…` ; 68 883 240 paramètres, **figés** |
+| Données | `mvtec-metal-nut-v1` ; banque construite sur les 176 saines d'entraînement (sans augmentation), seuil sur les 44 saines de validation, 115 images de test |
+| Méthode | PatchCore (Roth et al., 2022) : caractéristiques `layer2` + `layer3` (voisinage 3 × 3, 1 024 valeurs), 224 × 224 ; 137 984 patchs → coreset 10 % = **13 798** patchs (56,5 Mo) |
+| Score | distance de chaque patch à son plus proche voisin dans la banque ; carte agrandie et lissée (sigma 4) ; score d'image = pire patch |
+| Seuil de décision | 1,7118 (99e centile des 44 saines de validation) |
+| Construction | 3,6 min sur processeur, 1,8 Wh, 0,08 gCO₂eq ; reproductible à l'octet (même md5) |
+| Environnement | Python 3.15.2, torch 2.15.0 et torchvision 0.29.2 (CPU), 6 threads, algorithmes déterministes |
+
+| Mesure | Validation (faux défauts, contrôle) | Test (défauts réels) |
+|---|---|---|
+| AUROC image | 0,994 | **0,998** (IC 90 % 0,994 – 1,00) |
+| AUROC pixel | 0,988 | 0,990 |
+| Défauts détectés au seuil | — | **91 / 93** |
+| Fausses alertes au seuil | — | 1 / 22 |
+| AUROC par défaut | rayure 1,00, tache 1,00, déformation 0,98 | `bent` 1,00, `color` 0,996, `flip` 1,00, `scratch` 0,996 |
+
+**Limites connues** : les 3 erreurs du test sont au ras du seuil (une petite tache sombre, une rayure diffuse, une
+saine) ; taux de fausses alertes mesuré sur 22 saines seulement ; une seule catégorie testée ; dépend d'un réseau
+appris sur ImageNet (usage de recherche) et d'un téléchargement unique ; 195 Mo à déployer (réseau + banque).
+
+**Utilisation** : `bank, card = indusense.vision.patchcore.load("models/patchcore_v1")` ;
+`s = patchcore.score(bank, x)` ; alerte si `s["scores"] >= 1.7118`. Images (n, 224, 224, 3) en float32 dans [0, 1],
+préparées par `dataset.prepare(img_size=224)`. Le réseau est lu dans `models/backbones/`, sans réseau.
+
+**Retrouver cette version** : `git switch --detach model-patchcore-v1` puis
+`uv run dvc pull models/backbones.dvc models/patchcore_v1.dvc`. Régénérer :
+`uv run python scripts/run_vision_pipeline.py --method patchcore` (même md5).
+
 ## MODEL-AE-V1 — 15/12/2026 (vision, B6)
 
 **Décision** : modèle de **référence pédagogique** de B6 partie 2, choisi en B6-8 sur des faux défauts de validation,

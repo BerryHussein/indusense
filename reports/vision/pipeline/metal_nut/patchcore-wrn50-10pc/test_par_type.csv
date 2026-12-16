@@ -1,0 +1,6 @@
+run,carte,classe,images,au-dessus du seuil,score médian,AUROC contre les saines
+patchcore-wrn50-10pc,patchcore,bent,25,25,2.2359354496002197,1.0
+patchcore-wrn50-10pc,patchcore,color,22,21,2.221027135848999,0.9958677685950413
+patchcore-wrn50-10pc,patchcore,flip,23,23,2.4450292587280273,1.0
+patchcore-wrn50-10pc,patchcore,good,22,1,1.5238935947418213,
+patchcore-wrn50-10pc,patchcore,scratch,23,22,2.0945916175842285,0.9960474308300395

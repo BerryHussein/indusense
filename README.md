@@ -39,11 +39,11 @@ indusense/
 │   ├── maintenance/               # B7 : code ML par responsabilité
 │   │   ├── data.py  model.py  train.py  evaluate.py  tune.py  carbon.py  explain.py
 │   │   └── phases/                # déroulé de chaque exercice : b5, comparison, optimization, b7
-│   ├── vision/                    # B6 : MVTec AD (dataset, augment), auto-encodeur PyTorch (model, train), anomaly, synthetic, figures
+│   ├── vision/                    # B6 : MVTec AD (dataset, augment), auto-encodeur PyTorch (model, train), anomaly, synthetic, patchcore, figures
 │   └── ml.py, ml_compare.py, ml_optimize.py, ml_b7.py   # réexports (compatibilité des notebooks)
 ├── scripts/
 │   ├── run_maintenance_pipeline.py  # pipeline ML en une commande (B7)
-│   ├── run_vision_pipeline.py       # B6 : pipeline DL en une commande (auto-encodeur retenu, test, heatmaps)
+│   ├── run_vision_pipeline.py       # B6 : pipeline DL en une commande (auto-encodeur retenu ou --method patchcore)
 │   └── download_data.py             # B6 : téléchargement de MVTec AD (--mvtec), révision figée, manifeste md5
 ├── reports/maintenance/           # rapports B7 : référence, carbone, SHAP, arbitrage, sorties du script
 ├── reports/vision/                # B6 : figures/, entrainement/ (étude, émissions), evaluation/ (test), pipeline/
@@ -66,6 +66,7 @@ indusense/
 ├── IA_B7_Optimisation_Explicabilite.ipynb  # B7 : Optuna, CodeCarbon, SHAP, industrialisation, synthèse (parties 1 à 8)
 ├── IA_B6_Vision_Donnees.ipynb     # B6 partie 1 : images MVTec AD, préparation et augmentation (parties 1 et 2)
 ├── IA_B6_AutoEncodeur.ipynb       # B6 partie 2 : auto-encodeur, entraînement, seuil, heatmaps, évaluation (parties 1 à 4)
+├── IA_B6_PatchCore.ipynb          # B6 pour aller plus loin : PatchCore, test, comparaison avec l'auto-encodeur (parties 0 à 5)
 ├── pyproject.toml / uv.lock       # dépendances (gérées avec uv)
 └── README.md
 ```
@@ -365,6 +366,28 @@ uv run dvc pull models/ae_v1.dvc                              # le modèle model
 Sorties : `reports/vision/pipeline/<catégorie>/<run>/` (run.json, tableaux du test, heatmaps) et
 `models/vision/pipeline/` (hors Git) ; run MLflow `indusense-vision-pipeline`, remplacé à chaque relance. Puis ouvrir
 `IA_B6_AutoEncodeur.ipynb` et **Run All** (les 4 modèles de l'étude sont relus, ou réentraînés s'ils manquent).
+
+### B6 (pour aller plus loin) — PatchCore contre l'auto-encodeur
+
+Synthèse et analyse critique : [docs/B6_PATCHCORE.md](docs/B6_PATCHCORE.md) ; plan :
+[docs/PLAN_B6_PATCHCORE.md](docs/PLAN_B6_PATCHCORE.md) ; choix :
+[docs/FORMULAIRE_B6_PATCHCORE.md](docs/FORMULAIRE_B6_PATCHCORE.md) ; modèle : `model-patchcore-v1`
+([docs/MODEL_VERSIONS.md](docs/MODEL_VERSIONS.md)).
+
+- PatchCore compare chaque zone de l'image à une mémoire de zones saines décrites par un réseau ImageNet **figé**
+  (WideResNet-50-2) : rien n'est reconstruit, rien n'est entraîné.
+- **Exception à la règle « aucun modèle téléchargé »** (accord Q28) : `torchvision` et les poids du réseau, une fois,
+  vérifiés (SHA-256) et versionnés avec DVC (`models/backbones.dvc`) ; ensuite, tout tourne hors ligne.
+- **Test (lu une fois, même seuil que l'AE) : AUROC image 0,998**, 91 défauts détectés sur 93 (auto-encodeur : 0,30,
+  1 sur 93), 1 fausse alerte sur 22. **Méthode à retenir** ; limites : 3 erreurs au ras du seuil, fausses alertes
+  mesurées sur 22 saines seulement, 195 Mo à déployer.
+
+```bash
+uv run dvc pull models/backbones.dvc models/patchcore_v1.dvc   # poids du réseau et banque model-patchcore-v1
+uv run python scripts/run_vision_pipeline.py --method patchcore  # ~6 min, même banque (md5) à chaque relance
+```
+
+Puis ouvrir `IA_B6_PatchCore.ipynb` et **Run All** (la banque est relue, ou reconstruite en 4 min si elle manque).
 
 ## Étape 6 — Versionner avec Git
 

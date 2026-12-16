@@ -176,11 +176,23 @@ qui ne ressemble à aucun patch sain est suspect, même si un réseau saurait le
 - Notebook parties 4 et 5 (analyse critique : PatchCore à retenir, AE baseline pédagogique ; limites : marge
   étroite, 22 saines, une seule catégorie, téléchargement et 195 Mo) ; 26 cellules. Tests : **111 passed**.
 
-### Phase B6-14 — Industrialisation et livraison
+### Phase B6-14 — Industrialisation et livraison — ✅ 16/12
 - `scripts/run_vision_pipeline.py --method patchcore` (Q38), même idempotence que l'auto-encodeur.
 - Banque de mémoire et fiche versionnées avec DVC, tag `model-patchcore-v1` (Q37) ; section dans
   `docs/MODEL_VERSIONS.md`.
 - Notebook (Q38), synthèse `docs/B6_PATCHCORE.md`, README, journal, `CONTEXTE.md` ; push avec votre accord.
+
+**Résultats (16/12)**
+- `scripts/run_vision_pipeline.py --method patchcore` (auto-encodeur toujours par défaut) : `--coreset`, taille 224
+  imposée, prérequis « poids du réseau » (arrêt propre avec `dvc pull models/backbones` sinon), mêmes sorties que
+  l'AE ; `run.json` de l'AE inchangé (mêmes clés).
+- **Lancé sur les vraies données : même md5 de banque (`5eb0cf83…`)**, AUROC image 0,998, pixel 0,990, 91 / 93,
+  1 fausse alerte ; construction 252 s. Sorties dans `reports/vision/pipeline/metal_nut/patchcore-wrn50-10pc/`.
+- **`model-patchcore-v1`** : `models/patchcore_v1/` (banque + fiche : décision, réseau, seuil 1,7118, métriques,
+  limites, utilisation) versionné avec DVC (`0d2712cc….dir`), poussé dans la réserve locale ; section dans
+  `docs/MODEL_VERSIONS.md` ; tag local `model-patchcore-v1`.
+- Synthèse [docs/B6_PATCHCORE.md](B6_PATCHCORE.md), README (arborescence, section PatchCore).
+- Tests : options du script, pipeline PatchCore de bout en bout et idempotent ; **112 passed**.
 
 ## 5. Questions pour le formulaire
 

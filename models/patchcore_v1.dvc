@@ -1,0 +1,6 @@
+outs:
+- md5: 0d2712cc2702470ad16c6524d3b3064d.dir
+  size: 56520915
+  nfiles: 2
+  hash: md5
+  path: patchcore_v1

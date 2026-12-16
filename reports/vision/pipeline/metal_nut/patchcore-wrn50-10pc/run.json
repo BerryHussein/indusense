@@ -1,0 +1,27 @@
+{
+  "run": "patchcore-wrn50-10pc",
+  "méthode": "patchcore",
+  "réseau": "wide_resnet50_2",
+  "coreset": 0.1,
+  "catégorie": "metal_nut",
+  "img_size": 224,
+  "graine": 0,
+  "patchs": 137984,
+  "banque": 13798,
+  "md5 du modèle": "5eb0cf834a0a0a8158edfbde9316822b",
+  "modèle": "models/vision/pipeline/metal_nut/patchcore-wrn50-10pc/bank.pt",
+  "seuil (validation)": 1.7117659044265747,
+  "AUROC image": 0.9980449657869013,
+  "IC 90 %": [
+    0.9941348973607038,
+    1.0
+  ],
+  "AUROC pixel": 0.9901775301887298,
+  "défauts détectés": 91,
+  "défauts": 93,
+  "fausses alertes": 1,
+  "saines": 22,
+  "durée de construction (s)": 251.7,
+  "gCO2eq": 0.09778899885255955,
+  "réglages de l'article (B6-Q36)": true
+}

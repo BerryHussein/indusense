@@ -112,7 +112,11 @@ def test_options_du_script(script):
     a = script.parse_args([])
     assert (a.epochs, a.img_size, a.batch_size) == (200, 128, 32)
     assert (a.variant, a.loss, a.map) == model.CHOSEN                       # combinaison retenue en B6-8
-    for bad in (["--epochs", "0"], ["--img-size", "100"], ["--variant", "C"]):
+    assert a.method == "ae"                                                  # B6-Q38 : PatchCore en option
+    b = script.parse_args(["--method", "patchcore"])
+    assert (b.img_size, b.coreset) == (patchcore.IMG_SIZE, patchcore.CORESET_SHARE)
+    for bad in (["--epochs", "0"], ["--img-size", "100"], ["--variant", "C"], ["--method", "x"],
+                ["--method", "patchcore", "--img-size", "128"], ["--coreset", "0"]):
         with pytest.raises(SystemExit) as e:
             script.parse_args(bad)
         assert e.value.code == 2
@@ -175,6 +179,31 @@ def test_pipeline_de_bout_en_bout_et_idempotent(script, real_mvtec, tmp_path):
 
     exp = mlflow.MlflowClient().get_experiment_by_name(train.PIPELINE_EXPERIMENT)
     assert len(mlflow.MlflowClient().search_runs([exp.experiment_id])) == 1          # run remplacé, pas cumulé
+
+
+def test_pipeline_patchcore_de_bout_en_bout_et_idempotent(script, real_mvtec, tmp_path):
+    """B6-14 : `--method patchcore` construit la banque, lit le test, écrit les mêmes sorties que l'AE ; relancé,
+    même banque à l'octet et un seul run MLflow."""
+    pytest.importorskip("torch")
+    if not patchcore.backbone_file().exists():
+        pytest.skip("poids absents : dvc pull models/backbones")
+    import json
+
+    argv = ["--method", "patchcore", "--category", "toy", "--data-dir", str(real_mvtec.parent), "--no-carbon",
+            "--out-dir", str(tmp_path / "out")]
+    first = script.main(argv)
+    card = json.loads((first["rapports"] / "run.json").read_text(encoding="utf-8"))
+    second = script.main(argv)
+    assert card["md5 du modèle"] == second["résumé"]["md5 du modèle"] and card["méthode"] == "patchcore"
+    assert card["AUROC image"] == second["résumé"]["AUROC image"] and card["img_size"] == patchcore.IMG_SIZE
+    assert card["défauts"] == 2 and card["saines"] == 3 and card["réglages de l'article (B6-Q36)"] is True
+    for f in ("test_tableau.csv", "test_par_type.csv", "test_confusion.csv", "heatmaps_test.png"):
+        assert (first["rapports"] / f).exists()
+    import mlflow
+
+    exp = mlflow.MlflowClient().get_experiment_by_name(train.PIPELINE_EXPERIMENT)
+    runs = mlflow.MlflowClient().search_runs([exp.experiment_id])
+    assert [r.info.run_name for r in runs] == [patchcore.run_name()]
 
 
 def test_aucune_sortie_reseau_cachee():
