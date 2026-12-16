@@ -1,0 +1,210 @@
+# Plan d'action — B8 : model card (documenter un modèle)
+
+_Consigne : `b8_modelcard.md` (dossier du TP). Modèle proposé : `model-v2` (recommandé en B7,
+[B7_SYNTHESE.md](../b7_optimisation_explicabilite/B7_SYNTHESE.md)). Formulaire : [FORMULAIRE_B8.md](FORMULAIRE_B8.md)._
+
+## 1. La demande en clair
+
+Le PO veut **une fiche de référence** du modèle validé, lisible par le client comme par un auditeur : à quoi il sert,
+ce qu'il vaut, ce qu'il ne faut pas lui faire faire. On **ne crée pas de format** : on remplit le **template officiel
+Hugging Face** (`modelcard_template.md`), sections obligatoires d'abord, sections **[optionnel]** si on a l'information.
+
+Livrables demandés :
+1. une model card au format Hugging Face, sections obligatoires renseignées ;
+2. les trois usages explicites : **Direct / Downstream / Out-of-Scope** ;
+3. les sections **Bias, Risks, and Limitations** et **Evaluation** complètes (métriques de test + seuil) ;
+4. l'**impact environnemental** à partir de notre mesure CodeCarbon ; version, auteurs, contact.
+
+## 2. Constats avant de commencer
+
+- **Quel modèle ?** La consigne dit « le modèle validé ». En B7, la recommandation était que `model-v2` (régression
+  logistique optimisée, maintenance prédictive) serve de base à la model card B8. Les exemples de la consigne
+  correspondent à ce modèle : « signal faible, faux négatifs », « aucune décision automatique ». Les deux modèles de
+  vision (`model-ae-v1`, `model-patchcore-v1`) existent aussi : on peut en faire une seconde fiche (B8-Q1).
+- **La décision SHAP de B7 n'est pas confirmée** : on garde `model-v2` et on prévoit un gold-v2 ensuite. La fiche
+  cite SHAP dans *Model Examination*, donc cette décision doit être tranchée d'abord (B8-Q2).
+- **Rien à télécharger.**
+  - `huggingface_hub` 2.7.0 et `jinja2` 3.1.6 sont déjà installés. Le template est livré dans le paquet
+    (`huggingface_hub/templates/modelcard_template.md`).
+  - `ModelCard.from_template(card_data, template_path=...)` fonctionne hors ligne. À éviter : `card.validate()` et
+    `push_to_hub`, qui appellent le Hub. On **ne publie rien** sur Hugging Face.
+- **Tous les chiffres existent déjà**, versionnés :
+
+| Élément de la fiche | Source |
+|---|---|
+| Objectif, tâche, entrées, seuil 0,1950, hyperparamètres | `docs/MODEL_VERSIONS.md` (MODEL-V2), fiche dans `models/logreg_v2/` |
+| Données d'entraînement | `gold-v1` (md5 `d415e3c3…`), split temporel avec purge, dictionnaire Gold (`docs/medallion/`) |
+| Métriques validation / test (PR-AUC + IC 90 %, ROC-AUC, rappel, fausses alertes / semaine) | `MODEL_VERSIONS.md`, `reports/maintenance/test_b7*.csv` |
+| Comparaison et décision | `reports/maintenance/arbitrage_b7.csv`, `B7_SYNTHESE.md` |
+| CodeCarbon (durée, Wh, gCO₂eq, pays FRA) | `reports/maintenance/carbon_b7.csv`, `emissions.csv` |
+| Explicabilité (coefficients, SHAP) | `reports/maintenance/shap/` |
+| Régénération | `scripts/run_maintenance_pipeline.py --model logreg`, tag `model-v2` + `dvc checkout` |
+
+- **Piège de versionnement** : sur le Hub, la fiche est le `README.md` du dossier du modèle. Mais `models/logreg_v2/`
+  est suivi par DVC. Y ajouter un fichier changerait son md5 et casserait le tag `model-v2`. La fiche reste donc
+  **dans Git** (`docs/b8_modelcard/`), et la fiche DVC n'est pas touchée (B8-Q4).
+- **Données personnelles** : la section *Model Card Contact* demande un contact. Aucun e-mail personnel dans la fiche.
+  On met un contact fonctionnel, par exemple les issues du dépôt (B8-Q6).
+- **Licence** : les données d'usine viennent de la formation et leur licence n'est pas connue. On ne l'invente pas
+  (B8-Q5).
+
+## 3. Phases
+
+### Phase B8-0 — Cadrage et collecte (étape 1 de la consigne)
+- Branche (B8-Q3) ; formulaire reporté ; index `docs/README.md` complété (dossier `docs/b8_modelcard/`).
+- Vérifier, **avec le réseau bloqué**, que `ModelCard.from_template` produit le squelette depuis le template local.
+- **Fiche de collecte** : un tableau des faits de la fiche, chacun avec sa source (fichier et ligne). On relit
+  `model-v2` (`dvc checkout` dans un dossier temporaire si besoin). On contrôle que la PR-AUC test vaut toujours
+  0,0724.
+- Trancher la décision SHAP de B7 (B8-Q2).
+
+### Phase B8-1 — Remplir le template (étape 2)
+- Module `src/indusense/modelcard.py`.
+  - Il lit les sources ci-dessus, **sans recopier les chiffres à la main**.
+  - Il construit `ModelCardData` (métadonnées YAML : licence, tags, `metrics`, `model-index` avec les résultats du
+    test).
+  - Il remplit les champs `{{ }}` du template.
+- Sortie : `docs/b8_modelcard/MODEL_CARD_MODEL_V2.md` (B8-Q4), langue selon B8-Q7.
+- Sections obligatoires d'abord :
+  - Model Details ;
+  - Uses ;
+  - Bias, Risks, and Limitations ;
+  - How to Get Started (code de chargement + seuil) ;
+  - Training Details ;
+  - Evaluation ;
+  - Environmental Impact ;
+  - Model Card Contact.
+- Sections optionnelles remplies quand on a l'information :
+  - Model Sources (dépôt) ;
+  - Preprocessing ;
+  - Speeds/Sizes ;
+  - Model Examination (SHAP) ;
+  - Technical Specifications ;
+  - Glossary.
+- Script `scripts/build_model_card.py` (ou option du pipeline, B8-Q8) : regénère la fiche à l'identique.
+
+### Phase B8-2 — Usages, biais, risques, limites (étape 3)
+- Rédiger les trois usages.
+  - **Direct Use** : liste quotidienne des machines à surveiller, par machine et par jour, comme aide à la
+    planification de maintenance.
+  - **Downstream Use** : intégration dans un tableau de bord de GMAO, ou base de comparaison pour un gold-v2.
+  - **Out-of-Scope Use** :
+    - aucune décision automatique (arrêt de machine, commande de pièces) ;
+    - pas d'usage comme probabilité de panne (score non calibré, poids 1,8) ;
+    - pas d'usage sur d'autres usines ou machines sans revalidation ;
+    - pas d'évaluation du personnel.
+- **Bias, Risks, and Limitations** :
+  - 24 arrêts au total (5 au test), donc des intervalles larges ;
+  - signal faible : PR-AUC test 0,072 pour un plancher de 0,015 ;
+  - faux négatifs : 2 arrêts sur 5 manqués au test, tous les deux tronqués ;
+  - 4,7 fausses alertes par semaine ;
+  - alertes souvent fondées sur des incidents déjà survenus ;
+  - gain sur `model-v1` non significatif ;
+  - réglage = pic isolé ;
+  - dérive possible.
+- **Recommendations** : un humain valide chaque alerte, suivi mensuel des fausses alertes et des arrêts manqués,
+  réévaluation à chaque nouveau Gold, `joblib` = pickle (fichiers de confiance seulement).
+- **Point de réflexion de la consigne** : un encadré en langage simple, « Quand faire confiance / quand se méfier »,
+  relu comme par un lecteur non technique (B8-Q9).
+
+### Phase B8-3 — Évaluation, impact, contact (étape 4)
+- **Evaluation** :
+  - Testing Data : période et taille du test, 5 arrêts.
+  - Factors : par machine et par période, si les effectifs le permettent ; sinon on écrit pourquoi on ne le fait pas.
+  - Metrics : PR-AUC, et pourquoi pas l'exactitude.
+  - Results : validation et test, avec intervalles de confiance, et le seuil 0,1950 et sa règle (F2 maximal en
+    validation, fixé avant le test).
+- **Environmental Impact** à partir de CodeCarbon : matériel (CPU du poste, pas de GPU), heures, « pas de cloud »,
+  région France (41 gCO₂/kWh), gCO₂eq. On le présente dans le format de la calculatrice ML CO2 Impact citée par la
+  consigne.
+- **Version** (`model-v2`, commit `baf7bda`, md5 DVC), **auteurs** (B8-Q6), **contact**, **citation** (Mitchell
+  et al. pour le format).
+
+### Phase B8-4 — Contrôles et livraison
+- Tests pytest :
+  - il ne reste aucun `{{` ;
+  - aucun `[More Information Needed]` dans les sections obligatoires ;
+  - les métadonnées YAML se relisent (`ModelCard.load` local) ;
+  - chaque chiffre de la fiche est égal à sa source ;
+  - aucun e-mail ;
+  - la fiche est regénérée à l'identique.
+- Notebook `IA_B8_ModelCard.ipynb` (les 4 étapes de la consigne, exécuté de bout en bout) ; support pour l'oral
+  `SUPPORT_ORAL_B8.md` ; README ; `docs/MODEL_VERSIONS.md` (lien vers la fiche) ; index `docs/README.md` ;
+  journal ; `CONTEXTE.md` ; push avec votre accord.
+
+## 4. Questions pour le formulaire
+
+| # | Question | Recommandation |
+|---|---|---|
+| B8-Q1 ⭐ | Modèle(s) documenté(s) | **`model-v2`** (le validé, recommandé en B7) ; en plus, si vous voulez, une 2ᵉ fiche pour `model-patchcore-v1` |
+| B8-Q2 ⭐ | Décision SHAP de B7 | **la confirmer** : garder `model-v2`, gold-v2 plus tard ; la fiche la cite |
+| B8-Q3 | Branche | **`feature/b8-modelcard`** depuis `feature/b6-patchcore` (qui contient B7 et B6) |
+| B8-Q4 | Emplacement de la fiche | **`docs/b8_modelcard/MODEL_CARD_MODEL_V2.md` dans Git**, `models/logreg_v2/` (DVC) inchangé |
+| B8-Q5 | Licence (métadonnée `license`) | **`other`** + phrase « données de formation, usage pédagogique, licence non précisée » |
+| B8-Q6 | Auteurs et contact | **rôle et dépôt** (« équipe projet indusense », issues GitHub) ; aucun e-mail ; nom de l'auteur seulement si vous le voulez |
+| B8-Q7 | Langue | **titres du template en anglais** (format reconnu), **contenu en français** |
+| B8-Q8 | Livrables (plusieurs choix) | **module + script de génération, fiche, tests, lien dans MODEL_VERSIONS** ; notebook en option |
+| B8-Q9 | Lisibilité | **encadré « quand faire confiance / se méfier »** en tête de la fiche, 5 lignes sans jargon |
+| B8-Q10 | Sections optionnelles | **remplir celles qu'on peut sourcer** (Model Examination, Preprocessing, Speeds, Glossary) ; laisser vides Funded by, Demo, Paper |
+
+## 4 bis. Décisions (formulaire rempli le 16/12/2026)
+
+Toutes les recommandations sont retenues. S'y ajoutent deux livrables : le notebook et le support pour l'oral. Aucun
+commentaire ni question libre.
+
+| # | Décision |
+|---|---|
+| B8-Q1 | **`model-v2` seul** (régression logistique, maintenance prédictive) |
+| B8-Q2 | **Décision SHAP de B7 confirmée** : `model-v2` reste le modèle de référence ; gold-v2 (variables relatives à la machine et à la saison) est une piste notée dans la fiche |
+| B8-Q3 | Nouvelle branche `feature/b8-modelcard`, créée depuis `feature/b6-patchcore` |
+| B8-Q4 | Fiche `docs/b8_modelcard/MODEL_CARD_MODEL_V2.md` dans Git ; `models/logreg_v2/` et le tag `model-v2` inchangés |
+| B8-Q5 | Licence `other` + « données de formation, usage pédagogique, licence non précisée » |
+| B8-Q6 | Auteur : « équipe projet indusense (formation IA) » ; contact : les issues GitHub du dépôt ; aucun e-mail |
+| B8-Q7 | Titres du template en anglais, contenu en français |
+| B8-Q8 | Voir la liste sous le tableau |
+| B8-Q9 | Encadré « Quand faire confiance / quand se méfier » en tête de la fiche, 5 lignes sans jargon |
+| B8-Q10 | Sections optionnelles remplies quand on peut les sourcer (voir la liste sous le tableau) ; Funded by, Demo et Paper restent vides |
+
+**B8-Q8, livrables retenus :**
+- module `src/indusense/modelcard.py` ;
+- script `scripts/build_model_card.py` ;
+- fiche `MODEL_CARD_MODEL_V2.md` ;
+- tests pytest ;
+- liens dans `docs/MODEL_VERSIONS.md` et le README ;
+- **notebook `IA_B8_ModelCard.ipynb`** ;
+- **support pour l'oral**.
+
+**B8-Q10, sections optionnelles remplies :**
+- Model Sources ;
+- Preprocessing ;
+- Speeds, Sizes, Times ;
+- Model Examination ;
+- Technical Specifications ;
+- Glossary ;
+- Citation.
+
+**Origine du modèle, à citer exactement dans la fiche** :
+- `model-v2` a été produit le 09/12 par le TP d'optimisation des hyperparamètres (suite de B5) : Optuna, essai 31
+  sur 200, branche `feature/ml-optimisation`, commit `e92ec17`, tag `model-v2` ;
+- B7 l'a confirmé le 14/12 (comparaison avec XGBoost, CodeCarbon, SHAP).
+
+**Conséquences sur les phases** :
+- B8-4 ajoute le notebook `IA_B8_ModelCard.ipynb`. Il déroule les 4 étapes de la consigne et génère la fiche avec
+  le module.
+- B8-4 ajoute aussi `docs/b8_modelcard/SUPPORT_ORAL_B8.md`, sur le modèle de `SUPPORT_ORAL_B7.md`.
+- La décision SHAP est consignée dans B8-0, et dans le journal / `CONTEXTE.md` (point ouvert de B7 fermé).
+
+## 5. Ordre et durée indicative
+
+B8-0 → B8-1 → B8-2 → B8-3 → B8-4, une phase à la fois, chacune commitée avant la suivante. Il n'y a ni
+entraînement ni calcul long : le seul temps notable est le `dvc checkout` éventuel de `model-v2`.
+
+## 6. Règles maintenues
+
+- Aucun secret ni e-mail personnel dans la fiche, le code, la documentation ou le journal ; recherche de secrets avant
+  chaque commit.
+- **Aucune sortie réseau** : template local, pas de `validate()` ni de `push_to_hub`. Rien n'est publié sur
+  Hugging Face.
+- Modèles et données jamais dans Git ; `models/logreg_v2/` et le tag `model-v2` ne sont pas modifiés.
+- Aucun chiffre nouveau calculé sur le test : la fiche reprend les mesures déjà faites (test lu une seule fois en B7).
+- Aucun commit sur `main` ; aucun push, tag poussé ou PR sans accord.
