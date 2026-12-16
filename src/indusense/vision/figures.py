@@ -329,3 +329,36 @@ def confusion_figure(matrix: pd.DataFrame, title: str = ""):
     ax.set_title(title, fontsize=10)
     fig.tight_layout()
     return fig
+
+
+def comparison_heatmaps(images: np.ndarray, maps: dict[str, np.ndarray], masks: np.ndarray, idx, titles,
+                        vmax: dict[str, float] | None = None):
+    """Une ligne par image : original | une carte par méthode | masque. Chaque méthode a **sa propre** échelle de
+    couleur (unités différentes : erreur de reconstruction, distance à la banque), commune à toutes ses lignes ;
+    par défaut, de son 1er au 99,9e centile sur les images montrées."""
+    import cv2
+    import matplotlib.pyplot as plt
+
+    size = images.shape[1]
+    resized = {k: np.stack([cv2.resize(m.astype(np.float32), (size, size), interpolation=cv2.INTER_LINEAR)
+                            if m.shape[0] != size else m for m in np.asarray(v)[list(idx)]]) for k, v in maps.items()}
+    scale = {k: (float(np.quantile(v, 0.01)), (vmax or {}).get(k) or float(np.quantile(v, 0.999)))
+             for k, v in resized.items()}
+    ncol = 2 + len(maps)
+    fig, axes = plt.subplots(len(idx), ncol, figsize=(2.75 * ncol, 2.75 * len(idx)))
+    axes = np.atleast_2d(axes)
+    for r, (i, title) in enumerate(zip(idx, titles)):
+        axes[r, 0].imshow(images[i])
+        axes[r, 0].set_title(title, fontsize=9)
+        for c, (name, v) in enumerate(resized.items(), start=1):
+            axes[r, c].imshow(images[i].mean(axis=-1), cmap="gray")
+            axes[r, c].imshow(v[r], cmap="inferno", alpha=0.65, vmin=scale[name][0], vmax=scale[name][1])
+            axes[r, c].set_title(name, fontsize=9)
+        axes[r, -1].imshow(images[i])
+        if masks[i].any():
+            axes[r, -1].contour(masks[i], levels=[0.5], colors="#38a169", linewidths=1.2)
+        axes[r, -1].set_title("masque (vérité)" if masks[i].any() else "aucun masque (saine)", fontsize=9)
+    for ax in axes.ravel():
+        ax.axis("off")
+    fig.tight_layout()
+    return fig

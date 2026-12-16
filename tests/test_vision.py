@@ -660,3 +660,23 @@ def test_patchcore_sauvegarde_relue_et_taille_imposee(wrn, tmp_path):
         patchcore.build({"img_size": 128, "root": tmp_path, "images": {}}, use_mlflow=False, use_carbon=False)
     with pytest.raises(ValueError, match="requises"):
         patchcore.fit(None, wrn)
+
+
+def test_patchcore_lecture_du_test_seuil_pris_sur_la_validation(wrn):
+    """B6-13 : le seuil vient des saines de validation, jamais du test ; tableaux au format de l'auto-encodeur."""
+    rng = np.random.default_rng(0)
+    healthy = lambda n: (0.4 + 0.05 * rng.standard_normal((n, 64, 64, 3))).clip(0, 1).astype(np.float32)
+    train_imgs, valid, test = healthy(4), healthy(4), healthy(4)
+    test[2:, 40:56, 8:24] = (0.9, 0.1, 0.1)                             # 2 défauts (tache rouge)
+    masks = np.zeros((4, 64, 64), np.uint8)
+    masks[2:, 40:56, 8:24] = 1
+    rows = pd.DataFrame({"image": [f"{i}.png" for i in range(4)], "classe": ["good", "good", "color", "color"],
+                         "label": [0, 0, 1, 1]})
+    prep = {"images": {"valid": valid, "test": test}, "rows": {"test": rows}, "test_masks": masks}
+    bank = patchcore.fit(train_imgs, wrn, share=1.0, seed=0)
+    ev = patchcore.evaluate_test(bank, prep, wrn, bootstrap=50)
+    valid_scores = patchcore.score(bank, valid, wrn)["scores"]
+    assert ev["threshold"] == pytest.approx(anomaly.choose_threshold(valid_scores))
+    row = ev["table"].iloc[0]
+    assert row["AUROC image"] == 1.0 and row["défauts détectés"] == 2 and row["défauts"] == 2 and row["saines"] == 2
+    assert set(ev["by_type"]["classe"]) == {"good", "color"} and ev["maps"].shape == (4, 64, 64)

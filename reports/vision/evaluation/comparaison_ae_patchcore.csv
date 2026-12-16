@@ -1,0 +1,11 @@
+,auto-encodeur (model-ae-v1),"PatchCore (WideResNet-50-2, 10 %)"
+AUROC image (test),0.300097751710655,0.9980449657869013
+AUROC pixel (test),0.7166864293689896,0.9901775301887298
+défauts détectés au seuil,1 / 93,91 / 93
+fausses alertes au seuil,1 / 22,1 / 22
+paramètres appris,186 371,0 (réseau ImageNet figé)
+taille d'image,128 × 128,224 × 224
+construction (min),9.561059706666857,3.6026377000001957
+gCO2eq,0.21420961170752595,0.07607586052079077
+fichiers du modèle (Mo),0.749659,194.741592
+téléchargement,aucun,"torchvision + poids (138 Mo), une fois"

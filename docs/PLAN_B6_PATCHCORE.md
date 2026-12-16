@@ -134,7 +134,7 @@ qui ne ressemble à aucun patch sain est suspect, même si un réseau saurait le
 - Tests : coreset reproductible et couvrant, score quasi nul sur une image de la banque et tache localisée,
   sauvegarde relue, taille 224 imposée, heatmap sans reconstruction ; **110 passed**.
 
-### Phase B6-13 — Seuil, évaluation sur le test, comparaison
+### Phase B6-13 — Seuil, évaluation sur le test, comparaison — ✅ 16/12
 - Seuil : même règle que l'auto-encodeur (Q35), calculé sur les 44 saines de validation, **avant** le test.
 - **Lecture unique du test** : AUROC image (intervalle de confiance bootstrap 90 %), AUROC pixel, matrice de
   confusion, AUROC par type de défaut.
@@ -143,6 +143,38 @@ qui ne ressemble à aucun patch sain est suspect, même si un réseau saurait le
   masque).
 - Analyse critique : ce que PatchCore détecte et rate, par type (en particulier `flip`, qui est l'image miroir d'une
   pièce saine), coût en téléchargement et en calcul, dépendance à ImageNet.
+
+**Résultats (16/12)**
+- `patchcore.evaluate_test` : même règle et mêmes colonnes que `train.evaluate_test` ; seuil **1,712** = 99e
+  centile des 44 saines de validation (scores 1,37 à 1,73), fixé avant le test. Test lu une fois.
+- **PatchCore : AUROC image 0,998 (IC 90 % 0,994 – 1,00), AUROC pixel 0,990 ; 91 défauts détectés sur 93,
+  1 fausse alerte sur 22** (matrice [[21, 1], [2, 91]]).
+
+| Défaut | AUROC auto-encodeur | AUROC PatchCore | Détectés AE | Détectés PatchCore |
+|---|---|---|---|---|
+| `bent` (25) | 0,34 | 1,00 | 0 | 25 |
+| `color` (22) | 0,43 | 0,996 | 1 | 21 |
+| `flip` (23) | 0,12 | 1,00 | 0 | 23 |
+| `scratch` (23) | 0,31 | 0,996 | 0 | 22 |
+
+- **Comparaison** (auto-encodeur relu depuis `models/ae_v1`, mêmes chiffres qu'en B6-9) :
+
+| | Auto-encodeur `model-ae-v1` | PatchCore |
+|---|---|---|
+| AUROC image / pixel | 0,300 / 0,717 | 0,998 / 0,990 |
+| Défauts détectés / fausses alertes | 1 / 93 ; 1 / 22 | 91 / 93 ; 1 / 22 |
+| Construction | 9,6 min, 0,21 gCO₂eq | 3,6 min, 0,08 gCO₂eq |
+| Fichiers à déployer | 0,75 Mo | 195 Mo (réseau 138 + banque 57) |
+| Téléchargement | aucun | torchvision + poids, une fois |
+
+- **Les 3 erreurs sont au ras du seuil** : une petite tache sombre près du trou (1,68), une rayure diffuse (1,66),
+  une saine à 1,73. Taux de fausses alertes 1 sur 22 (4,5 %) mesuré sur trop peu de saines pour être précis.
+- Faux défauts de validation 0,994, test 0,998 : cette fois cohérents (ils avaient trompé l'AE).
+- `figures.comparison_heatmaps` (une échelle par méthode). Figures `b6_pc_confusion_test.png`,
+  `b6_pc_scores_test.png`, `b6_pc_comparaison_heatmaps.png`, `b6_pc_rates_test.png` ; tableaux
+  `reports/vision/evaluation/patchcore_test_*.csv`, `comparaison_ae_patchcore.csv`, `comparaison_par_type.csv`.
+- Notebook parties 4 et 5 (analyse critique : PatchCore à retenir, AE baseline pédagogique ; limites : marge
+  étroite, 22 saines, une seule catégorie, téléchargement et 195 Mo) ; 26 cellules. Tests : **111 passed**.
 
 ### Phase B6-14 — Industrialisation et livraison
 - `scripts/run_vision_pipeline.py --method patchcore` (Q38), même idempotence que l'auto-encodeur.

@@ -1,0 +1,2 @@
+run,carte,retenu,AUROC image,IC 90 % bas,IC 90 % haut,AUROC pixel,seuil (validation),défauts détectés,défauts,fausses alertes,saines
+patchcore-wrn50-10pc,patchcore,True,0.9980449657869013,0.9941348973607038,1.0,0.9901775301887298,1.7117659044265747,91,93,1,22

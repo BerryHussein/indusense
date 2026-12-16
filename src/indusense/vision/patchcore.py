@@ -289,6 +289,43 @@ def synthetic_check(bank: dict, valid_images_128: np.ndarray, net=None, seed: in
             "masques": masks, "lignes": rows, "pire pixel sur le faux défaut": float(on_defect)}
 
 
+# ------------------------------------------------------------------ lecture unique du test (B6-13)
+
+def evaluate_test(bank: dict, prep: dict, net=None, bootstrap: int = 2000) -> dict:
+    """Lecture **unique** du test, à règle égale avec l'auto-encodeur (`train.evaluate_test`) : seuil = 99e centile
+    des 44 saines de **validation** (224 px natif, jamais le test), AUROC image (IC 90 % bootstrap), AUROC pixel,
+    lecture au seuil, AUROC par type de défaut (contre les saines du test)."""
+    from sklearn.metrics import roc_auc_score
+
+    from indusense.vision import anomaly
+
+    run = run_name(bank["réseau"], bank["part"])
+    net = net if net is not None else backbone(bank["réseau"])
+    valid = score(bank, prep["images"]["valid"], net)
+    thr = anomaly.choose_threshold(valid["scores"])
+    test = score(bank, prep["images"]["test"], net)
+    rows = prep["rows"]["test"].reset_index(drop=True)
+    labels, masks, scores = rows["label"].to_numpy(), prep["test_masks"], test["scores"]
+    ev = anomaly.evaluate(scores, labels, thr)
+    low, high = anomaly.bootstrap_auroc(scores, labels, n=bootstrap)
+    table = pd.DataFrame([{"run": run, "carte": "patchcore", "retenu": True, "AUROC image": ev["AUROC"],
+                           "IC 90 % bas": low, "IC 90 % haut": high,
+                           "AUROC pixel": anomaly.pixel_auroc(test["cartes"], masks), "seuil (validation)": thr,
+                           "défauts détectés": ev["défauts détectés"], "défauts": ev["défauts"],
+                           "fausses alertes": ev["fausses alertes"], "saines": ev["saines"]}])
+    good = (rows["classe"] == "good").to_numpy()
+    by_type = []
+    for cls in sorted(rows["classe"].unique()):
+        sel = (rows["classe"] == cls).to_numpy()
+        auc = (roc_auc_score(np.r_[np.zeros(good.sum()), np.ones(sel.sum())], np.r_[scores[good], scores[sel]])
+               if cls != "good" else float("nan"))
+        by_type.append({"run": run, "carte": "patchcore", "classe": cls, "images": int(sel.sum()),
+                        "au-dessus du seuil": int((scores[sel] >= thr).sum()), "score médian": float(np.median(scores[sel])),
+                        "AUROC contre les saines": auc})
+    return {"table": table, "by_type": pd.DataFrame(by_type), "scores": scores, "maps": test["cartes"],
+            "valid_scores": valid["scores"], "threshold": thr}
+
+
 # ------------------------------------------------------------------ description, sauvegarde
 
 def summary(net=None, img_size: int = IMG_SIZE, name: str = DEFAULT_BACKBONE) -> pd.DataFrame:
