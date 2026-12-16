@@ -1,7 +1,7 @@
 """B7 — optimisation, éco-conception, explicabilité : fonctions de phase appelées par le notebook
 `IA_B7_Optimisation_Explicabilite.ipynb`.
 
-Plan : docs/PLAN_B7.md — choix : docs/FORMULAIRE_B7.md (rempli le 14/12/2026). Les briques réutilisables sont dans
+Plan : docs/b7_optimisation_explicabilite/PLAN_B7.md — choix : docs/b7_optimisation_explicabilite/FORMULAIRE_B7.md (rempli le 14/12/2026). Les briques réutilisables sont dans
 `indusense.maintenance` ; ce module ne fait qu'enchaîner une phase et ses contrôles.
 
 B7-5 : déplacé depuis `indusense/ml_b7.py` (qui reste une façade de compatibilité).

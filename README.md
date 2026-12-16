@@ -56,7 +56,7 @@ indusense/
 ├── data/manifests/                # B6 : manifeste md5 des images (dans Git)
 ├── models/                        # modèles (model.joblib + card.json) — suivis par DVC, seuls les *.dvc dans Git
 ├── .dvc/                          # configuration DVC (réserve locale dans .dvc/config.local, non versionné)
-├── docs/                          # plans, méthodologies, registres de choix, questions au métier
+├── docs/                          # un dossier par TP (medallion, b5_ml, b7_…, b6_…) + MODEL_VERSIONS.md ; index : docs/README.md
 ├── IA_Ident_files.ipynb           # notebook d'identification des fichiers
 ├── IA_Contracts.ipynb             # notebook de contrôle des data contracts
 ├── IA_Bronze.ipynb                # notebook d'ingestion Bronze
@@ -142,7 +142,7 @@ Tests du validateur : `uv run pytest`.
 
 ## Étape 5 ter — Ingestion Bronze (PostgreSQL)
 
-Méthodologie : [docs/METHODO_BRONZE.md](docs/METHODO_BRONZE.md).
+Méthodologie : [docs/medallion/METHODO_BRONZE.md](docs/medallion/METHODO_BRONZE.md).
 
 1. Démarrer la base (dossier `../tools`) : `docker compose --env-file dock.env up -d db admin`
 2. Créer les schémas : `uv run python -m indusense.db`
@@ -156,8 +156,8 @@ des colonnes de traçabilité `_*`, les données opérateur pseudonymisées (sha
 
 ## Étape 5 quater — Silver
 
-Méthodologie : [docs/METHODO_SILVER.md](docs/METHODO_SILVER.md) — plan : [docs/PLAN_SILVER.md](docs/PLAN_SILVER.md) — choix : [docs/CHOIX_SILVER.md](docs/CHOIX_SILVER.md) —
-questions au métier : [docs/QUESTIONS_METIER.md](docs/QUESTIONS_METIER.md).
+Méthodologie : [docs/medallion/METHODO_SILVER.md](docs/medallion/METHODO_SILVER.md) — plan : [docs/medallion/PLAN_SILVER.md](docs/medallion/PLAN_SILVER.md) — choix : [docs/medallion/CHOIX_SILVER.md](docs/medallion/CHOIX_SILVER.md) —
+questions au métier : [docs/medallion/QUESTIONS_METIER.md](docs/medallion/QUESTIONS_METIER.md).
 
 Phase 1 (réception du Bronze, lecture seule) : base démarrée et Bronze chargé, puis `IA_Silver.ipynb` → **Run All**.
 Produit le manifeste de lot, le portrait du Bronze (absences, complétude, formats, copies / conflits, saturations,
@@ -166,7 +166,7 @@ production vs capacité), le registre des questions et le bilan de réception da
 
 Phase 2 (dictionnaire Silver) : règles de transformation dans `dictionary/silver.yaml` (nom, source, conversion,
 type, unité, clé, questions) ; contrôles de cohérence et documentation générée
-[docs/DICTIONNAIRE_SILVER.md](docs/DICTIONNAIRE_SILVER.md) — même notebook, section phase 2.
+[docs/medallion/DICTIONNAIRE_SILVER.md](docs/medallion/DICTIONNAIRE_SILVER.md) — même notebook, section phase 2.
 
 Phase 3 (les 6 gestes) : conversion, harmonisation, copies / conflits, qualification (règles des contrats + valeurs
 atypiques par machine : saturation, MAD, IQR, LOF), manquants, rapprochement. Crée les tables `silver.telemetry`,
@@ -180,9 +180,9 @@ modèle, MAD vs LOF, corrélations Pearson / Spearman, avant / après ; rapport
 
 ## Étape 5 quinquies — Gold (parquet versionné avec DVC)
 
-Méthodologie : [docs/METHODO_GOLD.md](docs/METHODO_GOLD.md) — plan : [docs/PLAN_GOLD.md](docs/PLAN_GOLD.md) — choix :
-[docs/CHOIX_GOLD.md](docs/CHOIX_GOLD.md) — versions : [docs/GOLD_VERSIONS.md](docs/GOLD_VERSIONS.md) — dictionnaire :
-[docs/DICTIONNAIRE_GOLD.md](docs/DICTIONNAIRE_GOLD.md).
+Méthodologie : [docs/medallion/METHODO_GOLD.md](docs/medallion/METHODO_GOLD.md) — plan : [docs/medallion/PLAN_GOLD.md](docs/medallion/PLAN_GOLD.md) — choix :
+[docs/medallion/CHOIX_GOLD.md](docs/medallion/CHOIX_GOLD.md) — versions : [docs/medallion/GOLD_VERSIONS.md](docs/medallion/GOLD_VERSIONS.md) — dictionnaire :
+[docs/medallion/DICTIONNAIRE_GOLD.md](docs/medallion/DICTIONNAIRE_GOLD.md).
 
 Jeu de données de prédiction : **arrêt non planifié dans les 7 jours**, une ligne par machine et par jour. Base
 démarrée et Silver chargé, puis `IA_Gold.ipynb` → **Run All** : réception du Silver, cible, 122 variables (sans fuite
@@ -200,13 +200,13 @@ git switch --detach gold-v1 ; uv run dvc checkout  # revenir à une version
 ```
 
 Publier une nouvelle version : `uv run dvc add data/gold/gold.parquet data/gold/model`, `uv run dvc push`, fiche
-dans `docs/GOLD_VERSIONS.md`, commit des `.dvc`, tag `gold-vN`.
+dans `docs/medallion/GOLD_VERSIONS.md`, commit des `.dvc`, tag `gold-vN`.
 
 ## Étape 5 sexies — Machine learning B5 (prédire la panne)
 
-Plan et décisions : [docs/PLAN_ML.md](docs/PLAN_ML.md) — choix : [docs/FORMULAIRE_ML.md](docs/FORMULAIRE_ML.md) —
+Plan et décisions : [docs/b5_ml/PLAN_ML.md](docs/b5_ml/PLAN_ML.md) — choix : [docs/b5_ml/FORMULAIRE_ML.md](docs/b5_ml/FORMULAIRE_ML.md) —
 versions du modèle : [docs/MODEL_VERSIONS.md](docs/MODEL_VERSIONS.md) — références :
-[docs/ALGORITHMES_ML.md](docs/ALGORITHMES_ML.md), [docs/METRIQUES_ML.md](docs/METRIQUES_ML.md).
+[docs/b5_ml/ALGORITHMES_ML.md](docs/b5_ml/ALGORITHMES_ML.md), [docs/b5_ml/METRIQUES_ML.md](docs/b5_ml/METRIQUES_ML.md).
 
 Premier modèle sur gold-v1 : **régression logistique** pondérée (`class_weight="balanced"`), sans identité de
 machine, `C` et seuil réglés sur la validation, test évalué une seule fois. Sur le test : PR-AUC 3,6 fois le hasard,
@@ -223,8 +223,8 @@ alerte = model.predict_proba(X)[:, 1] >= card["decision_threshold"]
 
 ### Comparaison de modèles
 
-Rapport : [docs/COMPARAISON_ML.md](docs/COMPARAISON_ML.md) ; plan : [docs/PLAN_ML_COMPARAISON.md](docs/PLAN_ML_COMPARAISON.md) ;
-choix : [docs/FORMULAIRE_ML_COMPARAISON.md](docs/FORMULAIRE_ML_COMPARAISON.md).
+Rapport : [docs/b5_ml/COMPARAISON_ML.md](docs/b5_ml/COMPARAISON_ML.md) ; plan : [docs/b5_ml/PLAN_ML_COMPARAISON.md](docs/b5_ml/PLAN_ML_COMPARAISON.md) ;
+choix : [docs/b5_ml/FORMULAIRE_ML_COMPARAISON.md](docs/b5_ml/FORMULAIRE_ML_COMPARAISON.md).
 
 Deux modèles alternatifs sont comparés à `model-v1`, une **forêt aléatoire** et un **gradient boosting** :
 - mêmes données, même préprocesseur, même découpage ;
@@ -252,9 +252,9 @@ minutes : les grilles de réglage sont recalculées.
 
 ### Optimisation des hyperparamètres (`model-v2`)
 
-Synthèse d'une page : [docs/OPTIMISATION_ML.md](docs/OPTIMISATION_ML.md) ; plan :
-[docs/PLAN_ML_OPTIMISATION.md](docs/PLAN_ML_OPTIMISATION.md) ; choix :
-[docs/FORMULAIRE_ML_OPTIMISATION.md](docs/FORMULAIRE_ML_OPTIMISATION.md).
+Synthèse d'une page : [docs/b5_ml/OPTIMISATION_ML.md](docs/b5_ml/OPTIMISATION_ML.md) ; plan :
+[docs/b5_ml/PLAN_ML_OPTIMISATION.md](docs/b5_ml/PLAN_ML_OPTIMISATION.md) ; choix :
+[docs/b5_ml/FORMULAIRE_ML_OPTIMISATION.md](docs/b5_ml/FORMULAIRE_ML_OPTIMISATION.md).
 
 **Méthode** :
 - **Optuna** (TPE et pruning), avec une validation croisée **temporelle** sur le train uniquement : 3 plis, purge de
@@ -294,9 +294,9 @@ Puis ouvrir http://127.0.0.1:5000 et l'expérience `indusense-optimisation` : 26
 
 ### B7 — Optimisation, éco-conception, explicabilité, industrialisation
 
-Synthèse : [docs/B7_SYNTHESE.md](docs/B7_SYNTHESE.md) ; support pour l'oral :
-[docs/SUPPORT_ORAL_B7.md](docs/SUPPORT_ORAL_B7.md) ; plan : [docs/PLAN_B7.md](docs/PLAN_B7.md) ; choix :
-[docs/FORMULAIRE_B7.md](docs/FORMULAIRE_B7.md) ; refactor : [docs/CARTOGRAPHIE_B7.md](docs/CARTOGRAPHIE_B7.md).
+Synthèse : [docs/b7_optimisation_explicabilite/B7_SYNTHESE.md](docs/b7_optimisation_explicabilite/B7_SYNTHESE.md) ; support pour l'oral :
+[docs/b7_optimisation_explicabilite/SUPPORT_ORAL_B7.md](docs/b7_optimisation_explicabilite/SUPPORT_ORAL_B7.md) ; plan : [docs/b7_optimisation_explicabilite/PLAN_B7.md](docs/b7_optimisation_explicabilite/PLAN_B7.md) ; choix :
+[docs/b7_optimisation_explicabilite/FORMULAIRE_B7.md](docs/b7_optimisation_explicabilite/FORMULAIRE_B7.md) ; refactor : [docs/b7_optimisation_explicabilite/CARTOGRAPHIE_B7.md](docs/b7_optimisation_explicabilite/CARTOGRAPHIE_B7.md).
 
 - **Optimisation** : XGBoost avec Optuna (40 essais, pruning par itérations) : 0,119 en validation croisée,
   0,078 en validation, sous `model-v2` (0,135 / 0,105).
@@ -323,9 +323,9 @@ Sorties : `reports/maintenance/pipeline/<modèle>/` (tableau d'arbitrage, émiss
 
 ### B6 (partie 1) — Données images : MVTec AD `metal_nut`
 
-Synthèse et justification des transformations : [docs/B6_DONNEES.md](docs/B6_DONNEES.md) ; fiche des données :
-[docs/DONNEES_MVTEC.md](docs/DONNEES_MVTEC.md) ; plan : [docs/PLAN_B6.md](docs/PLAN_B6.md) ; choix :
-[docs/FORMULAIRE_B6.md](docs/FORMULAIRE_B6.md).
+Synthèse et justification des transformations : [docs/b6_deep_learning/B6_DONNEES.md](docs/b6_deep_learning/B6_DONNEES.md) ; fiche des données :
+[docs/b6_deep_learning/DONNEES_MVTEC.md](docs/b6_deep_learning/DONNEES_MVTEC.md) ; plan : [docs/b6_deep_learning/PLAN_B6.md](docs/b6_deep_learning/PLAN_B6.md) ; choix :
+[docs/b6_deep_learning/FORMULAIRE_B6.md](docs/b6_deep_learning/FORMULAIRE_B6.md).
 
 ```bash
 uv run python scripts/download_data.py --mvtec           # télécharge metal_nut (166 Mo, révision figée) ou vérifie
@@ -345,8 +345,8 @@ Importer albumentations via `indusense.vision` : le package coupe sa vérificati
 
 ### B6 (partie 2) — Auto-encodeur et détection d'anomalies
 
-Synthèse et analyse critique : [docs/B6_AUTOENCODEUR.md](docs/B6_AUTOENCODEUR.md) ; plan :
-[docs/PLAN_B6_AE.md](docs/PLAN_B6_AE.md) ; choix : [docs/FORMULAIRE_B6_AE.md](docs/FORMULAIRE_B6_AE.md) ; modèle :
+Synthèse et analyse critique : [docs/b6_deep_learning/B6_AUTOENCODEUR.md](docs/b6_deep_learning/B6_AUTOENCODEUR.md) ; plan :
+[docs/b6_deep_learning/PLAN_B6_AE.md](docs/b6_deep_learning/PLAN_B6_AE.md) ; choix : [docs/b6_deep_learning/FORMULAIRE_B6_AE.md](docs/b6_deep_learning/FORMULAIRE_B6_AE.md) ; modèle :
 `model-ae-v1` ([docs/MODEL_VERSIONS.md](docs/MODEL_VERSIONS.md)).
 
 - **PyTorch 2.15 (CPU)** au lieu de Keras / TensorFlow (indisponible pour Python 3.15).
@@ -369,9 +369,9 @@ Sorties : `reports/vision/pipeline/<catégorie>/<run>/` (run.json, tableaux du t
 
 ### B6 (pour aller plus loin) — PatchCore contre l'auto-encodeur
 
-Synthèse et analyse critique : [docs/B6_PATCHCORE.md](docs/B6_PATCHCORE.md) ; plan :
-[docs/PLAN_B6_PATCHCORE.md](docs/PLAN_B6_PATCHCORE.md) ; choix :
-[docs/FORMULAIRE_B6_PATCHCORE.md](docs/FORMULAIRE_B6_PATCHCORE.md) ; modèle : `model-patchcore-v1`
+Synthèse et analyse critique : [docs/b6_deep_learning/B6_PATCHCORE.md](docs/b6_deep_learning/B6_PATCHCORE.md) ; plan :
+[docs/b6_deep_learning/PLAN_B6_PATCHCORE.md](docs/b6_deep_learning/PLAN_B6_PATCHCORE.md) ; choix :
+[docs/b6_deep_learning/FORMULAIRE_B6_PATCHCORE.md](docs/b6_deep_learning/FORMULAIRE_B6_PATCHCORE.md) ; modèle : `model-patchcore-v1`
 ([docs/MODEL_VERSIONS.md](docs/MODEL_VERSIONS.md)).
 
 - PatchCore compare chaque zone de l'image à une mémoire de zones saines décrites par un réseau ImageNet **figé**

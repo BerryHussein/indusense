@@ -7,14 +7,14 @@ description: Construit une architecture médaillon Bronze / Silver / Gold dans P
 
 À partir des données brutes de `datas/`, monter une base **PostgreSQL sous Docker** et produire trois couches :
 `bronze` (brut), `silver` (nettoyé, typé, contrôlé), `gold` (agrégats métier).
-Le plan de référence est `docs/PLAN_MEDALLION.md` : le lire en premier et cocher les cases au fil de l'eau.
+Le plan de référence est `docs/medallion/PLAN_MEDALLION.md` : le lire en premier et cocher les cases au fil de l'eau.
 
 Suivre les étapes dans l'ordre. Tenir une liste de tâches. Si le skill `journal-de-bord` est disponible,
 l'utiliser pour journaliser chaque étape terminée.
 
 ## Avant de commencer
 
-1. Lire `docs/PLAN_MEDALLION.md`, `journal/CONTEXTE.md`, les dernières fiches d'identité
+1. Lire `docs/medallion/PLAN_MEDALLION.md`, `journal/CONTEXTE.md`, les dernières fiches d'identité
    (`artifacts/ingestion/identities/`, volumes attendus) et surtout les **data contracts** `contracts/*.yaml`
    (types, formats de date, clés, règles) : ce sont eux qui définissent la couche Silver.
    Lancer `uv run python -m indusense.contracts` pour connaître les anomalies actuelles.
@@ -40,7 +40,7 @@ Ne jamais écrire le mot de passe en dur dans le code ou les notebooks, ni l'aff
 
 ## Étape 2 — Bronze
 
-**Déjà réalisé** — pour le refaire de bout en bout, utiliser le skill `ingestion-bronze`. Suivre `docs/METHODO_BRONZE.md` (référence, prioritaire sur les consignes ci-dessous),
+**Déjà réalisé** — pour le refaire de bout en bout, utiliser le skill `ingestion-bronze`. Suivre `docs/medallion/METHODO_BRONZE.md` (référence, prioritaire sur les consignes ci-dessous),
 notebook `IA_Bronze.ipynb`, module `src/indusense/bronze.py`, tests `tests/test_bronze.py`.
 Format imposé par l'énoncé : colonnes sources à l'identique, chacune suivie de `<col>_type` (type de la fiche
 d'identité, `SHA256` si pseudonymisée), une colonne `hash` (sha256 du JSON des valeurs sources après anonymisation),
@@ -59,16 +59,16 @@ Consignes générales d'origine :
 ## Étape 3 — Silver
 
 **Déjà réalisé** — pour le refaire de bout en bout, utiliser le skill `ingestion-silver`. Suivre
-`docs/METHODO_SILVER.md` (référence, prioritaire), `docs/PLAN_SILVER.md`, notebook `IA_Silver.ipynb`, modules
+`docs/medallion/METHODO_SILVER.md` (référence, prioritaire), `docs/medallion/PLAN_SILVER.md`, notebook `IA_Silver.ipynb`, modules
 `reception.py`, `dictionary.py`, `silver.py`, `visuals.py`, dictionnaire `dictionary/silver.yaml`.
 Principes : le Bronze n'est jamais modifié ; chaque ligne a un statut exclusif (retenue / copie / conflit /
 quarantaine) ; les valeurs atypiques sont signalées, jamais supprimées ; aucune imputation ; aucune règle métier
-inventée (questions dans `docs/QUESTIONS_METIER.md`).
+inventée (questions dans `docs/medallion/QUESTIONS_METIER.md`).
 
 ## Étape 4 — Gold
 
 **Déjà réalisé (gold-v1)** — pour le refaire de bout en bout, utiliser le skill `gold-dvc`. Suivre
-`docs/METHODO_GOLD.md` (référence, prioritaire), `docs/PLAN_GOLD.md`, notebook `IA_Gold.ipynb`, module
+`docs/medallion/METHODO_GOLD.md` (référence, prioritaire), `docs/medallion/PLAN_GOLD.md`, notebook `IA_Gold.ipynb`, module
 `src/indusense/gold.py`. Livrable : parquet (canonique + prêt pour le modèle) versionné avec DVC, pas de tables
 `gold.*` en base. Principes : aucune fuite temporelle, aucun label inventé, réglages appris sur le train seulement,
 le parquet jamais dans Git.
@@ -84,7 +84,7 @@ le parquet jamais dans Git.
 ## Étape 6 — Documentation et sauvegarde
 
 - README : prérequis (Docker Desktop), `cp .env.example .env`, `docker compose up -d`, ordre d'exécution, schéma des couches.
-- Mettre à jour `docs/PLAN_MEDALLION.md` (cases cochées, décisions prises).
+- Mettre à jour `docs/medallion/PLAN_MEDALLION.md` (cases cochées, décisions prises).
 - Journal de bord (skill `journal-de-bord`).
 - Commit sur `feature/medallion` ; ne pousser / fusionner qu'avec l'accord de l'utilisateur.
   Vérifier que `.env` n'est **pas** dans le commit.

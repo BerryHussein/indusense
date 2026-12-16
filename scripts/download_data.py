@@ -10,7 +10,7 @@ MVTec AD est récupéré depuis le miroir Hugging Face `config.MVTEC_HF_REPO`, �
 - fichiers déjà présents et conformes au manifeste → rien n'est téléchargé (idempotence, aucun accès réseau) ;
 - sinon téléchargement, puis comparaison au manifeste ; s'il n'existe pas encore (premier téléchargement), il est créé.
 
-Licence MVTec AD : CC BY-NC-SA 4.0 (usage non commercial, citation obligatoire), voir `docs/DONNEES_MVTEC.md`.
+Licence MVTec AD : CC BY-NC-SA 4.0 (usage non commercial, citation obligatoire), voir `docs/b6_deep_learning/DONNEES_MVTEC.md`.
 Les images restent hors de Git (`data/mvtec/`, suivi par DVC).
 """
 

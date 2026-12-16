@@ -1,6 +1,6 @@
 """Machine learning B5 — premier modèle de prédiction des arrêts non planifiés (régression logistique).
 
-Plan : docs/PLAN_ML.md — choix : docs/FORMULAIRE_ML.md (rempli le 07/12/2026). Consigne :
+Plan : docs/b5_ml/PLAN_ML.md — choix : docs/b5_ml/FORMULAIRE_ML.md (rempli le 07/12/2026). Consigne :
 `../b5_maintenance_ml_regression.md`.
 
 Décisions (formulaire) :
@@ -498,7 +498,7 @@ def model_card(prepared: dict, tuned: dict, frozen: dict, tested: dict, project_
         "limits": ["24 arrêts au total (16 / 3 / 5) : larges intervalles", "alertes souvent fondées sur des incidents "
                    "déjà survenus", "probabilités non calibrées", "C en bord de grille", "2 arrêts du test tronqués "
                    "par la limite de maturité"],
-        "decisions": "docs/FORMULAIRE_ML.md (M1–M15), docs/PLAN_ML.md",
+        "decisions": "docs/b5_ml/FORMULAIRE_ML.md (M1–M15), docs/b5_ml/PLAN_ML.md",
     }
 
 

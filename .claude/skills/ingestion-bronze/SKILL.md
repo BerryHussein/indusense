@@ -16,7 +16,7 @@ Reproduit tout l'exercice Bronze du projet `indusense` : à partir des fichiers 
 
 Suivre les phases dans l'ordre, avec une liste de tâches. Si une phase est déjà faite (fichier présent, test OK),
 la vérifier puis passer à la suivante. Si le skill `journal-de-bord` est disponible, journaliser à la fin.
-Référence complète du projet existant : `docs/METHODO_BRONZE.md`, `src/indusense/bronze.py`, `IA_Bronze.ipynb`.
+Référence complète du projet existant : `docs/medallion/METHODO_BRONZE.md`, `src/indusense/bronze.py`, `IA_Bronze.ipynb`.
 
 ## Règles absolues
 
@@ -80,7 +80,7 @@ Pannes connues :
 
 ## Phase 3 — Méthodologie (documentation du process)
 
-Écrire **avant le code** `docs/METHODO_BRONZE.md` (le faire valider si l'utilisateur est disponible) avec :
+Écrire **avant le code** `docs/medallion/METHODO_BRONZE.md` (le faire valider si l'utilisateur est disponible) avec :
 
 1. Énoncé (citation).
 2. Principes : Bronze = brut ; continuité avec les fiches d'identité ; traçabilité ; pseudonymisation avant
@@ -95,7 +95,7 @@ Pannes connues :
 8. Prérequis et environnement (commandes Docker, ports PC vs pgAdmin, enregistrement du serveur).
 9. Requêtes SQL de vérification.
 
-Mettre à jour `README.md` (section Bronze : prérequis, Run All, résultat) et `docs/PLAN_MEDALLION.md` (cases cochées).
+Mettre à jour `README.md` (section Bronze : prérequis, Run All, résultat) et `docs/medallion/PLAN_MEDALLION.md` (cases cochées).
 
 ## Phase 4 — Module `src/indusense/bronze.py`
 

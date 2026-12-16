@@ -1,6 +1,6 @@
 """PatchCore (Roth et al., 2022) : détection d'anomalies par plus proche voisin dans une banque de caractéristiques.
 
-Essai « pour aller plus loin » de B6 (plan `docs/PLAN_B6_PATCHCORE.md`, décisions Q27 à Q38).
+Essai « pour aller plus loin » de B6 (plan `docs/b6_deep_learning/PLAN_B6_PATCHCORE.md`, décisions Q27 à Q38).
 
 Le réseau pré-entraîné (WideResNet-50-2, ImageNet, poids torchvision) n'est **jamais réentraîné** : il sert
 seulement à décrire les zones de l'image. Ses poids sont téléchargés **une seule fois** (décision Q28) dans

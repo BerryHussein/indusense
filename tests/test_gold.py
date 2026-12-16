@@ -222,7 +222,7 @@ def test_export_parquet_rereads_identically_and_respects_contract(tmp_path):
 
 
 def test_versions_doc_puts_latest_version_first(tmp_path):
-    """Phase 8 : fiche de version ajoutée en tête de docs/GOLD_VERSIONS.md, anciennes fiches conservées."""
+    """Phase 8 : fiche de version ajoutée en tête de docs/medallion/GOLD_VERSIONS.md, anciennes fiches conservées."""
     (tmp_path / "docs").mkdir()
     gold.write_versions_doc("## GOLD-V1 — fiche 1\n", tmp_path)
     path = gold.write_versions_doc("## GOLD-V2 — fiche 2\n", tmp_path)

@@ -1,4 +1,4 @@
-"""Ingestion Bronze : sources brutes -> PostgreSQL (schéma `bronze`). Méthodologie : docs/METHODO_BRONZE.md.
+"""Ingestion Bronze : sources brutes -> PostgreSQL (schéma `bronze`). Méthodologie : docs/medallion/METHODO_BRONZE.md.
 
 Chaque table Bronze reprend les colonnes sources à l'identique (TEXT), chacune suivie de `<col>_type`
 (type issu de la fiche d'identité), puis `hash` (SHA-256 de la ligne) et les colonnes techniques `_*`.

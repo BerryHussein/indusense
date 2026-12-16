@@ -1,11 +1,11 @@
-"""Silver — Phase 2 : dictionnaire Silver (contrat de transformation Bronze -> Silver). Plan : docs/PLAN_SILVER.md.
+"""Silver — Phase 2 : dictionnaire Silver (contrat de transformation Bronze -> Silver). Plan : docs/medallion/PLAN_SILVER.md.
 
 Le dictionnaire (`dictionary/silver.yaml`) dit, pour chaque colonne Silver : colonne(s) source, règle de conversion,
 type PostgreSQL, unité, sens et questions ouvertes. Les contraintes de valeurs restent dans les data contracts :
 elles sont relues ici pour la documentation, jamais recopiées.
 
 Ce module : charge le dictionnaire, contrôle sa cohérence (Bronze, contrats, registre des questions) et génère
-`docs/DICTIONNAIRE_SILVER.md`.
+`docs/medallion/DICTIONNAIRE_SILVER.md`.
 """
 
 from __future__ import annotations
@@ -21,8 +21,8 @@ from sqlalchemy import Engine, text
 from indusense.db import PROJECT_ROOT
 
 DICTIONARY_PATH = PROJECT_ROOT / "dictionary" / "silver.yaml"
-QUESTIONS_PATH = PROJECT_ROOT / "docs" / "QUESTIONS_METIER.md"
-DOC_PATH = PROJECT_ROOT / "docs" / "DICTIONNAIRE_SILVER.md"
+QUESTIONS_PATH = PROJECT_ROOT / "docs" / "medallion" / "QUESTIONS_METIER.md"
+DOC_PATH = PROJECT_ROOT / "docs" / "medallion" / "DICTIONNAIRE_SILVER.md"
 FORMAT_REQUIRED = {"date", "timestamp", "datetime_concat"}
 
 

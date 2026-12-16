@@ -11,8 +11,8 @@ de la consigne (encodage, scaling, feature engineering, split, parquet, DVC) et 
 
 Question à laquelle le Gold répond : **« cette machine va-t-elle subir un arrêt non planifié dans les 7 jours ? »**
 
-Références du projet (prioritaires sur ce skill) : `docs/METHODO_GOLD.md`, `docs/PLAN_GOLD.md`,
-`docs/CHOIX_GOLD.md`, `docs/GOLD_VERSIONS.md`, module `src/indusense/gold.py`, notebook `IA_Gold.ipynb`.
+Références du projet (prioritaires sur ce skill) : `docs/medallion/METHODO_GOLD.md`, `docs/medallion/PLAN_GOLD.md`,
+`docs/medallion/CHOIX_GOLD.md`, `docs/medallion/GOLD_VERSIONS.md`, module `src/indusense/gold.py`, notebook `IA_Gold.ipynb`.
 
 ## Règles absolues
 
@@ -24,7 +24,7 @@ Références du projet (prioritaires sur ce skill) : `docs/METHODO_GOLD.md`, `do
 5. **Le parquet n'entre jamais dans Git** (pas de `git add -f`, pas de `git add -A` tant que `data/` n'est pas suivi
    par DVC) ; Git garde les `.dvc`, DVC les octets.
 6. **Aucune règle métier inventée** : cible, horizon, grain, lien incident ↔ maintenance → formulaire au client
-   (`docs/FORMULAIRE_*.md`), réponses reportées dans les registres.
+   (`docs/medallion/FORMULAIRE_*.md`), réponses reportées dans les registres.
 7. Pas de push Git, de push de tag ni de PR sans accord ; aucun secret dans la configuration DVC (`config.local`).
 8. Chaque phase : une fonction `run_*`, un rapport daté `artifacts/gold/<date>/`, des contrôles OK / KO, une partie de
    notebook, des tests, une entrée de journal, un commit (avec accord).
@@ -55,7 +55,7 @@ maturité = fin de la maintenance − délai maximal du lien (24 h) ; colonnes d
 Sommes journalières puis fenêtres roulantes 24 h / 72 h / 7 j (moyenne, écart-type, min, max, pente), variations,
 qualité Silver, production / cadence, maintenance et incidents **avant `t`** (`searchsorted` sur `[t − w ; t[`),
 calendrier, machine. Dictionnaire généré : `write_feature_dictionary` → `dictionary/gold.yaml`,
-`docs/DICTIONNAIRE_GOLD.md`. Preuve de non-fuite : `leakage_check` sur 3 dates → 0 différence.
+`docs/medallion/DICTIONNAIRE_GOLD.md`. Preuve de non-fuite : `leakage_check` sur 3 dates → 0 différence.
 
 ## Phase 4 — Manquants (`history_rule`, `fill_structural`, `run_missing`)
 
@@ -86,7 +86,7 @@ en clair ; surveiller le décalage dans le temps (`drift_table`).
 uv run dvc add data/gold/gold.parquet data/gold/model
 uv run dvc push
 # fiche : gold.version_card("GOLD-VN", "<raison>", run=…) puis gold.write_versions_doc(card)
-git add data/gold/*.dvc data/gold/.gitignore docs/GOLD_VERSIONS.md …
+git add data/gold/*.dvc data/gold/.gitignore docs/medallion/GOLD_VERSIONS.md …
 git commit -m "Gold vN — <raison>" && git tag gold-vN
 ```
 
@@ -95,7 +95,7 @@ après suppression du cache), `git check-ignore` sur les parquets.
 
 ## Phase 9 — Documentation
 
-`docs/METHODO_GOLD.md`, `docs/CHOIX_GOLD.md` (colonne Avis), README, `docs/PLAN_MEDALLION.md` (étape 4), journal
+`docs/medallion/METHODO_GOLD.md`, `docs/medallion/CHOIX_GOLD.md` (colonne Avis), README, `docs/medallion/PLAN_MEDALLION.md` (étape 4), journal
 (skill `journal-de-bord`), `journal/CONTEXTE.md`.
 
 ## Pièges connus

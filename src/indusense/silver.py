@@ -1,4 +1,4 @@
-"""Silver — Phase 3 : les 6 gestes du guide (Bronze -> Silver). Plan : docs/PLAN_SILVER.md.
+"""Silver — Phase 3 : les 6 gestes du guide (Bronze -> Silver). Plan : docs/medallion/PLAN_SILVER.md.
 
 1. Convertir   : règles du dictionnaire (`dictionary/silver.yaml`) ; un échec = NULL + valeur d'origine + motif.
 2. Harmoniser  : renommages du dictionnaire (machine_code, measured_at, occurred_at…).
@@ -34,7 +34,7 @@ SCHEMA = "silver"
 TABLE_ORDER = ("machine", "releves_incidents", "maintenance", "telemetry")   # référentiel d'abord
 STATUSES = ("retenue", "copie", "conflit", "quarantaine")                    # mutuellement exclusifs
 
-# Paramètres de détection des valeurs atypiques (à valider : docs/CHOIX_SILVER.md)
+# Paramètres de détection des valeurs atypiques (à valider : docs/medallion/CHOIX_SILVER.md)
 OUTLIER_TABLE = "telemetry"
 OUTLIER_GROUP = "machine_code"
 OUTLIER_COLUMNS = ["temperature_c", "pressure_bar", "voltage_mean_v", "rotation_mean_rpm", "pieces_produced"]
@@ -779,7 +779,7 @@ def write_report(results: dict, figures: list[Path], begin: datetime, end: datet
              .rename(columns={"rows_affected": "failed"})), "",
         f"Échecs de conversion : **{len(reg.conversion_failures)}** (registre `silver._conversion_failures`).", "",
         "## Geste 2 — Harmonisation", "",
-        "Renommages : colonne `detail` ci-dessus et `docs/DICTIONNAIRE_SILVER.md`. Colonnes non reprises :", "",
+        "Renommages : colonne `detail` ci-dessus et `docs/medallion/DICTIONNAIRE_SILVER.md`. Colonnes non reprises :", "",
         *_md(tr[tr["step"] == "2-harmoniser"][["table_name", "column_name", "detail"]]), "",
         "## Geste 3 — Copies et conflits", "",
         *_md(tr[tr["step"] == "3-copies-conflits"][["table_name", "column_name", "rule", "rows_affected", "detail"]]), "",

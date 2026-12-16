@@ -13,8 +13,8 @@ Question à laquelle le Silver répond : **« que pouvons-nous utiliser, et avec
 
 Suivre les phases dans l'ordre, avec une liste de tâches. Si une phase est déjà faite (fichier présent, tests OK),
 la vérifier puis passer à la suivante. **Présenter le plan et attendre l'accord de l'utilisateur avant d'agir**, puis
-s'arrêter après chaque phase pour un compte rendu. Référence complète : `docs/METHODO_SILVER.md`,
-`docs/PLAN_SILVER.md`, `docs/CHOIX_SILVER.md`, `IA_Silver.ipynb`.
+s'arrêter après chaque phase pour un compte rendu. Référence complète : `docs/medallion/METHODO_SILVER.md`,
+`docs/medallion/PLAN_SILVER.md`, `docs/medallion/CHOIX_SILVER.md`, `IA_Silver.ipynb`.
 
 ## Règles absolues
 
@@ -25,7 +25,7 @@ s'arrêter après chaque phase pour un compte rendu. Référence complète : `do
 - **Signaler, pas effacer** : une valeur atypique reçoit un drapeau, jamais une suppression ni une correction.
 - **Aucune valeur inventée** : pas d'imputation par défaut ; un échec de conversion donne `NULL` + valeur d'origine +
   motif, jamais `0`.
-- **Aucune décision silencieuse** : une règle inconnue devient une question (`docs/QUESTIONS_METIER.md`) avec une règle
+- **Aucune décision silencieuse** : une règle inconnue devient une question (`docs/medallion/QUESTIONS_METIER.md`) avec une règle
   « sans réponse » visible. Ne jamais trancher Q03-like (conflits), Q05-like (capacité) à la place du métier.
 - **Données personnelles** : colonnes `pii` toujours pseudonymisées, jamais affichées, jamais copiées dans les registres.
   Vérifier avant chaque commit qu'aucun nom ou badge réel n'est dans les fichiers versionnés.
@@ -35,11 +35,11 @@ s'arrêter après chaque phase pour un compte rendu. Référence complète : `do
 
 ## Phase 0 — Cadrage
 
-1. Lire le guide du formateur, `docs/PLAN_MEDALLION.md`, `journal/CONTEXTE.md`, les contrats.
+1. Lire le guide du formateur, `docs/medallion/PLAN_MEDALLION.md`, `journal/CONTEXTE.md`, les contrats.
 2. Vérifier : Docker lancé, `bronze._ingestion_log` présent, `datas/` présent (non versionné).
 3. Dépendances : `uv add matplotlib seaborn scipy scikit-learn` ; tester LOF + MAD + un graphique (Python récent :
    vérifier que scikit-learn s'installe).
-4. Créer `docs/PLAN_SILVER.md` (6 phases) et `docs/CHOIX_SILVER.md` (tableau des choix avec colonne **Avis** vide :
+4. Créer `docs/medallion/PLAN_SILVER.md` (6 phases) et `docs/medallion/CHOIX_SILVER.md` (tableau des choix avec colonne **Avis** vide :
    statut Guide / Interprété / Ajouté / Technique). Expliquer le choix des bibliothèques.
 
 ## Phase 1 — Réception du Bronze (lecture seule) — `src/indusense/reception.py`
@@ -50,7 +50,7 @@ Les 4 artefacts du guide, sans aucune écriture en base :
 |----------|---------|
 | Manifeste de lot | lot, table, attendu (fiche d'identité) / lu / chargé / en base, colonnes, SHA-256 du fichier source comparé au fichier actuel, règle de hash |
 | Portrait | absences (`NULL` **et** textes d'absence `''`, `'nan'`, `'NA'`…) par colonne, machine, mois ; indice de complétude (hors colonnes `NO DATA`) ; type inféré vs contrat ; hash répétés ; clés répétées (copie / conflit) ; couverture horaire ; valeurs extrêmes répétées (saturation) ; production vs capacité |
-| Questions au métier | générées depuis les constats chiffrés → `docs/QUESTIONS_METIER.md` (Id, constat, question, « sans réponse », réponse, décision, statut) |
+| Questions au métier | générées depuis les constats chiffrés → `docs/medallion/QUESTIONS_METIER.md` (Id, constat, question, « sans réponse », réponse, décision, statut) |
 | Bilan | attendu vs reçu, colonnes manquantes / inattendues, source inchangée → `GO SILVER AVEC RÉSERVES` ou `LOT À ÉTUDIER` |
 
 Graphiques : absences par colonne, heatmap machine × mois, distribution de la complétude, production vs capacité,
@@ -68,7 +68,7 @@ Pièges connus : pandas 3 stocke les vides en `'nan'` (texte) ; `itertuples` ren
 - Contrôles (12 par table) : chaque colonne Bronze reprise ou exclue avec motif, sources existantes (Bronze, contrat),
   conversion connue, format des dates, type, noms sans `_`, clé composée de colonnes Silver, `pii` contrat = `pii`
   dictionnaire + conversion `pseudonym`, questions existantes dans le registre.
-- Documentation générée `docs/DICTIONNAIRE_SILVER.md` (ne pas l'éditer à la main).
+- Documentation générée `docs/medallion/DICTIONNAIRE_SILVER.md` (ne pas l'éditer à la main).
 
 ## Phase 3 — Les 6 gestes — `src/indusense/silver.py`
 
@@ -107,9 +107,9 @@ notebook par un script (scratchpad) qui copie les métadonnées de `IA_Bronze.ip
 - Tests pytest sans base (données synthétiques) : conversions (jamais de valeur inventée), concaténation date + heure,
   copies vs conflits, MAD / IQR / LOF signalent sans supprimer, quarantaine vs drapeau, rapprochement exclusif,
   cohérence du dictionnaire, calculs des graphiques.
-- `docs/METHODO_SILVER.md` (objectif, principes, déroulé, formules, structure, résultats, requêtes SQL de
+- `docs/medallion/METHODO_SILVER.md` (objectif, principes, déroulé, formules, structure, résultats, requêtes SQL de
   vérification, limites), `CHOIX_SILVER.md` complété à chaque phase, `QUESTIONS_METIER.md` à jour, `PLAN_SILVER.md`
-  coché, `README.md`, `docs/PLAN_MEDALLION.md`.
+  coché, `README.md`, `docs/medallion/PLAN_MEDALLION.md`.
 - Journal (skill `journal-de-bord`) ; commit par phase sur `feature/silver` après scan des secrets et des données
   personnelles.
 

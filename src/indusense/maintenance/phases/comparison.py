@@ -1,6 +1,6 @@
 """Comparaison de modèles — deux alternatives au premier modèle (`model-v1`, régression logistique).
 
-Plan : docs/PLAN_ML_COMPARAISON.md — choix : docs/FORMULAIRE_ML_COMPARAISON.md (rempli le 09/12/2026).
+Plan : docs/b5_ml/PLAN_ML_COMPARAISON.md — choix : docs/b5_ml/FORMULAIRE_ML_COMPARAISON.md (rempli le 09/12/2026).
 
 Décisions (formulaire) :
 - C1 : forêt aléatoire (`RandomForestClassifier`) + gradient boosting (`HistGradientBoostingClassifier`) ;

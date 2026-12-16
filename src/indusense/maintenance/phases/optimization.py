@@ -1,6 +1,6 @@
 """Optimisation méthodique des hyperparamètres — logistique (`model-v1`) et gradient boosting.
 
-Plan : docs/PLAN_ML_OPTIMISATION.md — choix : docs/FORMULAIRE_ML_OPTIMISATION.md (rempli le 09/12/2026).
+Plan : docs/b5_ml/PLAN_ML_OPTIMISATION.md — choix : docs/b5_ml/FORMULAIRE_ML_OPTIMISATION.md (rempli le 09/12/2026).
 
 Décisions (formulaire) :
 - O1 : Optuna (TPE et élagage), plus une grille de référence de 15 valeurs de `C` pour la logistique ;
@@ -913,7 +913,7 @@ def model_card_v2(prepared: dict, model, thr: float, project_root=None) -> dict:
                    "réglage retenu = pic isolé de la recherche (écart-type entre plis 0,029)",
                    "alertes souvent fondées sur des incidents déjà survenus", "probabilités non calibrées",
                    "2 arrêts du test tronqués par la limite de maturité"],
-        "decisions": "docs/FORMULAIRE_ML_OPTIMISATION.md (O1–O11), docs/PLAN_ML_OPTIMISATION.md",
+        "decisions": "docs/b5_ml/FORMULAIRE_ML_OPTIMISATION.md (O1–O11), docs/b5_ml/PLAN_ML_OPTIMISATION.md",
     }
 
 

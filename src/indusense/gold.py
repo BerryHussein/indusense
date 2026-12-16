@@ -1,10 +1,10 @@
-"""Gold — préparation du jeu de données de prédiction des arrêts non planifiés. Plan : docs/PLAN_GOLD.md.
+"""Gold — préparation du jeu de données de prédiction des arrêts non planifiés. Plan : docs/medallion/PLAN_GOLD.md.
 
 Phase 1 (ce module, partie « réception ») : lecture seule du schéma `silver` — « qu'avons-nous reçu ? ».
 Manifeste Silver -> Gold, périmètre (lignes retenues seulement), contrôles, événements cibles (arrêts non planifiés),
 maturité des labels, couverture de la télémétrie, état des questions, décision go / no-go. Aucune écriture en base.
 
-Décisions de cadrage (client, 30/11/2026 — `docs/FORMULAIRE_SILVER.md`, sections D et E) :
+Décisions de cadrage (client, 30/11/2026 — `docs/medallion/FORMULAIRE_SILVER.md`, sections D et E) :
 - cible  : arrêt non planifié = incident lié à une maintenance **réactive**, daté par l'incident (D5, G-Q2) ;
 - lien   : le **dernier incident de la même machine** au plus 24 h avant la maintenance réactive (G-Q3) — le lien
   `related_incident_id` de la source est incohérent (24 / 25 sur une autre machine) et n'est gardé qu'en comparaison ;
@@ -1107,7 +1107,7 @@ def plot_separation(sep: pd.DataFrame, out_dir: Path) -> Path:
 
 
 def write_feature_dictionary(project_root: Path = PROJECT_ROOT) -> tuple[Path, Path]:
-    """dictionary/gold.yaml et docs/DICTIONNAIRE_GOLD.md, générés depuis `feature_catalog` (source de vérité)."""
+    """dictionary/gold.yaml et docs/medallion/DICTIONNAIRE_GOLD.md, générés depuis `feature_catalog` (source de vérité)."""
     import yaml
     cat = pd.concat([feature_catalog(), imputation_catalog()], ignore_index=True)
     roles = {"key": KEY_COLUMNS, "target": TARGET_COLUMNS, "explanation_forbidden_as_feature": LEAKAGE_COLUMNS,
@@ -1133,7 +1133,7 @@ def write_feature_dictionary(project_root: Path = PROJECT_ROOT) -> tuple[Path, P
              "", f"## Variables ({len(cat)})", ""]
     for fam, g in cat.groupby("family", sort=False):
         lines += [f"### {fam} ({len(g)})", "", *_md(g.drop(columns="family")), ""]
-    mpath = project_root / "docs" / "DICTIONNAIRE_GOLD.md"
+    mpath = project_root / "docs" / "medallion" / "DICTIONNAIRE_GOLD.md"
     mpath.write_text("\n".join(lines), encoding="utf-8")
     return ypath, mpath
 
@@ -1604,7 +1604,7 @@ def make_preprocessor(one_hot: list[str] | None = None):
     variables bornées inchangés. Tout est ajusté par `fit` sur le train uniquement.
 
     `one_hot` : catégories à encoder (défaut `ONE_HOT`, utilisé pour l'export du Gold). Le ML peut en retirer
-    (`docs/PLAN_ML.md`, M14 : sans la machine)."""
+    (`docs/b5_ml/PLAN_ML.md`, M14 : sans la machine)."""
     from sklearn.compose import ColumnTransformer
     from sklearn.impute import SimpleImputer
     from sklearn.pipeline import Pipeline
@@ -1970,10 +1970,10 @@ def run_export(engine: Engine, project_root: Path = PROJECT_ROOT) -> tuple[dict,
 
 
 # =============================================================================================
-# Phase 8 — Versionner avec DVC : fiche de version (docs/GOLD_VERSIONS.md) générée depuis les fichiers
+# Phase 8 — Versionner avec DVC : fiche de version (docs/medallion/GOLD_VERSIONS.md) générée depuis les fichiers
 # =============================================================================================
 
-VERSIONS_DOC = Path("docs") / "GOLD_VERSIONS.md"
+VERSIONS_DOC = Path("docs") / "medallion" / "GOLD_VERSIONS.md"
 
 
 def _dvc_md5(path: Path) -> str:
@@ -2040,8 +2040,9 @@ def version_card(version: str, decision: str, project_root: Path = PROJECT_ROOT,
 
 
 def write_versions_doc(card: str, project_root: Path = PROJECT_ROOT) -> Path:
-    """Ajoute la fiche en tête de docs/GOLD_VERSIONS.md (version la plus récente en premier)."""
+    """Ajoute la fiche en tête de docs/medallion/GOLD_VERSIONS.md (version la plus récente en premier)."""
     path = project_root / VERSIONS_DOC
+    path.parent.mkdir(parents=True, exist_ok=True)
     head = ("# Versions du Gold\n\n_Une section par version, la plus récente en premier. Chaque version = un commit "
             "Git avec les pointeurs `data/gold/*.dvc` + un tag `gold-vN` ; les octets sont dans le cache DVC et la "
             "réserve `../dvc_gold_store` (`dvc push`). Fiches générées par `gold.version_card`._\n\n")

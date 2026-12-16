@@ -19,12 +19,12 @@ référentiel machines/maintenance).
 - Data contracts : 3 contrats, validateur, notebook, rapports `artifacts/contracts/`, tests. Résultat : aucun contrat
   non conforme, 3 warnings (badge partagé par 2 noms, doublons télémétrie, pièces > capacité horaire).
 - Docker : PostgreSQL 15.1 + pgAdmin démarrés depuis `../tools`. Schémas `bronze`, `silver`, `gold` créés.
-- **Bronze terminé** : `IA_Bronze.ipynb` + `src/indusense/bronze.py`, méthodologie `docs/METHODO_BRONZE.md`.
+- **Bronze terminé** : `IA_Bronze.ipynb` + `src/indusense/bronze.py`, méthodologie `docs/medallion/METHODO_BRONZE.md`.
   Tables `bronze.releves_incidents` (1 245), `bronze.telemetry` (135 626), `bronze.machine` (15),
   `bronze.maintenance` (115), journal `bronze._ingestion_log`, rapport `artifacts/bronze/`.
 - **Silver terminé** (27/11) : `IA_Silver.ipynb` (réception, dictionnaire, 6 gestes, graphiques), modules
   `reception.py`, `dictionary.py`, `silver.py`, `visuals.py`, dictionnaire `dictionary/silver.yaml`, méthodologie
-  `docs/METHODO_SILVER.md`, choix `docs/CHOIX_SILVER.md` (48), questions `docs/QUESTIONS_METIER.md` (Q01–Q11).
+  `docs/medallion/METHODO_SILVER.md`, choix `docs/medallion/CHOIX_SILVER.md` (48), questions `docs/medallion/QUESTIONS_METIER.md` (Q01–Q11).
   Tables `silver.telemetry` (134 280), `silver.releves_incidents` (1 245), `silver.machine` (15),
   `silver.maintenance` (115) + registres `silver._*` ; 1 346 doubles transmissions écartées (Q03, 1re ligne gardée),
   7 233 heures atypiques signalées.
@@ -32,9 +32,9 @@ référentiel machines/maintenance).
   contrats `machine` / `telemetry` 1.1.0 (règle de capacité retirée, Q05), horodatages en UTC (Q07), C5 colonnes
   reprises `NULL`. G-Q3 (30/11) : `related_incident_id` incohérent (24 / 25 maintenances réactives sur une autre
   machine) → règle de contrat `equalsReference` (`warning`, contrat `machine` 1.2.0). Silver actuel : `20261130_172540`.
-- **Gold terminé** (branche `feature/gold`, méthodologie `docs/METHODO_GOLD.md`, choix `docs/CHOIX_GOLD.md`, skill `gold-dvc`) : plan `docs/PLAN_GOLD.md`, module `src/indusense/gold.py`, notebook
+- **Gold terminé** (branche `feature/gold`, méthodologie `docs/medallion/METHODO_GOLD.md`, choix `docs/medallion/CHOIX_GOLD.md`, skill `gold-dvc`) : plan `docs/medallion/PLAN_GOLD.md`, module `src/indusense/gold.py`, notebook
   `IA_Gold.ipynb` (parties 1 à 6), rapports `artifacts/gold/2026-11-30/` et `2026-12-07/`, dictionnaire `dictionary/gold.yaml` +
-  `docs/DICTIONNAIRE_GOLD.md` (générés depuis le code). Cible : arrêt non planifié = dernier incident de la même
+  `docs/medallion/DICTIONNAIRE_GOLD.md` (générés depuis le code). Cible : arrêt non planifié = dernier incident de la même
   machine ≤ 24 h avant une maintenance réactive (D5, G-Q1–G-Q3) ; label à 7 jours, une ligne par machine et par jour.
   5 595 jours-machine, **5 220 utilisables, 157 positifs (3,0 %)**, 118 variables + 4 indicateurs `never_*`,
   non-fuite prouvée, 0 manquant. Split (07/12) : bornes 11/12/2025 et 06/02/2026, train 2 685 / valid 765 /
@@ -43,23 +43,23 @@ référentiel machines/maintenance).
   DVC initialisé (réserve `../dvc_gold_store`, chemin dans `.dvc/config.local`) ; atelier du document 18 dans
   `../atelier_dvc_gold`. Export parquet (07/12) : `data/gold/gold.parquet` (canonique) et `data/gold/model/`
   (train / valid / test + `preprocessing.json`), contrat `contracts/gold/gold.yaml`. **Versionnés par DVC** (07/12) :
-  pointeurs `data/gold/*.dvc` dans Git, octets dans le cache et `../dvc_gold_store` ; fiche `docs/GOLD_VERSIONS.md` ;
+  pointeurs `data/gold/*.dvc` dans Git, octets dans le cache et `../dvc_gold_store` ; fiche `docs/medallion/GOLD_VERSIONS.md` ;
   tag `gold-v1`. Retrouver une version : `git switch --detach gold-vN` + `uv run dvc checkout` (ou `dvc pull`).
 - Tests : 42 OK (`uv run pytest`).
 - Git : `feature/bronze`, `feature/silver`, `feature/gold` poussées ; tag `gold-v1` poussé (`813e43d`).
   Branche courante : **`feature/machine-learning`** (créée depuis `feature/gold`, poussée) — rapport de référence
-  `docs/ALGORITHMES_ML.md` (24 algorithmes : fonctionnement, type de problème, famille).
-- **ML B5 terminé** (08/12, branche `feature/machine-learning`) : plan `docs/PLAN_ML.md`, formulaire
-  `docs/FORMULAIRE_ML.md` (M1–M15), module `src/indusense/ml.py`, notebook `IA_ML.ipynb` (parties 1 à 7), rapport
-  `docs/METRIQUES_ML.md` (29 métriques). Régression logistique pondérée sans one-hot machine (M14), `C` = 0,001,
+  `docs/b5_ml/ALGORITHMES_ML.md` (24 algorithmes : fonctionnement, type de problème, famille).
+- **ML B5 terminé** (08/12, branche `feature/machine-learning`) : plan `docs/b5_ml/PLAN_ML.md`, formulaire
+  `docs/b5_ml/FORMULAIRE_ML.md` (M1–M15), module `src/indusense/ml.py`, notebook `IA_ML.ipynb` (parties 1 à 7), rapport
+  `docs/b5_ml/METRIQUES_ML.md` (29 métriques). Régression logistique pondérée sans one-hot machine (M14), `C` = 0,001,
   seuil F2 0,5957 ; test : PR-AUC 0,055 (3,6 fois le plancher), ROC-AUC 0,79, 3 / 5 arrêts annoncés (2 tronqués par la
   maturité), anticipation médiane 5,4 j, 6,7 fausses alertes / semaine. Modèle `models/logreg_v1/` (joblib + fiche
   JSON) suivi par DVC, fiche `docs/MODEL_VERSIONS.md`, tag `model-v1` (poussé avec la branche, 08/12). M13 : notebook seul (pas de
   `METHODO_ML.md` / `CHOIX_ML.md` / `tests/test_ml.py`).
   Pas de PR (après validation du formateur).
 - **Comparaison de modèles terminée** (09/12, branche `feature/ml-comparaison`, créée depuis `feature/machine-learning`).
-  - Documents : plan `docs/PLAN_ML_COMPARAISON.md`, formulaire `docs/FORMULAIRE_ML_COMPARAISON.md` (C1–C7),
-    rapport `docs/COMPARAISON_ML.md`.
+  - Documents : plan `docs/b5_ml/PLAN_ML_COMPARAISON.md`, formulaire `docs/b5_ml/FORMULAIRE_ML_COMPARAISON.md` (C1–C7),
+    rapport `docs/b5_ml/COMPARAISON_ML.md`.
   - Code : module `src/indusense/ml_compare.py`, notebook `IA_ML_Comparaison.ipynb` (parties 1 à 4).
   - Modèles comparés : forêt aléatoire (500 arbres, `balanced_subsample`) et `HistGradientBoosting` (`balanced`, sans
     arrêt anticipé). Même préprocesseur que `model-v1`, grilles réglées sur la validation.
@@ -70,8 +70,8 @@ référentiel machines/maintenance).
 
 - **Optimisation des hyperparamètres terminée** (09/12, branche `feature/ml-optimisation`, créée depuis
   `feature/ml-comparaison`).
-  - Documents : plan `docs/PLAN_ML_OPTIMISATION.md`, formulaire `docs/FORMULAIRE_ML_OPTIMISATION.md` (O1–O11),
-    synthèse d'une page `docs/OPTIMISATION_ML.md`, support pour l'oral `docs/PROCEDURE_OPTIMISATION.md`.
+  - Documents : plan `docs/b5_ml/PLAN_ML_OPTIMISATION.md`, formulaire `docs/b5_ml/FORMULAIRE_ML_OPTIMISATION.md` (O1–O11),
+    synthèse d'une page `docs/b5_ml/OPTIMISATION_ML.md`, support pour l'oral `docs/b5_ml/PROCEDURE_OPTIMISATION.md`.
   - Code : module `src/indusense/ml_optimize.py`, notebook `IA_ML_Optimisation.ipynb` (parties 1 à 5).
   - Méthode : Optuna (TPE, graine 0), avec une validation croisée temporelle sur le train (**3 plis** : 4 auraient
     coupé un arrêt), une purge de 7 jours et la PR-AUC moyenne comme métrique.
@@ -90,7 +90,7 @@ référentiel machines/maintenance).
 - **B7 fait** (14/12, branche `feature/b7-optimisation-explicabilite`, créée depuis `feature/ml-optimisation`) :
   optimisation (Optuna sur XGBoost), éco-conception (CodeCarbon), explicabilité (SHAP), industrialisation
   (`src/indusense/maintenance/`, `config.py`, `scripts/run_maintenance_pipeline.py`).
-  - Plan `docs/PLAN_B7.md`, formulaire `docs/FORMULAIRE_B7.md` (Q1–Q16, toutes les recommandations).
+  - Plan `docs/b7_optimisation_explicabilite/PLAN_B7.md`, formulaire `docs/b7_optimisation_explicabilite/FORMULAIRE_B7.md` (Q1–Q16, toutes les recommandations).
   - B7-0 fait : groupe `ml` (xgboost 3.4.1, shap 0.54.1, codecarbon 3.3.3) ; CodeCarbon **hors ligne** (`FRA`),
     aucune connexion réseau constatée.
   - DL (B6) reporté : B6 pas fait ; TensorFlow indisponible pour Python 3.15.
@@ -104,30 +104,30 @@ référentiel machines/maintenance).
   - B7-7 fait : squelette `vision/` (dataset et anomaly codés, le reste « à écrire avec B6 »),
     `scripts/run_vision_pipeline.py` (arrêt propre, code 3, tant que B6 manque) ; 74 tests.
   - B7-8 fait : recommandation **`model-v2`** (fixée avant le test) ; test lu une fois : XGBoost devant en PR-AUC mais
-    écarts non significatifs ; `docs/B7_SYNTHESE.md`, `docs/SUPPORT_ORAL_B7.md`, README ; 75 tests. Branche poussée le 14/12 (`bffef8c`).
+    écarts non significatifs ; `docs/b7_optimisation_explicabilite/B7_SYNTHESE.md`, `docs/b7_optimisation_explicabilite/SUPPORT_ORAL_B7.md`, README ; 75 tests. Branche poussée le 14/12 (`bffef8c`).
 
 - **B6 partie 1 faite** (15/12, branche `feature/b6-vision-donnees`, créée depuis `feature/b7-optimisation-explicabilite`) :
   préparation des images MVTec AD `metal_nut` (128 × 128, 20 % des saines en validation, augmentation
-  Albumentations). Plan `docs/PLAN_B6.md`, formulaire `docs/FORMULAIRE_B6.md` (Q1–Q12, toutes les recommandations).
+  Albumentations). Plan `docs/b6_deep_learning/PLAN_B6.md`, formulaire `docs/b6_deep_learning/FORMULAIRE_B6.md` (Q1–Q12, toutes les recommandations).
   - B6-0 fait : groupe `dl` (albumentations **1.4.18**, scikit-image **0.27.0rc1** : seules versions précompilées
     pour Python 3.15 sous Windows ; opencv, pillow, huggingface_hub) ; vérification de version d'albumentations
     (pypi.org) et télémétrie Hugging Face **coupées** dans `indusense.vision` ; 76 tests.
   - B6-1 fait : `scripts/download_data.py --mvtec` (miroir Hugging Face, révision `8db7371c…` figée, manifeste md5
     `data/manifests/mvtec_metal_nut.csv`, idempotent) ; 335 images RVB 700 × 700 + 93 masques ; DVC
     `data/mvtec/metal_nut.dvc` (réserve locale), tag `mvtec-metal-nut-v1` ; licence **CC BY-NC-SA 4.0** (le « MIT » du
-    miroir est erroné) ; fiche `docs/DONNEES_MVTEC.md` ; 79 tests.
+    miroir est erroné) ; fiche `docs/b6_deep_learning/DONNEES_MVTEC.md` ; 79 tests.
   - B6-2 fait : chargement 128 × 128 float32 [0, 1], masques binaires, split 176 / 44 / 115, notebook
     `IA_B6_Vision_Donnees.ipynb` partie 1 ; écrous centrés, orientations **uniformes** (symétrie au quart de tour),
     `flip` = image miroir ; la rotation ± 10° de Q8 est à revoir (décision demandée) ; 83 tests.
   - B6-3 fait : `vision/augment.py` (rotation 0–360° décidée le 15/12, translation / échelle ± 5 %, luminosité /
     contraste ± 10 % ; écartés : retournements, teinte, flou, bruit, découpe), figures, justification ; 86 tests.
-  - B6-4 fait : synthèse `docs/B6_DONNEES.md` (justification des transformations, objet / texture), README,
+  - B6-4 fait : synthèse `docs/b6_deep_learning/B6_DONNEES.md` (justification des transformations, objet / texture), README,
     message du pipeline DL ; 86 tests, notebook ré-exécuté (26 cellules).
   - Partie 2 (auto-encodeur) prévue en **PyTorch** (TensorFlow indisponible pour Python 3.15).
 
 - **B6 partie 2 faite** (15/12, branche `feature/b6-auto-encodeur`, créée depuis `feature/b6-vision-donnees`) :
-  auto-encodeur, score d'anomalie, seuil, heatmaps, AUROC. Plan `docs/PLAN_B6_AE.md`, formulaire
-  `docs/FORMULAIRE_B6_AE.md` (Q13–Q26, toutes les recommandations) : 2 goulots (ratio 1,5 et 24) × MSE / SSIM,
+  auto-encodeur, score d'anomalie, seuil, heatmaps, AUROC. Plan `docs/b6_deep_learning/PLAN_B6_AE.md`, formulaire
+  `docs/b6_deep_learning/FORMULAIRE_B6_AE.md` (Q13–Q26, toutes les recommandations) : 2 goulots (ratio 1,5 et 24) × MSE / SSIM,
   choix sur faux défauts de validation, test lu une fois, DVC `model-ae-v1`, notebook `IA_B6_AutoEncodeur.ipynb`.
   - B6-5 fait : torch **2.15.0 CPU** (groupe `dl`), aucune sortie réseau, `model.setup_torch` (graines,
     déterminisme, 6 threads) ; 88 tests.
@@ -145,11 +145,11 @@ référentiel machines/maintenance).
     bord de la perte SSIM (secondaire) ; faux défauts trompeurs. Analyse critique et pistes (PatchCore…) ; 104 tests.
   - B6-10 fait : `scripts/run_vision_pipeline.py` de bout en bout et idempotent (même md5 de poids que l'étude),
     MLflow `indusense-vision-pipeline` ; `models/ae_v1` en DVC, fiche « NON utilisable », tag local `model-ae-v1` ;
-    synthèse `docs/B6_AUTOENCODEUR.md`, README ; 105 tests. Branche et tag poussés le 15/12.
-  - État des lieux de fin de journée `docs/ETAT_DES_LIEUX_2026-12-15.md` (parties 1 et 2), poussé (`aa3b0e7`).
+    synthèse `docs/b6_deep_learning/B6_AUTOENCODEUR.md`, README ; 105 tests. Branche et tag poussés le 15/12.
+  - État des lieux de fin de journée `docs/etats_des_lieux/ETAT_DES_LIEUX_2026-12-15.md` (parties 1 et 2), poussé (`aa3b0e7`).
 
-- **B6 PatchCore en préparation** (16/12, « pour aller plus loin » de la consigne) : plan `docs/PLAN_B6_PATCHCORE.md`,
-  formulaire `docs/FORMULAIRE_B6_PATCHCORE.md` (Q27–Q38, toutes les recommandations). Branche prévue
+- **B6 PatchCore en préparation** (16/12, « pour aller plus loin » de la consigne) : plan `docs/b6_deep_learning/PLAN_B6_PATCHCORE.md`,
+  formulaire `docs/b6_deep_learning/FORMULAIRE_B6_PATCHCORE.md` (Q27–Q38, toutes les recommandations). Branche prévue
   `feature/b6-patchcore` ; **exception à la règle « aucun modèle téléchargé »** : `torchvision` et les poids de
   WideResNet-50-2, une fois, versionnés avec DVC, puis hors ligne. Implémentation dans le projet (pas d'anomalib),
   réglages de l'article figés, test lu une fois, tag `model-patchcore-v1`. Phases B6-11 à B6-14.
@@ -163,11 +163,14 @@ référentiel machines/maintenance).
     1,00), pixel 0,990, **91 défauts sur 93**, 1 fausse alerte sur 22 (AE : 0,300, 1 sur 93) ; 3 erreurs au ras du
     seuil ; 195 Mo à déployer ; PatchCore à retenir, AE baseline pédagogique ; 111 tests.
   - B6-14 fait : `run_vision_pipeline.py --method patchcore` (même md5 de banque, mêmes résultats) ;
-    `models/patchcore_v1` en DVC, tag local `model-patchcore-v1` ; synthèse `docs/B6_PATCHCORE.md`, README ;
+    `models/patchcore_v1` en DVC, tag local `model-patchcore-v1` ; synthèse `docs/b6_deep_learning/B6_PATCHCORE.md`, README ;
     112 tests. Branche `feature/b6-patchcore` et tag `model-patchcore-v1` poussés le 16/12 ; PR après validation du formateur.
 
 ## Règles et décisions en vigueur
 
+- **`docs/` rangé par TP** (16/12, branche `feature/b6-patchcore`) : `medallion/`, `b5_ml/`, `b7_optimisation_explicabilite/`,
+  `b6_deep_learning/`, `etats_des_lieux/` ; `MODEL_VERSIONS.md` à la racine ; index `docs/README.md`. Les branches plus
+  anciennes gardent `docs/` à plat. Nouveaux documents : les ranger dans le dossier de leur TP.
 - `datas/` n'est **pas versionné** (noms et badges opérateurs) ; aucun nom ni badge réel dans les fichiers versionnés. Les colonnes personnelles sont marquées `pii: true` dans les contrats et masquées dans les rapports.
 - Fiches d'identité : voir skill `identification-fichiers-sources` (étapes 1 à 5, types IDENTITY, BOOLEAN, DATETIME,
   DATE, TIME, INTEGER, FLOAT, CATEGORY, TEXT, NO DATA ; ASCII déclaré UTF-8 ; même HHMMSS par exécution).
@@ -233,11 +236,11 @@ référentiel machines/maintenance).
 - B7 (optimisation) : arbres / XGBoost (`scale_pos_weight`), calibration, grille de `C` élargie, validation croisée
   temporelle, variables relatives à la machine ou à la saison (gold-v2). B8 : documentation.
 
-- Relire `docs/CHOIX_GOLD.md` (colonne Avis) ; PR `feature/gold` → `main` après validation du formateur.
+- Relire `docs/medallion/CHOIX_GOLD.md` (colonne Avis) ; PR `feature/gold` → `main` après validation du formateur.
 - (si souhaité) indicateurs métier D5 (incidents par mois, télémétrie journalière, taux d'utilisation) → gold-v2.
 - README : adresse e-mail personnelle dans « Étape 6 — Versionner avec Git » (antérieure) — décision de l'utilisateur.
 - Pousser `feature/gold` (avec accord) ; PR après validation du formateur.
-- Relire `docs/CHOIX_BRONZE.md` et `docs/CHOIX_SILVER.md` (colonne Avis) ; Bronze : A5 non répondue.
+- Relire `docs/medallion/CHOIX_BRONZE.md` et `docs/medallion/CHOIX_SILVER.md` (colonne Avis) ; Bronze : A5 non répondue.
 - Corriger le bug de la fiche d'identité (`maintenance_at` max) quand l'utilisateur le décidera.
 
 ## Index du journal
@@ -248,7 +251,7 @@ référentiel machines/maintenance).
 - [2026-11-30](2026-11-30.md) — formulaires de questions, réponses du formateur appliquées au Silver (Q03, Q05, Q07, C5, G-Q3), plan Gold (DVC), Gold phases 0 à 4.
 - [2026-12-07](2026-12-07.md) — Gold phases 5 (split temporel, purge 7 jours), 6 (encodage / mise à l'échelle ajustés sur le train) 7 (export parquet, contrat Gold), 8 (DVC, gold-v1) et 9 (documentation : méthodologie, choix, skill gold-dvc) ; rapport des algorithmes de ML (branche `feature/machine-learning`).
 - [2026-12-08](2026-12-08.md) — rapport des métriques d'évaluation ; ML B5 phases 1 à 7 (préparation, déséquilibre, logistique, réglage sans machine, seuil F2, test, modèle `model-v1` versionné par DVC).
-- [2026-12-09](2026-12-09.md) — comparaison de modèles : plan, formulaire (C1–C7), branche `feature/ml-comparaison`, phases C0 à C5 (forêt aléatoire et gradient boosting contre `model-v1`, rapport `docs/COMPARAISON_ML.md`, `model-v1` gardé) ; optimisation des hyperparamètres : plan, formulaire (O1–O11), branche `feature/ml-optimisation`, phases O0 à O6 (Optuna, validation croisée temporelle, `model-v2`, MLflow, synthèse `docs/OPTIMISATION_ML.md`).
+- [2026-12-09](2026-12-09.md) — comparaison de modèles : plan, formulaire (C1–C7), branche `feature/ml-comparaison`, phases C0 à C5 (forêt aléatoire et gradient boosting contre `model-v1`, rapport `docs/b5_ml/COMPARAISON_ML.md`, `model-v1` gardé) ; optimisation des hyperparamètres : plan, formulaire (O1–O11), branche `feature/ml-optimisation`, phases O0 à O6 (Optuna, validation croisée temporelle, `model-v2`, MLflow, synthèse `docs/b5_ml/OPTIMISATION_ML.md`).
 - [2026-12-14](2026-12-14.md) — B7 : plan, formulaire (Q1–Q16), branche `feature/b7-optimisation-explicabilite`, phase B7-0 (xgboost, shap, codecarbon hors ligne, essai à blanc réseau bloqué), B7-1 à B7-4 (baseline XGBoost, Optuna, CodeCarbon, SHAP), B7-5 (refactor `maintenance/`, 60 tests), B7-6 (pipeline ML en une commande), B7-7 (squelette DL), B7-8 (synthèse : `model-v2` recommandé, test lu une fois).
-- [2026-12-15](2026-12-15.md) — B6 partie 1 : plan, formulaire (Q1–Q12), branche `feature/b6-vision-donnees`, phase B6-0 (groupe `dl`, albumentations 1.4.18, sorties réseau cachées coupées), B6-1 (téléchargement `metal_nut`, manifeste, DVC), B6-2 (chargement, split, géométrie des pièces), B6-3 (augmentation, rotation 0–360°), B6-4 (synthèse `docs/B6_DONNEES.md`, README) ; B6 partie 2 : plan, formulaire (Q13–Q26), branche `feature/b6-auto-encodeur`, B6-5 (torch CPU, reproductibilité), B6-6 (auto-encodeur, summary, SSIM), B6-7 (entraînement 2 × 2, 200 époques), B6-8 (faux défauts, choix A-SSIM / carte MSE avant le test), B6-9 (test : AUROC 0,30, analyse critique), B6-10 (pipeline DL idempotent, DVC `model-ae-v1`, synthèse `docs/B6_AUTOENCODEUR.md`), push de la branche et du tag `model-ae-v1`, état des lieux de fin de journée.
-- [2026-12-16](2026-12-16.md) — B6 PatchCore : plan, formulaire (Q27–Q38) et report des réponses (téléchargement de torchvision et de WideResNet-50-2 autorisé), B6-11 (torchvision 0.29.2, poids en DVC, chargement hors ligne), B6-12 (banque PatchCore, contrôle sur faux défauts 0,994), B6-13 (test : PatchCore 0,998 contre AE 0,30), B6-14 (pipeline `--method patchcore`, DVC `model-patchcore-v1`, synthèse `docs/B6_PATCHCORE.md`).
+- [2026-12-15](2026-12-15.md) — B6 partie 1 : plan, formulaire (Q1–Q12), branche `feature/b6-vision-donnees`, phase B6-0 (groupe `dl`, albumentations 1.4.18, sorties réseau cachées coupées), B6-1 (téléchargement `metal_nut`, manifeste, DVC), B6-2 (chargement, split, géométrie des pièces), B6-3 (augmentation, rotation 0–360°), B6-4 (synthèse `docs/b6_deep_learning/B6_DONNEES.md`, README) ; B6 partie 2 : plan, formulaire (Q13–Q26), branche `feature/b6-auto-encodeur`, B6-5 (torch CPU, reproductibilité), B6-6 (auto-encodeur, summary, SSIM), B6-7 (entraînement 2 × 2, 200 époques), B6-8 (faux défauts, choix A-SSIM / carte MSE avant le test), B6-9 (test : AUROC 0,30, analyse critique), B6-10 (pipeline DL idempotent, DVC `model-ae-v1`, synthèse `docs/b6_deep_learning/B6_AUTOENCODEUR.md`), push de la branche et du tag `model-ae-v1`, état des lieux de fin de journée.
+- [2026-12-16](2026-12-16.md) — B6 PatchCore : plan, formulaire (Q27–Q38) et report des réponses (téléchargement de torchvision et de WideResNet-50-2 autorisé), B6-11 (torchvision 0.29.2, poids en DVC, chargement hors ligne), B6-12 (banque PatchCore, contrôle sur faux défauts 0,994), B6-13 (test : PatchCore 0,998 contre AE 0,30), B6-14 (pipeline `--method patchcore`, DVC `model-patchcore-v1`, synthèse `docs/b6_deep_learning/B6_PATCHCORE.md`), push, rangement de `docs/` par TP.

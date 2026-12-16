@@ -1,4 +1,4 @@
-"""Silver — Phase 1 : réception du Bronze (« qu'avons-nous reçu ? »). Plan : docs/PLAN_SILVER.md.
+"""Silver — Phase 1 : réception du Bronze (« qu'avons-nous reçu ? »). Plan : docs/medallion/PLAN_SILVER.md.
 
 Lecture seule du schéma `bronze` : aucune transformation, aucune écriture en base. Produit les 4 artefacts du guide :
 manifeste de lot, portrait du Bronze (avec graphiques), registre des questions au métier, bilan de réception.

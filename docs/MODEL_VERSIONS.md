@@ -7,7 +7,7 @@ _Une section par version, la plus récente en premier. Chaque version = un commi
 **Décision** : **méthode retenue** pour détecter les défauts de `metal_nut`. Réglages de l'article, figés avant le
 test ; test lu une seule fois (B6-13). Sur le même test et à règle de seuil égale, elle détecte 91 défauts sur 93
 contre 1 pour `model-ae-v1`. **Utilisable pour une démonstration** ; avant un usage réel, mesurer les fausses alertes
-sur beaucoup plus de pièces saines (22 seulement au test). Rapport : `docs/B6_PATCHCORE.md`, notebook
+sur beaucoup plus de pièces saines (22 seulement au test). Rapport : `docs/b6_deep_learning/B6_PATCHCORE.md`, notebook
 `IA_B6_PatchCore.ipynb`.
 
 | Élément | Valeur |
@@ -48,7 +48,7 @@ préparées par `dataset.prepare(img_size=224)`. Le réseau est lu dans `models/
 **Décision** : modèle de **référence pédagogique** de B6 partie 2, choisi en B6-8 sur des faux défauts de validation,
 **avant** la lecture du test. **Non utilisable pour trier des pièces** : sur le test, il ne détecte pas les défauts
 réels (AUROC image 0,30, sous le hasard). Il est versionné pour que le résultat soit reproductible et vérifiable.
-Rapport : `docs/B6_AUTOENCODEUR.md`, notebook `IA_B6_AutoEncodeur.ipynb`.
+Rapport : `docs/b6_deep_learning/B6_AUTOENCODEUR.md`, notebook `IA_B6_AutoEncodeur.ipynb`.
 
 | Élément | Valeur |
 |---|---|
@@ -83,7 +83,7 @@ Images (n, 128, 128, 3) en float32 dans [0, 1], préparées par `dataset.prepare
 
 ## MODEL-V2 — 09/12/2026
 
-**Décision** : **remplace `model-v1` comme modèle de référence** (règle O8 : meilleur en validation croisée et sur la validation, décidé avant le test ; confirmé en tendance sur le test, sans significativité). Logistique optimisée par Optuna (essai 31 sur 200). Rapport : `docs/OPTIMISATION_ML.md`, notebook `IA_ML_Optimisation.ipynb`.
+**Décision** : **remplace `model-v1` comme modèle de référence** (règle O8 : meilleur en validation croisée et sur la validation, décidé avant le test ; confirmé en tendance sur le test, sans significativité). Logistique optimisée par Optuna (essai 31 sur 200). Rapport : `docs/b5_ml/OPTIMISATION_ML.md`, notebook `IA_ML_Optimisation.ipynb`.
 
 | Élément | Valeur |
 |---|---|
@@ -148,7 +148,7 @@ Images (n, 128, 128, 3) en float32 dans [0, 1], préparées par `dataset.prepare
 ## Comparaison avec d'autres modèles (09/12/2026)
 
 `model-v1` a été comparé à une forêt aléatoire et à un gradient boosting : mêmes données, même préprocesseur, même
-découpage. Le rapport complet est dans [COMPARAISON_ML.md](COMPARAISON_ML.md).
+découpage. Le rapport complet est dans [COMPARAISON_ML.md](b5_ml/COMPARAISON_ML.md).
 
 Sur le test, `model-v1` obtient la meilleure PR-AUC (0,055, contre 0,042 et 0,023) et 10 fois moins de fausses alertes.
 **`model-v1` reste donc le modèle de référence.** Aucune nouvelle version n'est produite.

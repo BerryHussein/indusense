@@ -1,4 +1,4 @@
-"""Silver — Phase 4 : graphiques (« voir les données avant de préparer gold »). Plan : docs/PLAN_SILVER.md.
+"""Silver — Phase 4 : graphiques (« voir les données avant de préparer gold »). Plan : docs/medallion/PLAN_SILVER.md.
 
 Lecture seule des tables `silver.*` (et de `bronze.telemetry` pour l'avant / après). Chaque graphique répond à une
 question du guide (§4) ; le rapport `artifacts/silver/<date>/graphiques_HHMMSS.md` donne pour chacun la question,
