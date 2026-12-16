@@ -156,6 +156,9 @@ référentiel machines/maintenance).
   - B6-11 fait : branche `feature/b6-patchcore` ; torchvision **0.29.2** (roue `py3-none`, seul ajout au verrou) ;
     poids WideResNet-50-2 (131,8 Mo, SHA-256 `95faca4d…`) dans `models/backbones/` en DVC, chargés hors ligne par
     `vision/patchcore.backbone()` ; 107 tests.
+  - B6-12 fait : `vision/patchcore.py` complet (caractéristiques, coreset 10 %, score, `build`) ; banque 13 798 patchs
+    (56,5 Mo, hors Git), 216 s, 0,08 gCO₂eq ; faux défauts : AUROC 0,994 (contrôle seulement, AE 0,80) ; notebook
+    `IA_B6_PatchCore.ipynb` parties 0 à 3 ; banque reproductible (même md5) ; 110 tests ; test pas encore lu.
 
 ## Règles et décisions en vigueur
 
@@ -242,4 +245,4 @@ référentiel machines/maintenance).
 - [2026-12-09](2026-12-09.md) — comparaison de modèles : plan, formulaire (C1–C7), branche `feature/ml-comparaison`, phases C0 à C5 (forêt aléatoire et gradient boosting contre `model-v1`, rapport `docs/COMPARAISON_ML.md`, `model-v1` gardé) ; optimisation des hyperparamètres : plan, formulaire (O1–O11), branche `feature/ml-optimisation`, phases O0 à O6 (Optuna, validation croisée temporelle, `model-v2`, MLflow, synthèse `docs/OPTIMISATION_ML.md`).
 - [2026-12-14](2026-12-14.md) — B7 : plan, formulaire (Q1–Q16), branche `feature/b7-optimisation-explicabilite`, phase B7-0 (xgboost, shap, codecarbon hors ligne, essai à blanc réseau bloqué), B7-1 à B7-4 (baseline XGBoost, Optuna, CodeCarbon, SHAP), B7-5 (refactor `maintenance/`, 60 tests), B7-6 (pipeline ML en une commande), B7-7 (squelette DL), B7-8 (synthèse : `model-v2` recommandé, test lu une fois).
 - [2026-12-15](2026-12-15.md) — B6 partie 1 : plan, formulaire (Q1–Q12), branche `feature/b6-vision-donnees`, phase B6-0 (groupe `dl`, albumentations 1.4.18, sorties réseau cachées coupées), B6-1 (téléchargement `metal_nut`, manifeste, DVC), B6-2 (chargement, split, géométrie des pièces), B6-3 (augmentation, rotation 0–360°), B6-4 (synthèse `docs/B6_DONNEES.md`, README) ; B6 partie 2 : plan, formulaire (Q13–Q26), branche `feature/b6-auto-encodeur`, B6-5 (torch CPU, reproductibilité), B6-6 (auto-encodeur, summary, SSIM), B6-7 (entraînement 2 × 2, 200 époques), B6-8 (faux défauts, choix A-SSIM / carte MSE avant le test), B6-9 (test : AUROC 0,30, analyse critique), B6-10 (pipeline DL idempotent, DVC `model-ae-v1`, synthèse `docs/B6_AUTOENCODEUR.md`), push de la branche et du tag `model-ae-v1`, état des lieux de fin de journée.
-- [2026-12-16](2026-12-16.md) — B6 PatchCore : plan, formulaire (Q27–Q38) et report des réponses (téléchargement de torchvision et de WideResNet-50-2 autorisé), B6-11 (torchvision 0.29.2, poids en DVC, chargement hors ligne).
+- [2026-12-16](2026-12-16.md) — B6 PatchCore : plan, formulaire (Q27–Q38) et report des réponses (téléchargement de torchvision et de WideResNet-50-2 autorisé), B6-11 (torchvision 0.29.2, poids en DVC, chargement hors ligne), B6-12 (banque PatchCore, contrôle sur faux défauts 0,994).

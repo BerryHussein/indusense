@@ -239,7 +239,11 @@ def synthetic_defects(valid_images: np.ndarray, synth: dict, idx=(0, 1, 2)):
     return fig
 
 
-def score_histogram(scores: np.ndarray, groups: pd.Series, threshold: float, title: str = ""):
+SCORE_LABEL = "score d'anomalie (moyenne du 1 % des pixels les plus mal reconstruits)"
+
+
+def score_histogram(scores: np.ndarray, groups: pd.Series, threshold: float, title: str = "",
+                    xlabel: str = SCORE_LABEL):
     """Histogramme des scores d'anomalie par groupe (« saine » puis chaque type de défaut), ligne du seuil."""
     import matplotlib.pyplot as plt
 
@@ -254,8 +258,7 @@ def score_histogram(scores: np.ndarray, groups: pd.Series, threshold: float, tit
                 histtype="stepfilled" if g == "saine" else "step", lw=1.8)
     ax.axvline(threshold, color="black", ls="--", lw=1.2)
     ax.text(threshold, ax.get_ylim()[1] * 0.95, "  seuil", va="top", fontsize=9)
-    ax.set(xlabel="score d'anomalie (moyenne du 1 % des pixels les plus mal reconstruits)", ylabel="images",
-           title=title)
+    ax.set(xlabel=xlabel, ylabel="images", title=title)
     ax.legend(fontsize=9)
     fig.tight_layout()
     return fig
@@ -277,32 +280,39 @@ def threshold_tradeoff(curve: pd.DataFrame, threshold: float, title: str = ""):
     return fig
 
 
-def heatmaps(images: np.ndarray, recons: np.ndarray, maps: np.ndarray, masks: np.ndarray, idx, titles,
-             vmax: float | None = None):
-    """Une ligne par image : original | reconstruction | heatmap (carte d'erreur superposée) | masque de vérité.
+def heatmaps(images: np.ndarray, recons: np.ndarray | None, maps: np.ndarray, masks: np.ndarray, idx, titles,
+             vmax: float | None = None, map_title: str = "heatmap (erreur)", bar_label: str = "erreur par pixel"):
+    """Une ligne par image : original | reconstruction | heatmap (carte superposée) | masque de vérité.
+    Sans reconstruction (`recons=None`, PatchCore) : la colonne reconstruction disparaît.
     L'échelle de couleur de la heatmap est **commune** à toutes les lignes (`vmax`) : on compare les intensités."""
     import matplotlib.pyplot as plt
 
     vmax = vmax or float(np.quantile(np.asarray(maps)[list(idx)], 0.999))
-    fig, axes = plt.subplots(len(idx), 4, figsize=(11, 2.75 * len(idx)))
+    ncol = 4 if recons is not None else 3
+    fig, axes = plt.subplots(len(idx), ncol, figsize=(2.75 * ncol, 2.75 * len(idx)))
     axes = np.atleast_2d(axes)
     for r, (i, title) in enumerate(zip(idx, titles)):
-        axes[r, 0].imshow(images[i])
-        axes[r, 0].set_title(title, fontsize=9)
-        axes[r, 1].imshow(np.clip(recons[i], 0, 1))
-        axes[r, 1].set_title("reconstruction", fontsize=9)
-        axes[r, 2].imshow(images[i].mean(axis=-1), cmap="gray")
-        im = axes[r, 2].imshow(maps[i], cmap="inferno", alpha=0.65, vmin=0, vmax=vmax)
-        axes[r, 2].set_title("heatmap (erreur)", fontsize=9)
-        axes[r, 3].imshow(images[i])
+        c = 0
+        axes[r, c].imshow(images[i])
+        axes[r, c].set_title(title, fontsize=9)
+        if recons is not None:
+            c += 1
+            axes[r, c].imshow(np.clip(recons[i], 0, 1))
+            axes[r, c].set_title("reconstruction", fontsize=9)
+        c += 1
+        axes[r, c].imshow(images[i].mean(axis=-1), cmap="gray")
+        im = axes[r, c].imshow(maps[i], cmap="inferno", alpha=0.65, vmin=0, vmax=vmax)
+        axes[r, c].set_title(map_title, fontsize=9)
+        c += 1
+        axes[r, c].imshow(images[i])
         if masks[i].any():
-            axes[r, 3].contour(masks[i], levels=[0.5], colors="#38a169", linewidths=1.2)
-        axes[r, 3].set_title("masque (vérité)" if masks[i].any() else "aucun masque (saine)", fontsize=9)
+            axes[r, c].contour(masks[i], levels=[0.5], colors="#38a169", linewidths=1.2)
+        axes[r, c].set_title("masque (vérité)" if masks[i].any() else "aucun masque (saine)", fontsize=9)
     for ax in axes.ravel():
         ax.axis("off")
     fig.tight_layout(rect=(0, 0, 0.9, 1))
     cax = fig.add_axes((0.92, 0.3, 0.015, 0.4))         # à droite de la grille : ne réduit pas les images
-    fig.colorbar(im, cax=cax, label="erreur par pixel")
+    fig.colorbar(im, cax=cax, label=bar_label)
     return fig
 
 

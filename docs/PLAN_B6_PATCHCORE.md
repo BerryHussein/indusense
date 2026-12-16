@@ -96,7 +96,7 @@ qui ne ressemble à aucun patch sain est suspect, même si un réseau saurait le
   `layer3` 1 024 × 14 × 14 pour une image 224 ; chargement en 11 s.
 - 2 tests ajoutés (empreinte vérifiée, chargement sans réseau) ; **107 passed**.
 
-### Phase B6-12 — PatchCore : caractéristiques, banque, coreset
+### Phase B6-12 — PatchCore : caractéristiques, banque, coreset — ✅ 16/12
 - Nouveau module `vision/patchcore.py` :
   - `backbone(name)` : réseau figé, mode évaluation, couches 2 et 3 ;
   - `patch_features(net, images)` : sorties des couches 2 et 3, voisinage 3 × 3 moyenné, couche 3 remise à la
@@ -110,6 +110,29 @@ qui ne ressemble à aucun patch sain est suspect, même si un réseau saurait le
 - Tests : formes, reproductibilité du coreset (graine), une image identique à la banque a un score nul, un patch
   modifié ressort.
 - Contrôle de bon fonctionnement sur les faux défauts de validation (**pas un critère de choix**).
+
+**Résultats (16/12)**
+- `vision/patchcore.py` complété : `patch_features` (passe avant arrêtée après `layer3`, voisinage 3 × 3,
+  réduction à 1 024), `coreset` (glouton k-center, projection aléatoire 128), `fit`, `patch_scores`,
+  `anomaly_maps` (agrandissement + flou sigma 4), `score` (pire patch), `summary`, `save` / `load`, `build`
+  (CodeCarbon + MLflow), `synthetic_check`. Réglages de l'article en constantes, figés avant le test.
+- **Réseau** : 68 883 240 paramètres, **aucun entraînable** ; seules les sorties de `layer2` (28 × 28, 8 px par
+  case) et `layer3` (14 × 14) sont gardées ; `layer4` (42 millions de paramètres) n'est jamais calculée.
+- **Banque** : 176 × 784 = **137 984 patchs → 13 798 gardés** (10 %), 56,5 Mo (`bank.pt`, md5 `5eb0cf83…`) dans
+  `models/vision/metal_nut/patchcore-wrn50-10pc/` (hors Git). Extraction 29 s (0,17 s par image), coreset 187 s ;
+  total 216 s, **1,8 Wh, 0,08 gCO₂eq**. Run MLflow `patchcore-wrn50-10pc` (expérience `indusense-vision`),
+  émissions dans `reports/vision/patchcore/` (séparées de l'étude de l'auto-encodeur).
+- **Reproductible** : banque reconstruite dans un dossier temporaire → même md5 (`5eb0cf83…`), à l'octet près.
+- **Contrôle sur les faux défauts** (dessinés à 128 px comme en B6-8, agrandis à 224 ; pas un critère de choix) :
+  AUROC image **0,994** (rayure 1,00, tache 1,00, déformation 0,98), AUROC pixel 0,988 ; le pire pixel de la carte
+  tombe sur le faux défaut dans 72 % des cas. L'auto-encodeur retenu avait 0,80 sur ces faux défauts : PatchCore
+  fonctionne comme prévu, mais **seul le test dira s'il fait mieux** (l'AE était passé de 0,80 à 0,30).
+- `figures.heatmaps` accepte l'absence de reconstruction (3 colonnes) ; `figures.score_histogram` a un libellé
+  d'axe réglable. Comportement inchangé pour l'auto-encodeur.
+- Notebook `IA_B6_PatchCore.ipynb`, parties 0 à 3 (15 cellules), exécuté sans erreur ; figures
+  `b6_pc_scores_validation.png`, `b6_pc_faux_defauts.png`.
+- Tests : coreset reproductible et couvrant, score quasi nul sur une image de la banque et tache localisée,
+  sauvegarde relue, taille 224 imposée, heatmap sans reconstruction ; **110 passed**.
 
 ### Phase B6-13 — Seuil, évaluation sur le test, comparaison
 - Seuil : même règle que l'auto-encodeur (Q35), calculé sur les 44 saines de validation, **avant** le test.

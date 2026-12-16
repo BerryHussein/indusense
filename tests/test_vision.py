@@ -573,6 +573,8 @@ def test_figures_heatmaps_et_confusion(tmp_path):
     m = anomaly.confusion(np.array([0.1, 0.9]), np.array([0, 1]), 0.5)
     f2 = figures.save(figures.confusion_figure(m), "c.png", tmp_path)
     assert f1.stat().st_size > 0 and f2.stat().st_size > 0
+    fig = figures.heatmaps(imgs, None, maps, masks, [0, 1], ["saine", "défaut"], map_title="carte PatchCore")
+    assert len(fig.axes) == 2 * 3 + 1                          # sans reconstruction : 3 colonnes + la barre
 
 
 # ------------------------------------------------------------------ PatchCore : réseau pré-entraîné (B6-11)
@@ -607,3 +609,54 @@ def test_reseau_pre_entraine_charge_sans_reseau(monkeypatch):
     with torch.no_grad():
         net(torch.zeros(1, 3, 224, 224))
     assert shapes == {"layer2": (1, 512, 28, 28), "layer3": (1, 1024, 14, 14)}
+
+
+# ------------------------------------------------------------------ PatchCore : banque, coreset, score (B6-12)
+
+@pytest.fixture(scope="module")
+def wrn():
+    pytest.importorskip("torch")
+    if not patchcore.backbone_file().exists():
+        pytest.skip("poids absents : dvc pull models/backbones")
+    return patchcore.backbone()
+
+
+def test_coreset_reproductible_et_couvrant():
+    torch = pytest.importorskip("torch")
+    g = torch.Generator().manual_seed(0)
+    feats = torch.randn(500, 16, generator=g)
+    a, b, c = patchcore.coreset(feats, 0.1, 0), patchcore.coreset(feats, 0.1, 0), patchcore.coreset(feats, 0.1, 1)
+    assert len(a) == 50 and len(set(a)) == 50 and np.array_equal(a, b) and not np.array_equal(a, c)
+    assert np.array_equal(patchcore.coreset(feats, 1.0, 0), np.arange(500))
+    # un point isolé, loin de tous les autres, est forcément gardé (glouton « point le plus éloigné »)
+    feats[123] = 100.0
+    assert 123 in patchcore.coreset(feats, 0.05, 0)
+
+
+def test_patchcore_score_nul_sur_la_banque_et_defaut_qui_ressort(wrn):
+    rng = np.random.default_rng(0)
+    imgs = (0.4 + 0.05 * rng.standard_normal((4, 64, 64, 3))).clip(0, 1).astype(np.float32)
+    bank = patchcore.fit(imgs, wrn, share=1.0, seed=0)
+    assert bank["grille"] == (8, 8) and bank["patchs"] == 4 * 64 and bank["banque"].shape == (256, patchcore.EMBED_DIM)
+    same = patchcore.score(bank, imgs, wrn)
+    odd = imgs[:1].copy()
+    odd[0, 40:56, 8:24] = (0.9, 0.1, 0.1)                         # tache rouge dans le coin bas gauche
+    bad = patchcore.score(bank, odd, wrn)
+    assert same["cartes"].shape == (4, 64, 64) and same["patchs"].shape == (4, 8, 8)
+    assert same["scores"].max() < 0.05 * bad["scores"][0]          # image de la banque : score quasi nul
+    y, x = np.unravel_index(bad["cartes"][0].argmax(), (64, 64))
+    assert y >= 32 and x < 32                                     # la carte pointe la tache
+
+
+def test_patchcore_sauvegarde_relue_et_taille_imposee(wrn, tmp_path):
+    torch = pytest.importorskip("torch")
+    imgs = np.full((2, 64, 64, 3), 0.5, np.float32)
+    bank = patchcore.fit(imgs, wrn, share=0.5, seed=0)
+    saved = patchcore.save(bank, tmp_path, {"run": "essai"})
+    again, card = patchcore.load(tmp_path)
+    assert torch.equal(again["banque"], bank["banque"]) and again["grille"] == bank["grille"]
+    assert card["run"] == "essai" and card["banque"]["sha256 du réseau"].startswith("95faca4d") and saved["bank_md5"]
+    with pytest.raises(ValueError, match="224"):
+        patchcore.build({"img_size": 128, "root": tmp_path, "images": {}}, use_mlflow=False, use_carbon=False)
+    with pytest.raises(ValueError, match="requises"):
+        patchcore.fit(None, wrn)
