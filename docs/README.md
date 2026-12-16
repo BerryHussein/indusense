@@ -58,3 +58,4 @@ Un dossier par TP. Chaque TP suit la même méthode : un **plan d'action** (`PLA
 |---|---|
 | [PLAN_B8.md](b8_modelcard/PLAN_B8.md), [FORMULAIRE_B8.md](b8_modelcard/FORMULAIRE_B8.md) | plan et choix |
 | [COLLECTE_B8.md](b8_modelcard/COLLECTE_B8.md) | fiche de collecte : chaque fait de la model card et sa source |
+| [MODEL_CARD_MODEL_V2.md](b8_modelcard/MODEL_CARD_MODEL_V2.md) | la model card (générée par `scripts/build_model_card.py`, ne pas modifier à la main) |

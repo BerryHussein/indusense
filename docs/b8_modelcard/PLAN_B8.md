@@ -82,7 +82,7 @@ Livrables demandés :
   - CO₂ de l'étude Optuna du 09/12 : **estimation étiquetée** (durée × puissance mesurée sur ce poste), avec sa
     méthode, à côté des mesures CodeCarbon de B7.
 
-### Phase B8-1 — Remplir le template (étape 2)
+### Phase B8-1 — Remplir le template (étape 2) — ✅ 16/12
 - Module `src/indusense/modelcard.py`.
   - Il lit les sources ci-dessus, **sans recopier les chiffres à la main**.
   - Il construit `ModelCardData` (métadonnées YAML : licence, tags, `metrics`, `model-index` avec les résultats du
@@ -106,6 +106,43 @@ Livrables demandés :
   - Technical Specifications ;
   - Glossary.
 - Script `scripts/build_model_card.py` (ou option du pipeline, B8-Q8) : regénère la fiche à l'identique.
+
+**Résultats (16/12)**
+- `src/indusense/modelcard.py` :
+  - `collect()` lit les sources versionnées :
+    - `card.json` et `logreg_v2.dvc` ;
+    - le tag Git ;
+    - le Gold (découpage) ;
+    - `carbon_b7.csv`, `test_b7.csv`, `arbitrage_b7.csv` ;
+    - SHAP et `emissions.csv` (matériel).
+  - Seule l'étude Optuna du 09/12 est une constante : elle est lue dans `optuna.db`, qui est hors Git, et un test
+    la recontrôle.
+  - `build_card()` remplit le template local avec `ModelCard.from_template` ; `write_card()` écrit la fiche ;
+    `missing_sections()` liste les champs encore vides.
+- `scripts/build_model_card.py` (option `--check`) : la fiche se régénère **à l'identique**, réseau bloqué, en 5 s.
+- [MODEL_CARD_MODEL_V2.md](MODEL_CARD_MODEL_V2.md) : métadonnées YAML (licence `other`, `sklearn`,
+  `tabular-classification`). Sections remplies :
+  - Model Details et Model Sources ;
+  - How to Get Started (code de chargement, seuil 0,1950, retrouver et régénérer la version) ;
+  - Training Data (tableau du découpage temporel) ;
+  - Preprocessing, Hyperparameters, Speeds/Sizes ;
+  - Technical Specifications ;
+  - Citation, Glossary, More Information ;
+  - auteurs et contact (sans URL).
+- **Contrôle** : le code de *How to Get Started*, appliqué au Gold brut (lignes `usable`), redonne exactement les
+  scores du pipeline sur les 3 parties.
+- **Restent vides (18), comme prévu** :
+  - B8-2 : les trois usages, Bias/Risks/Limitations, Recommendations ;
+  - B8-3 : Testing Data, Factors, Metrics, Results, Model Examination, les 5 champs Environmental Impact ;
+  - par décision (B8-Q10) : Funded by, Paper, Demo.
+- `tests/test_modelcard.py` (10 tests) :
+  - génération sans réseau, métadonnées relues ;
+  - aucune variable du template restante, aucun e-mail ni URL GitHub ;
+  - chiffres égaux aux sources, exemple de code exact ;
+  - régénération identique, étude Optuna conforme à la base ;
+  - script.
+
+  **122 passed.**
 
 ### Phase B8-2 — Usages, biais, risques, limites (étape 3)
 - Rédiger les trois usages.
