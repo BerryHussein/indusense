@@ -123,9 +123,9 @@ Sources : `reports/maintenance/pipeline/logreg/shap_importance.csv`, `B7_SYNTHES
 | Mesuré (B7) | VC + modèle final : 9,9 s, 0,080 Wh, **0,0033 gCO₂eq** | `reports/maintenance/carbon_b7.csv`, ligne `logistic` |
 | Non mesuré | l'étude Optuna de 200 essais du 09/12 (CodeCarbon a été installé en B7) | — |
 
-**Point à trancher en B8-3** : donner pour l'étude du 09/12 une estimation au format de la calculatrice ML CO2
-Impact (durée × puissance mesurée sur ce poste), clairement étiquetée « estimation ». Proposition : oui, avec sa
-méthode de calcul ; sinon, écrire seulement « non mesuré ».
+**Tranché le 16/12** : estimation étiquetée pour l'étude du 09/12. Puissance moyenne mesurée en B7 sur ce poste
+(0,080 Wh en 9,9 s, environ 29 W) × durée de l'étude (563 s) = environ 4,6 Wh, soit environ 0,19 gCO₂eq. La fiche
+la présente séparément des mesures.
 
 ### Technical Specifications / Software (optionnel)
 

@@ -209,7 +209,7 @@ Livrables demandés :
 - Test ajouté (usages, limites, encadré, cohérence avec la fiche du modèle) ; `test_modelcard.py` : **11 passed**.
   Restent vides : B8-3 (évaluation, examen, impact) et Funded by, Paper, Demo.
 
-### Phase B8-3 — Évaluation, impact, contact (étape 4)
+### Phase B8-3 — Évaluation, impact, contact (étape 4) — ✅ 16/12
 - **Evaluation** :
   - Testing Data : période et taille du test, 5 arrêts.
   - Factors : par machine et par période, si les effectifs le permettent ; sinon on écrit pourquoi on ne le fait pas.
@@ -221,6 +221,33 @@ Livrables demandés :
   consigne.
 - **Version** (`model-v2`, commit `baf7bda`, md5 DVC), **auteurs** (B8-Q6), **contact**, **citation** (Mitchell
   et al. pour le format).
+
+**Résultats (16/12)**
+- `modelcard.py` : `evaluation`, `examination`, `environment`, `eval_results`. Tout est lu dans `card.json`,
+  `arbitrage_b7.csv`, `test_b7_apparie.csv`, SHAP, `carbon_b7.csv` et la lecture par arrêt. Aucun chiffre n'est
+  recalculé pour décider.
+- **Evaluation** :
+  - Testing Data : 06/02 – 22/05/2026, 1 590 lignes, 5 arrêts ; lu une fois le 09/12, puis relu à l'identique.
+  - **Factors** : détail **par arrêt** (machine, date, jours observés, annoncé, anticipation 1,0 / 6,0 / 4,4 j) ;
+    pas de détail par machine (5 arrêts sur 15 machines), et c'est écrit.
+  - Metrics : pourquoi la PR-AUC, puisque l'exactitude d'un modèle muet serait de 98,5 % ; bootstrap par arrêt ;
+    seuil 0,1950 et sa règle F2 ; lecture métier ; ROC-AUC pour information.
+  - Results : tableau validation / test (9 mesures) ; comparaison B7 avec les 2 XGBoost ; écarts appariés
+    « non départagés » ; résumé en 2 phrases.
+- **Model Examination** : top 5 SHAP (part de l'impact, sens), impact diffus (19 %), décision confirmée le 16/12.
+- **Environmental Impact** (format de la calculatrice ML CO2 Impact) :
+  - Ryzen 5 PRO 5650U, sans GPU ; 0,16 h ; aucun cloud ; France à 41,44 gCO₂eq/kWh ;
+  - **environ 0,19 gCO₂eq au total**, dont :
+    - **mesuré** 0,0033 g (validation croisée + entraînement final, B7) ;
+    - **estimé** environ 0,19 g pour l'étude Optuna du 09/12 : 29 W mesurés sur ce poste × 563 s = 4,6 Wh ;
+      ordre de grandeur seulement, car le processeur était partagé avec une autre étude.
+- **Métadonnées** `model-index` : PR-AUC, ROC-AUC, rappel, précision, en test et en validation (relues par
+  `ModelCard`). Version, auteurs et contact sont déjà remplis en B8-1.
+- **Champs vides : 3**, ceux décidés en B8-Q10 (Funded by, Paper, Demo).
+- Relecture : un « 98 % » écrit en dur est maintenant calculé ; une phrase de comparaison non mesurée est retirée ;
+  les signes des intervalles sont harmonisés.
+- Test ajouté ; `test_modelcard.py` : **12 passed**. Suite complète, lancée juste avant les dernières retouches de
+  texte : 123 passed.
 
 ### Phase B8-4 — Contrôles et livraison
 - Tests pytest :

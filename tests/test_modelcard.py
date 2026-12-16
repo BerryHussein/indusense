@@ -133,6 +133,23 @@ def test_modelcard_usages_limites_et_encadre(facts, card_text):
     assert "décision automatique" in card_text.split("### Out-of-Scope Use")[1].split("## Bias")[0]
 
 
+@needs_data
+def test_modelcard_evaluation_impact_et_metadonnees(facts, card_text):
+    """B8-3 : plus aucun champ vide hors Funded by / Paper / Demo (B8-Q10) ; résultats = fiche du modèle ;
+    CO₂ mesuré et estimé distingués ; model-index relu."""
+    from huggingface_hub import ModelCard
+    assert mc.missing_sections(card_text) == ["Funded by [optional]", "Paper [optional]", "Demo [optional]"]
+    t = facts["card"]["metrics"]["test"]
+    assert f"| PR-AUC (IC 90 %) | {mc.fr(facts['card']['metrics']['valid']['PR-AUC'])}" in card_text
+    assert f"{mc.fr(t['PR-AUC'])} ({mc.fr(t['IC 90 % bas'])} – {mc.fr(t['IC 90 % haut'])})" in card_text
+    assert mc.fr(facts["carbon_b7"]["gCO2eq"], 4) in card_text
+    env = card_text.split("## Environmental Impact")[1].split("## Technical")[0]
+    assert "**mesuré**" in env and "**estimé**" in env and "Ordre de grandeur" in env
+    results = ModelCard(card_text).data.eval_results
+    test_ap = next(r for r in results if r.dataset_split == "test" and r.metric_type == "average_precision")
+    assert test_ap.metric_value == round(t["PR-AUC"], 4)
+
+
 def test_missing_sections_repere_les_champs_vides():
     text = "## Uses\n### Direct Use\n[More Information Needed]\n- **Hours used:** [More Information Needed]\n" \
            "### Recommendations\nUsers ... More information needed for further recommendations.\n"

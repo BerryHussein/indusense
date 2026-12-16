@@ -7,13 +7,55 @@ metrics:
 - roc_auc
 - recall
 - precision
-model_name: indusense-model-v2
 pipeline_tag: tabular-classification
 tags:
 - tabular-classification
 - predictive-maintenance
 - logistic-regression
 - scikit-learn
+model-index:
+- name: indusense-model-v2
+  results:
+  - task:
+      type: tabular-classification
+      name: Arrêt non planifié à 7 jours
+    dataset:
+      name: indusense gold-v1
+      type: indusense-gold
+      split: test
+    metrics:
+    - type: average_precision
+      value: 0.0724
+      name: PR-AUC
+    - type: roc_auc
+      value: 0.8026
+      name: ROC-AUC
+    - type: recall
+      value: 0.25
+      name: Rappel (jours)
+    - type: precision
+      value: 0.0779
+      name: Précision (jours)
+  - task:
+      type: tabular-classification
+      name: Arrêt non planifié à 7 jours
+    dataset:
+      name: indusense gold-v1
+      type: indusense-gold
+      split: validation
+    metrics:
+    - type: average_precision
+      value: 0.1052
+      name: PR-AUC
+    - type: roc_auc
+      value: 0.5328
+      name: ROC-AUC
+    - type: recall
+      value: 0.2381
+      name: Rappel (jours)
+    - type: precision
+      value: 0.1389
+      name: Précision (jours)
 ---
 
 # Model Card for model-v2 — alerte d'arrêt non planifié à 7 jours (indusense)
@@ -206,33 +248,80 @@ Appris sur l'entraînement seul (`gold.make_preprocessor(one_hot=MODEL_ONE_HOT)`
 
 <!-- This should link to a Dataset Card if possible. -->
 
-[More Information Needed]
+Partie **test** du Gold `gold-v1` : du 06/02/2026 au 22/05/2026, 1590 lignes (machine × jour), 15 machines, 5 arrêts non planifiés (24 lignes positives). Période postérieure à l'entraînement et à la validation, séparée par une purge de 7 jours. **Lue une seule fois** le 09/12/2026, après le choix du modèle et du seuil ; relue à l'identique en B7 et en B8, sans aucun réglage.
 
 #### Factors
 
 <!-- These are the things the evaluation is disaggregating by, e.g., subpopulations or domains. -->
 
-[More Information Needed]
+Les résultats sont détaillés **par arrêt** : c'est l'unité qui compte pour la maintenance (une panne annoncée ou non, et combien de jours avant).
+
+| Machine | Arrêt le | Jours observés avant | Annoncé | Anticipation |
+|---|---|---|---|---|
+| MACH-04 | 2026-04-11 | 7 | oui | 1,0 j |
+| MACH-05 | 2026-04-12 | 7 | oui | 6,0 j |
+| MACH-09 | 2026-04-24 | 7 | oui | 4,4 j |
+| MACH-07 | 2026-05-27 | 2 | non |  |
+| MACH-12 | 2026-05-28 | 1 | non |  |
+
+Pas de détail **par machine** ni **par famille de machines** : 5 arrêts au test sur 15 machines (au plus un par machine) ne permettent aucune conclusion à ce niveau. Les 2 arrêts non annoncés sont tronqués par la fin des données (moins de 7 jours observés).
 
 #### Metrics
 
 <!-- These are the evaluation metrics being used, ideally with a description of why. -->
 
-[More Information Needed]
+- **PR-AUC** (métrique principale) : les arrêts sont rares (1,5 % des lignes au test) ; l'exactitude serait trompeuse (un modèle qui ne prévient jamais aurait 98,5 % d'exactitude). Le **plancher** est la PR-AUC du hasard.
+- **Intervalle de confiance à 90 %** : bootstrap **par arrêt** (1 000 tirages, graine 0), car les jours qui précèdent un même arrêt ne sont pas indépendants.
+- **Seuil de décision** : **0,1950**, règle : F2 maximal sur la validation (M7), à égalité le seuil le plus haut ; fixé avant de lire le test. **F2** privilégie le rappel : rater une panne coûte plus qu'une inspection inutile.
+- **Lecture métier** au seuil : arrêts annoncés, anticipation (arrêt − première alerte), fausses alertes par semaine pour le parc (jours, et épisodes = jours consécutifs d'une même machine).
+- **ROC-AUC** : donnée pour information ; peu informative quand les positifs sont rares.
 
 ### Results
 
-[More Information Needed]
+| Mesure | Validation | Test |
+|---|---|---|
+| PR-AUC (IC 90 %) | 0,105 (0,050 – 0,176) | 0,072 (0,033 – 0,137) |
+| Plancher (hasard) | 0,027 | 0,015 |
+| ROC-AUC | 0,53 | 0,80 |
+| Précision / rappel (jours) | 0,139 / 0,238 | 0,078 / 0,250 |
+| F2 | 0,208 | 0,173 |
+| Arrêts annoncés | 3 / 3 | 3 / 5 |
+| Anticipation médiane | 1,5 j | 4,4 j |
+| Fausses alertes / semaine (parc) | 4,3 jours, 2,2 épisodes | 4,7 jours, 2,8 épisodes |
+| Période | 7,3 semaines, 15 machines | 15,1 semaines, 15 machines |
+
+**Comparaison (B7 : même découpage, même règle de seuil)**
+
+| Modèle | PR-AUC VC | PR-AUC validation | PR-AUC test (IC 90 %) | Arrêts annoncés (test) | Fausses alertes / semaine (test) | Décision B7 |
+|---|---|---|---|---|---|---|
+| logistique optimisée (model-v2) | 0,135 | 0,105 | 0,072 [0,033 ; 0,137] | 3 / 5 | 4,7 | recommandé |
+| XGBoost baseline | 0,084 | 0,037 | 0,142 [0,009 ; 0,475] | 5 / 5 | 97,4 | écarté |
+| XGBoost optimisé (B7-2) | 0,119 | 0,078 | 0,102 [0,017 ; 0,262] | 4 / 5 | 42,9 | écarté |
+
+Écarts sur le test, bootstrap apparié par arrêt :
+
+- XGBoost optimisé (B7-2) − logistique optimisée (model-v2) : +0,030 (IC 90 % −0,048 ; +0,151) : non départagés.
+- XGBoost baseline − logistique optimisée (model-v2) : +0,070 (IC 90 % −0,070 ; +0,365) : non départagés.
 
 #### Summary
 
-
+`model-v2` classe les jours à risque 4,8 fois mieux que le hasard sur le test et annonce 3 arrêts sur 5, 4,4 jours avant (médiane), au prix de 4,7 jours de fausse alerte par semaine pour le parc. Il a été retenu parce qu'il est le meilleur en validation croisée **et** en validation (règle fixée avant le test) ; sur le test, aucun écart avec les autres modèles n'est significatif.
 
 ## Model Examination [optional]
 
 <!-- Relevant interpretability work for the model goes here -->
 
-[More Information Needed]
+**SHAP exact** (`LinearExplainer`, B7) sur la validation (765 lignes) : part de chaque variable dans les scores.
+
+| Rang | Variable | Famille | Part de l'impact | Lecture |
+|---|---|---|---|---|
+| 1 | `rotation_mean_rpm_min_7d` | rotation | 5,5 % | valeur haute → ↑ risque |
+| 2 | `incidents_7d` | incidents | 4,3 % | valeur haute → ↑ risque |
+| 3 | `atypical_hours_24h` | qualité Silver | 3,4 % | valeur haute → ↑ risque |
+| 4 | `pieces_produced_delta_24h_vs_prev7d` | production | 3,3 % | valeur haute → ↑ risque |
+| 5 | `pressure_bar_min_7d` | pression | 3,0 % | valeur haute → ↓ risque |
+
+Impact **diffus** : les 5 premières variables font 19 % de l'impact ; aucune fuite (aucune variable ne connaît l'avenir). Le modèle lit surtout des **contrastes récents** (24 h comparées aux 7 jours précédents). Décision tirée en B7 et **confirmée le 16/12/2026** : garder `model-v2` ; la piste d'amélioration est un gold-v2 avec des variables relatives à chaque machine et à la saison. Détail : `docs/b7_optimisation_explicabilite/B7_SYNTHESE.md` (partie C).
 
 ## Environmental Impact
 
@@ -240,11 +329,13 @@ Appris sur l'entraînement seul (`gold.make_preprocessor(one_hot=MODEL_ONE_HOT)`
 
 Carbon emissions can be estimated using the [Machine Learning Impact calculator](https://mlco2.github.io/impact#compute) presented in [Lacoste et al. (2019)](https://arxiv.org/abs/1910.09700).
 
-- **Hardware Type:** [More Information Needed]
-- **Hours used:** [More Information Needed]
-- **Cloud Provider:** [More Information Needed]
-- **Compute Region:** [More Information Needed]
-- **Carbon Emitted:** [More Information Needed]
+- **Hardware Type:** AMD Ryzen 5 PRO 5650U with Radeon Graphics (12 threads), 23 Go de RAM, sans GPU
+- **Hours used:** 0,16 h au total : étude Optuna du 09/12 (0,16 h) + validation croisée et entraînement final (9,9 s)
+- **Cloud Provider:** aucun (poste local)
+- **Compute Region:** France (intensité carbone 41,44 gCO₂eq/kWh, CodeCarbon hors ligne)
+- **Carbon Emitted:** environ **0,19 gCO₂eq** au total, dont :
+  - **mesuré** par CodeCarbon (B7) : validation croisée + entraînement final, 0,080 Wh, **0,0033 gCO₂eq** ;
+  - **estimé** (non mesuré, CodeCarbon installé après) : étude Optuna du 09/12, 29 W (puissance moyenne mesurée en B7 sur ce poste) × 563 s = 4,6 Wh, soit **≈ 0,19 gCO₂eq**. Ordre de grandeur seulement : l'étude tournait en parallèle d'une autre (processeur partagé), et la puissance réelle n'a pas été relevée.
 
 ## Technical Specifications [optional]
 

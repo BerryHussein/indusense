@@ -91,6 +91,7 @@ def collect(with_splits: bool = True) -> dict:
         "carbon_b7": pd.read_csv(CARBON_B7).set_index("clé").loc["logistic"].to_dict(),
         "test_b7": pd.read_csv(TEST_B7).iloc[0].to_dict(),
         "arbitrage": pd.read_csv(ARBITRAGE_B7),
+        "paired": pd.read_csv(config.REPORTS_DIR / "test_b7_apparie.csv"),
         "shap": pd.read_csv(PIPELINE_REPORTS / "shap_importance.csv"),
         "hardware": _hardware(),
     }
@@ -118,7 +119,7 @@ def _hardware() -> dict:
             "gpu": None if pd.isna(row["gpu_model"]) else row["gpu_model"]}
 
 
-# ---------------------------------------------------------------- champs du template (B8-1 faits, B8-2 usages et limites)
+# ---------------------------------------------------------------- champs du template (B8-1 faits, B8-2 usages, B8-3 évaluation)
 
 def details(f: dict) -> dict:
     c, p, o = f["card"], f["card"]["pipeline"], f["card"]["optimization"]
@@ -423,19 +424,159 @@ def risks(f: dict) -> dict:
     }
 
 
+def evaluation(f: dict) -> dict:
+    """Évaluation (étape 4) : données de test, facteurs, métriques, résultats ; aucun nouveau calcul de décision."""
+    c, s = f["card"], f["splits"]
+    t, v = c["metrics"]["test"], c["metrics"]["valid"]
+    ev = f["events"]["test"].sort_values("arrêt le")
+    rows = "\n".join(
+        f"| {r['machine']} | {r['arrêt le'][:10]} | {int(r['jours observés avant'])} | "
+        f"{'oui' if r['détecté'] else 'non'} | "
+        f"{'' if pd.isna(r['anticipation (j)']) else fr(r['anticipation (j)'], 1) + ' j'} |"
+        for _, r in ev.iterrows())
+    metric_rows = [
+        ("PR-AUC (IC 90 %)", lambda m: f"{fr(m['PR-AUC'])} ({fr(m['IC 90 % bas'])} – {fr(m['IC 90 % haut'])})"),
+        ("Plancher (hasard)", lambda m: fr(m["plancher"])),
+        ("ROC-AUC", lambda m: fr(m["ROC-AUC"], 2)),
+        ("Précision / rappel (jours)", lambda m: f"{fr(m['précision'])} / {fr(m['rappel'])}"),
+        ("F2", lambda m: fr(m["F2"])),
+        ("Arrêts annoncés", lambda m: f"{int(m['arrêts détectés'])} / {int(m['arrêts'])}"),
+        ("Anticipation médiane", lambda m: f"{fr(m['anticipation médiane (j)'], 1)} j"),
+        ("Fausses alertes / semaine (parc)", lambda m: f"{fr(m['fausses alertes par semaine (parc)'], 1)} jours, "
+                                                       f"{fr(m['épisodes par semaine (parc)'], 1)} épisodes"),
+        ("Période", lambda m: f"{fr(m['semaines'], 1)} semaines, {int(m['machines'])} machines"),
+    ]
+    results = ("| Mesure | Validation | Test |\n|---|---|---|\n" +
+               "\n".join(f"| {name} | {fn(v)} | {fn(t)} |" for name, fn in metric_rows))
+    arb = f["arbitrage"]
+    comp = ("| Modèle | PR-AUC VC | PR-AUC validation | PR-AUC test (IC 90 %) | Arrêts annoncés (test) | "
+            "Fausses alertes / semaine (test) | Décision B7 |\n|---|---|---|---|---|---|---|\n" +
+            "\n".join(f"| {r['modèle']} | {fr(r['PR-AUC VC'])} | {fr(r['PR-AUC valid'])} | {fr(r['PR-AUC test'])} "
+                      f"{r['IC 90 % test'].replace('.', ',')} | {r['arrêts annoncés (test)']} | "
+                      f"{fr(r['fausses alertes / semaine (test)'], 1)} | {r['décision'].split(' :')[0]} |"
+                      for _, r in arb.iterrows()))
+    sign = lambda x: ("+" if x >= 0 else "−") + fr(abs(x))                                  # noqa: E731
+    pairs = "\n".join(
+        f"- {r['comparaison']} : {sign(r['écart de PR-AUC'])} "
+        f"(IC 90 % {sign(r['IC 90 % bas'])} ; {sign(r['IC 90 % haut'])}) : {r['sens']}."
+        for _, r in f["paired"].iterrows())
+    return {
+        "testing_data": (
+            f"Partie **test** du Gold `gold-v1` : du {fr_date(s.loc['test', 'début'])} au "
+            f"{fr_date(s.loc['test', 'fin'])}, {int(s.loc['test', 'lignes'])} lignes (machine × jour), "
+            f"{int(s.loc['test', 'machines'])} machines, {int(s.loc['test', 'arrêts'])} arrêts non planifiés "
+            f"({int(s.loc['test', 'positifs'])} lignes positives). Période postérieure à l'entraînement et à la "
+            "validation, séparée par une purge de 7 jours. **Lue une seule fois** le 09/12/2026, après le choix du "
+            "modèle et du seuil ; relue à l'identique en B7 et en B8, sans aucun réglage."),
+        "testing_factors": (
+            "Les résultats sont détaillés **par arrêt** : c'est l'unité qui compte pour la maintenance (une panne "
+            "annoncée ou non, et combien de jours avant).\n\n"
+            "| Machine | Arrêt le | Jours observés avant | Annoncé | Anticipation |\n|---|---|---|---|---|\n"
+            + rows + "\n\n"
+            f"Pas de détail **par machine** ni **par famille de machines** : {int(t['arrêts'])} arrêts au test sur "
+            f"{int(t['machines'])} machines (au plus un par machine) ne permettent aucune conclusion à ce niveau. "
+            "Les 2 arrêts non annoncés sont tronqués par la fin des données (moins de 7 jours observés)."),
+        "testing_metrics": (
+            f"- **PR-AUC** (métrique principale) : les arrêts sont rares ({fr(100 * t['plancher'], 1)} % des "
+            "lignes au test) ; l'exactitude serait trompeuse (un modèle qui ne prévient jamais aurait "
+            f"{fr(100 * (1 - t['plancher']), 1)} % d'exactitude). Le **plancher** est la PR-AUC du hasard.\n"
+            "- **Intervalle de confiance à 90 %** : bootstrap **par arrêt** (1 000 tirages, graine 0), car les jours "
+            "qui précèdent un même arrêt ne sont pas indépendants.\n"
+            "- **Seuil de décision** : "
+            f"**{fr(c['decision_threshold'], 4)}**, règle : {c['threshold_rule']} ; fixé avant de lire le test. "
+            "**F2** privilégie le rappel : rater une panne coûte plus qu'une inspection inutile.\n"
+            "- **Lecture métier** au seuil : arrêts annoncés, anticipation (arrêt − première alerte), fausses alertes "
+            "par semaine pour le parc (jours, et épisodes = jours consécutifs d'une même machine).\n"
+            "- **ROC-AUC** : donnée pour information ; peu informative quand les positifs sont rares."),
+        "results": (
+            results + "\n\n**Comparaison (B7 : même découpage, même règle de seuil)**\n\n" + comp + "\n\n"
+            "Écarts sur le test, bootstrap apparié par arrêt :\n\n" + pairs),
+        "results_summary": (
+            f"`{MODEL_ID}` classe les jours à risque {fr(t['PR-AUC'] / t['plancher'], 1)} fois mieux que le hasard "
+            f"sur le test et annonce {int(t['arrêts détectés'])} arrêts sur {int(t['arrêts'])}, "
+            f"{fr(t['anticipation médiane (j)'], 1)} jours avant (médiane), au prix de "
+            f"{fr(t['fausses alertes par semaine (parc)'], 1)} jours de fausse alerte par semaine pour le parc. "
+            "Il a été retenu parce qu'il est le meilleur en validation croisée **et** en validation (règle fixée "
+            "avant le test) ; sur le test, aucun écart avec les autres modèles n'est significatif."),
+    }
+
+
+def examination(f: dict) -> dict:
+    sh = f["shap"].head(5)
+    share = "part de l'impact"
+    rows = "\n".join(f"| {int(r['rang'])} | `{r['variable']}` | {r['famille']} | {fr(100 * r[share], 1)} % | "
+                     f"{r['lecture']} |" for _, r in sh.iterrows())
+    return {"model_examination": (
+        f"**SHAP exact** (`LinearExplainer`, B7) sur la validation ({int(f['splits'].loc['valid', 'lignes'])} lignes) : "
+        "part de chaque variable dans les scores.\n\n"
+        "| Rang | Variable | Famille | Part de l'impact | Lecture |\n|---|---|---|---|---|\n" + rows + "\n\n"
+        f"Impact **diffus** : les 5 premières variables font {fr(100 * float(f['shap']['part cumulée'].iloc[4]), 0)} % "
+        "de l'impact ; aucune fuite (aucune variable ne connaît l'avenir). Le modèle lit surtout des **contrastes "
+        "récents** (24 h comparées aux 7 jours précédents). Décision tirée en B7 et **confirmée le 16/12/2026** : "
+        f"garder `{MODEL_ID}` ; la piste d'amélioration est un gold-v2 avec des variables relatives à chaque "
+        "machine et à la saison. Détail : `docs/b7_optimisation_explicabilite/B7_SYNTHESE.md` (partie C).")}
+
+
+def environment(f: dict) -> dict:
+    """Impact environnemental : mesures CodeCarbon de B7 + estimation étiquetée de l'étude du 09/12 (choix du 16/12)."""
+    cb, h, opt = f["carbon_b7"], f["hardware"], f["optuna"]
+    measured_s, measured_wh, measured_g = cb["durée totale (s)"], cb["énergie (Wh)"], cb["gCO2eq"]
+    intensity = cb["intensité (gCO2eq/kWh)"]
+    power_w = measured_wh * 3600 / measured_s                         # puissance moyenne mesurée sur ce poste
+    study_s = (pd.Timestamp(opt["fin"]) - pd.Timestamp(opt["début"])).total_seconds()
+    est_wh = power_w * study_s / 3600
+    est_g = est_wh / 1000 * intensity
+    hours = (study_s + measured_s) / 3600
+    return {
+        "hardware_type": f"{h['cpu']} ({h['threads']} threads), {fr(h['ram_go'], 0)} Go de RAM, sans GPU",
+        "hours_used": (f"{fr(hours, 2)} h au total : étude Optuna du 09/12 ({fr(study_s / 3600, 2)} h) + "
+                       f"validation croisée et entraînement final ({fr(measured_s, 1)} s)"),
+        "cloud_provider": "aucun (poste local)",
+        "cloud_region": f"{h['pays']} (intensité carbone {fr(intensity, 2)} gCO₂eq/kWh, CodeCarbon hors ligne)",
+        "co2_emitted": (
+            f"environ **{fr(est_g + measured_g, 2)} gCO₂eq** au total, dont :\n"
+            f"  - **mesuré** par CodeCarbon (B7) : validation croisée + entraînement final, "
+            f"{fr(measured_wh, 3)} Wh, **{fr(measured_g, 4)} gCO₂eq** ;\n"
+            f"  - **estimé** (non mesuré, CodeCarbon installé après) : étude Optuna du 09/12, "
+            f"{fr(power_w, 0)} W (puissance moyenne mesurée en B7 sur ce poste) × {int(study_s)} s = "
+            f"{fr(est_wh, 1)} Wh, soit **≈ {fr(est_g, 2)} gCO₂eq**. Ordre de grandeur seulement : l'étude tournait "
+            "en parallèle d'une autre (processeur partagé), et la puissance réelle n'a pas été relevée."),
+    }
+
+
+def eval_results(f: dict) -> list:
+    from huggingface_hub import EvalResult
+    t, v = f["card"]["metrics"]["test"], f["card"]["metrics"]["valid"]
+    common = dict(task_type="tabular-classification", task_name="Arrêt non planifié à 7 jours",
+                  dataset_type="indusense-gold", dataset_name="indusense gold-v1")
+    out = []
+    for split, m in (("test", t), ("validation", v)):
+        out += [EvalResult(**common, dataset_split=split, metric_type="average_precision", metric_name="PR-AUC",
+                           metric_value=round(m["PR-AUC"], 4)),
+                EvalResult(**common, dataset_split=split, metric_type="roc_auc", metric_name="ROC-AUC",
+                           metric_value=round(m["ROC-AUC"], 4)),
+                EvalResult(**common, dataset_split=split, metric_type="recall", metric_name="Rappel (jours)",
+                           metric_value=round(m["rappel"], 4)),
+                EvalResult(**common, dataset_split=split, metric_type="precision", metric_name="Précision (jours)",
+                           metric_value=round(m["précision"], 4))]
+    return out
+
+
 def card_data(f: dict):
     from huggingface_hub import ModelCardData
     return ModelCardData(
         model_name=f"indusense-{MODEL_ID}", license=LICENSE, license_name="donnees-de-formation",
         library_name="sklearn", pipeline_tag="tabular-classification",
         tags=["tabular-classification", "predictive-maintenance", "logistic-regression", "scikit-learn"],
-        metrics=["average_precision", "roc_auc", "recall", "precision"])
+        metrics=["average_precision", "roc_auc", "recall", "precision"],
+        eval_results=eval_results(f) if "card" in f else None)
 
 
 def fields(f: dict) -> dict:
     """Tous les champs connus du template. Ceux qui manquent gardent la valeur par défaut du template."""
     out = {}
-    for part in (details, summary_box, uses, risks, get_started, training, technical, references):
+    for part in (details, summary_box, uses, risks, get_started, training, evaluation, examination,
+                 environment, technical, references):
         out.update(part(f))
     return out
 
