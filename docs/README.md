@@ -9,7 +9,7 @@ Un dossier par TP. Chaque TP suit la même méthode : un **plan d'action** (`PLA
 | [b5_ml/](b5_ml/) | B5 — machine learning : modèle, comparaison, optimisation des hyperparamètres | `feature/machine-learning`, `feature/ml-comparaison`, `feature/ml-optimisation` |
 | [b7_optimisation_explicabilite/](b7_optimisation_explicabilite/) | B7 — XGBoost, Optuna, CodeCarbon, SHAP, refactor | `feature/b7-optimisation-explicabilite` |
 | [b6_deep_learning/](b6_deep_learning/) | B6 — images MVTec AD : données, auto-encodeur, PatchCore | `feature/b6-vision-donnees`, `feature/b6-auto-encodeur`, `feature/b6-patchcore` |
-| [etats_des_lieux/](etats_des_lieux/) | Points d'étape datés (09/12, 14/12, 15/12) | — |
+| [etats_des_lieux/](etats_des_lieux/) | Points d'étape datés (09/12, 14/12, 15/12, 16/12) | — |
 
 **À la racine** : [MODEL_VERSIONS.md](MODEL_VERSIONS.md), le registre commun des modèles versionnés (`model-v1`,
 `model-v2`, `model-ae-v1`, `model-patchcore-v1`). Il reste ici parce que le code y écrit les fiches.
