@@ -180,7 +180,7 @@ référentiel machines/maintenance).
   - B8-3 fait : évaluation (par arrêt), examen SHAP, impact (mesuré 0,0033 g + estimé ≈ 0,19 g pour l'étude du
     09/12), `model-index` ; seuls Funded by / Paper / Demo restent vides.
   - B8-4 fait : notebook `IA_B8_ModelCard.ipynb`, support `docs/b8_modelcard/SUPPORT_ORAL_B8.md`, liens
-    (MODEL_VERSIONS, README, index) ; 125 tests. **B8 terminé** ; branche à pousser avec accord.
+    (MODEL_VERSIONS, README, index) ; 125 tests. **B8 terminé** ; branche poussée le 16/12 ; PR après validation du formateur.
 
 ## Règles et décisions en vigueur
 
@@ -247,7 +247,7 @@ référentiel machines/maintenance).
 - PR `feature/ml-comparaison` → `feature/machine-learning` après validation du formateur (branche poussée le 09/12).
 - PR `feature/ml-optimisation` → `feature/ml-comparaison` après validation du formateur (branche et tag `model-v2` poussés le 09/12).
 - B7 : décision SHAP confirmée le 16/12 (B8-Q2) ; PR `feature/b7-optimisation-explicabilite` → `feature/ml-optimisation` après validation du formateur.
-- B8 : model card de `model-v2` faite (B8-0 à B8-4, branche `feature/b8-modelcard`) ; push avec accord ; PR après validation du formateur ; note d'arbitrage à prévoir si demandée.
+- B8 : model card de `model-v2` faite (B8-0 à B8-4, branche `feature/b8-modelcard`, poussée le 16/12) ; PR après validation du formateur ; note d'arbitrage à prévoir si demandée.
 - B6 : branche `feature/b6-vision-donnees` et tag `mvtec-metal-nut-v1` poussés le 15/12 ; PR après validation du formateur ; partie 2 faite sur `feature/b6-auto-encodeur` (tag `model-ae-v1`), poussés le 15/12 ; PR après validation du formateur ; l'auto-encodeur ne détecte pas (AUROC 0,30) : pistes PatchCore / PaDiM.
 - B7 (optimisation) : arbres / XGBoost (`scale_pos_weight`), calibration, grille de `C` élargie, validation croisée
   temporelle, variables relatives à la machine ou à la saison (gold-v2). B8 : documentation.
