@@ -164,7 +164,7 @@ référentiel machines/maintenance).
     seuil ; 195 Mo à déployer ; PatchCore à retenir, AE baseline pédagogique ; 111 tests.
   - B6-14 fait : `run_vision_pipeline.py --method patchcore` (même md5 de banque, mêmes résultats) ;
     `models/patchcore_v1` en DVC, tag local `model-patchcore-v1` ; synthèse `docs/B6_PATCHCORE.md`, README ;
-    112 tests. Branche `feature/b6-patchcore` non poussée (attend l'accord).
+    112 tests. Branche `feature/b6-patchcore` et tag `model-patchcore-v1` poussés le 16/12 ; PR après validation du formateur.
 
 ## Règles et décisions en vigueur
 
