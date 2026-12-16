@@ -39,7 +39,7 @@ jours observés). `model-v2` redonne exactement sa PR-AUC test du 09/12 (0,0724)
 |---|---|
 | **A. Optimisation** (B7-1, B7-2) | Baseline XGBoost : 0,084 VC / 0,037 valid, train 1,00 (sur-apprentissage). Étude Optuna bornée (TPE graine 0, pruning par itérations tous les 25 arbres, 40 essais, 3,9 min, 14 arrêtés) : **0,119 / 0,078**, adoptée contre la baseline mais **sous la logistique**. `min_child_weight` domine (régularisation). Le réglage retenu est un pic sur le pli 2 (0,047 / 0,251 / 0,057). |
 | **B. Éco-conception** (B7-3) | Frugale 0,026 g, principale 0,087 g, lourde 0,299 g de CO₂ pour 0,120 / 0,119 / 0,127 en VC… et **0,044 / 0,078 / 0,042 en validation**. Coût par point de PR-AUC VC : 6,6 → 24,4 → 69,2 mg. Chercher plus large coûte 3,4 × plus sans gain hors des plis : **parcimonie**. |
-| **C. Explicabilité** (B7-4) | Impact **diffus** pour les deux modèles (top 5 : 28 % XGBoost, 19 % logistique), **aucune fuite**, familles « identité machine » ≈ 5 %. La logistique lit des contrastes récents (24 h contre 7 j). Vrai positif plausible (MACH-11, séquence de surchauffe) ; fausses alertes MACH-14 et MACH-15. Décision **proposée** : garder `model-v2`, puis des variables relatives à chaque machine (gold-v2) — **à confirmer**. |
+| **C. Explicabilité** (B7-4) | Impact **diffus** pour les deux modèles (top 5 : 28 % XGBoost, 19 % logistique), **aucune fuite**, familles « identité machine » ≈ 5 %. La logistique lit des contrastes récents (24 h contre 7 j). Vrai positif plausible (MACH-11, séquence de surchauffe) ; fausses alertes MACH-14 et MACH-15. Décision **proposée** : garder `model-v2`, puis des variables relatives à chaque machine (gold-v2) — **confirmée le 16/12 (B8-Q2)**. |
 | **D. Industrialisation** (B7-5 à B7-7) | Code ML réparti par responsabilité (`maintenance/` : data, model, train, tune, carbon, explain, evaluate ; phases par exercice), anciens modules en réexports, **non-régression 21 / 21**. `config.py` sans chemin en dur. `scripts/run_maintenance_pipeline.py` **idempotent** (scores et modèle identiques à l'octet, un run MLflow par configuration). `scripts/run_vision_pipeline.py` : squelette symétrique (B6 pas fait). **75 tests**. |
 
 ## Points de réflexion de la consigne
@@ -65,7 +65,7 @@ jours observés). `model-v2` redonne exactement sa PR-AUC test du 09/12 (0,0724)
 
 ## Suite proposée
 
-1. Confirmer la décision SHAP ; rédiger la note d'arbitrage et la model card B8 à partir de `model-v2`.
+1. ~~Confirmer la décision SHAP~~ (confirmée le 16/12, B8-Q2) ; rédiger la note d'arbitrage et la model card B8 à partir de `model-v2`.
 2. gold-v2 : variables relatives à chaque machine (écart à sa propre normale), puis rejouer le script ML
    (`--model logreg` et `--model xgboost --tune`) pour revérifier le rappel du XGBoost avec moins de fausses alertes.
 3. B6 : auto-encodeur (PyTorch, disponible pour Python 3.15), puis compléter `vision/`.

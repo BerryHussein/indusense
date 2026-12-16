@@ -165,6 +165,13 @@ référentiel machines/maintenance).
   - B6-14 fait : `run_vision_pipeline.py --method patchcore` (même md5 de banque, mêmes résultats) ;
     `models/patchcore_v1` en DVC, tag local `model-patchcore-v1` ; synthèse `docs/b6_deep_learning/B6_PATCHCORE.md`, README ;
     112 tests. Branche `feature/b6-patchcore` et tag `model-patchcore-v1` poussés le 16/12 ; PR après validation du formateur.
+- **B8 en cours** (16/12, branche `feature/b8-modelcard`, créée depuis `feature/b6-patchcore`) : model card de `model-v2`
+  au format Hugging Face. Plan `docs/b8_modelcard/PLAN_B8.md`, formulaire `FORMULAIRE_B8.md` (B8-Q1–Q10, toutes les
+  recommandations + notebook + support oral). **Décision SHAP de B7 confirmée** (`model-v2` reste la référence,
+  gold-v2 en piste). Fiche dans `docs/b8_modelcard/MODEL_CARD_MODEL_V2.md` (tag DVC `model-v2` intact), licence
+  `other`, auteur « équipe projet indusense », contact issues GitHub, aucun e-mail.
+  - B8-0 fait : template HF local (hors ligne), `model-v2` relu (PR-AUC test 0,0724), fiche de collecte
+    `docs/b8_modelcard/COLLECTE_B8.md`.
 
 ## Règles et décisions en vigueur
 
@@ -230,8 +237,8 @@ référentiel machines/maintenance).
 - PR `feature/machine-learning` après validation du formateur.
 - PR `feature/ml-comparaison` → `feature/machine-learning` après validation du formateur (branche poussée le 09/12).
 - PR `feature/ml-optimisation` → `feature/ml-comparaison` après validation du formateur (branche et tag `model-v2` poussés le 09/12).
-- B7 : confirmer la décision SHAP ; PR `feature/b7-optimisation-explicabilite` → `feature/ml-optimisation` après validation du formateur.
-- B8 : note d'arbitrage et model card à partir de `model-v2`.
+- B7 : décision SHAP confirmée le 16/12 (B8-Q2) ; PR `feature/b7-optimisation-explicabilite` → `feature/ml-optimisation` après validation du formateur.
+- B8 : model card de `model-v2` en cours (B8-0 fait) ; suite B8-1 à B8-4 ; note d'arbitrage à prévoir si demandée.
 - B6 : branche `feature/b6-vision-donnees` et tag `mvtec-metal-nut-v1` poussés le 15/12 ; PR après validation du formateur ; partie 2 faite sur `feature/b6-auto-encodeur` (tag `model-ae-v1`), poussés le 15/12 ; PR après validation du formateur ; l'auto-encodeur ne détecte pas (AUROC 0,30) : pistes PatchCore / PaDiM.
 - B7 (optimisation) : arbres / XGBoost (`scale_pos_weight`), calibration, grille de `C` élargie, validation croisée
   temporelle, variables relatives à la machine ou à la saison (gold-v2). B8 : documentation.
@@ -254,4 +261,4 @@ référentiel machines/maintenance).
 - [2026-12-09](2026-12-09.md) — comparaison de modèles : plan, formulaire (C1–C7), branche `feature/ml-comparaison`, phases C0 à C5 (forêt aléatoire et gradient boosting contre `model-v1`, rapport `docs/b5_ml/COMPARAISON_ML.md`, `model-v1` gardé) ; optimisation des hyperparamètres : plan, formulaire (O1–O11), branche `feature/ml-optimisation`, phases O0 à O6 (Optuna, validation croisée temporelle, `model-v2`, MLflow, synthèse `docs/b5_ml/OPTIMISATION_ML.md`).
 - [2026-12-14](2026-12-14.md) — B7 : plan, formulaire (Q1–Q16), branche `feature/b7-optimisation-explicabilite`, phase B7-0 (xgboost, shap, codecarbon hors ligne, essai à blanc réseau bloqué), B7-1 à B7-4 (baseline XGBoost, Optuna, CodeCarbon, SHAP), B7-5 (refactor `maintenance/`, 60 tests), B7-6 (pipeline ML en une commande), B7-7 (squelette DL), B7-8 (synthèse : `model-v2` recommandé, test lu une fois).
 - [2026-12-15](2026-12-15.md) — B6 partie 1 : plan, formulaire (Q1–Q12), branche `feature/b6-vision-donnees`, phase B6-0 (groupe `dl`, albumentations 1.4.18, sorties réseau cachées coupées), B6-1 (téléchargement `metal_nut`, manifeste, DVC), B6-2 (chargement, split, géométrie des pièces), B6-3 (augmentation, rotation 0–360°), B6-4 (synthèse `docs/b6_deep_learning/B6_DONNEES.md`, README) ; B6 partie 2 : plan, formulaire (Q13–Q26), branche `feature/b6-auto-encodeur`, B6-5 (torch CPU, reproductibilité), B6-6 (auto-encodeur, summary, SSIM), B6-7 (entraînement 2 × 2, 200 époques), B6-8 (faux défauts, choix A-SSIM / carte MSE avant le test), B6-9 (test : AUROC 0,30, analyse critique), B6-10 (pipeline DL idempotent, DVC `model-ae-v1`, synthèse `docs/b6_deep_learning/B6_AUTOENCODEUR.md`), push de la branche et du tag `model-ae-v1`, état des lieux de fin de journée.
-- [2026-12-16](2026-12-16.md) — B6 PatchCore : plan, formulaire (Q27–Q38) et report des réponses (téléchargement de torchvision et de WideResNet-50-2 autorisé), B6-11 (torchvision 0.29.2, poids en DVC, chargement hors ligne), B6-12 (banque PatchCore, contrôle sur faux défauts 0,994), B6-13 (test : PatchCore 0,998 contre AE 0,30), B6-14 (pipeline `--method patchcore`, DVC `model-patchcore-v1`, synthèse `docs/b6_deep_learning/B6_PATCHCORE.md`), push, rangement de `docs/` par TP, état des lieux `docs/etats_des_lieux/ETAT_DES_LIEUX_2026-12-16.md`.
+- [2026-12-16](2026-12-16.md) — B6 PatchCore : plan, formulaire (Q27–Q38) et report des réponses (téléchargement de torchvision et de WideResNet-50-2 autorisé), B6-11 (torchvision 0.29.2, poids en DVC, chargement hors ligne), B6-12 (banque PatchCore, contrôle sur faux défauts 0,994), B6-13 (test : PatchCore 0,998 contre AE 0,30), B6-14 (pipeline `--method patchcore`, DVC `model-patchcore-v1`, synthèse `docs/b6_deep_learning/B6_PATCHCORE.md`), push, rangement de `docs/` par TP, état des lieux `docs/etats_des_lieux/ETAT_DES_LIEUX_2026-12-16.md` ; B8 : plan, formulaire (B8-Q1–Q10), branche `feature/b8-modelcard`, B8-0 (collecte, décision SHAP confirmée).

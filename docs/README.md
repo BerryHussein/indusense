@@ -9,6 +9,7 @@ Un dossier par TP. Chaque TP suit la même méthode : un **plan d'action** (`PLA
 | [b5_ml/](b5_ml/) | B5 — machine learning : modèle, comparaison, optimisation des hyperparamètres | `feature/machine-learning`, `feature/ml-comparaison`, `feature/ml-optimisation` |
 | [b7_optimisation_explicabilite/](b7_optimisation_explicabilite/) | B7 — XGBoost, Optuna, CodeCarbon, SHAP, refactor | `feature/b7-optimisation-explicabilite` |
 | [b6_deep_learning/](b6_deep_learning/) | B6 — images MVTec AD : données, auto-encodeur, PatchCore | `feature/b6-vision-donnees`, `feature/b6-auto-encodeur`, `feature/b6-patchcore` |
+| [b8_modelcard/](b8_modelcard/) | B8 — model card de `model-v2` (template Hugging Face) | `feature/b8-modelcard` |
 | [etats_des_lieux/](etats_des_lieux/) | Points d'étape datés (09/12, 14/12, 15/12, 16/12) | — |
 
 **À la racine** : [MODEL_VERSIONS.md](MODEL_VERSIONS.md), le registre commun des modèles versionnés (`model-v1`,
@@ -50,3 +51,10 @@ Un dossier par TP. Chaque TP suit la même méthode : un **plan d'action** (`PLA
 | [PLAN_B6.md](b6_deep_learning/PLAN_B6.md), [FORMULAIRE_B6.md](b6_deep_learning/FORMULAIRE_B6.md), [B6_DONNEES.md](b6_deep_learning/B6_DONNEES.md), [DONNEES_MVTEC.md](b6_deep_learning/DONNEES_MVTEC.md) | partie 1 : données images (MVTec AD `metal_nut`) |
 | [PLAN_B6_AE.md](b6_deep_learning/PLAN_B6_AE.md), [FORMULAIRE_B6_AE.md](b6_deep_learning/FORMULAIRE_B6_AE.md), [B6_AUTOENCODEUR.md](b6_deep_learning/B6_AUTOENCODEUR.md) | partie 2 : auto-encodeur (`model-ae-v1`) |
 | [PLAN_B6_PATCHCORE.md](b6_deep_learning/PLAN_B6_PATCHCORE.md), [FORMULAIRE_B6_PATCHCORE.md](b6_deep_learning/FORMULAIRE_B6_PATCHCORE.md), [B6_PATCHCORE.md](b6_deep_learning/B6_PATCHCORE.md) | pour aller plus loin : PatchCore (`model-patchcore-v1`) |
+
+## b8_modelcard/
+
+| Document | Contenu |
+|---|---|
+| [PLAN_B8.md](b8_modelcard/PLAN_B8.md), [FORMULAIRE_B8.md](b8_modelcard/FORMULAIRE_B8.md) | plan et choix |
+| [COLLECTE_B8.md](b8_modelcard/COLLECTE_B8.md) | fiche de collecte : chaque fait de la model card et sa source |

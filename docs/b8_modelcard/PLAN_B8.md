@@ -50,13 +50,37 @@ Livrables demandés :
 
 ## 3. Phases
 
-### Phase B8-0 — Cadrage et collecte (étape 1 de la consigne)
+### Phase B8-0 — Cadrage et collecte (étape 1 de la consigne) — ✅ 16/12
 - Branche (B8-Q3) ; formulaire reporté ; index `docs/README.md` complété (dossier `docs/b8_modelcard/`).
 - Vérifier, **avec le réseau bloqué**, que `ModelCard.from_template` produit le squelette depuis le template local.
 - **Fiche de collecte** : un tableau des faits de la fiche, chacun avec sa source (fichier et ligne). On relit
   `model-v2` (`dvc checkout` dans un dossier temporaire si besoin). On contrôle que la PR-AUC test vaut toujours
   0,0724.
 - Trancher la décision SHAP de B7 (B8-Q2).
+
+**Résultats (16/12)**
+- Branche `feature/b8-modelcard` créée depuis `feature/b6-patchcore` ; plan et formulaire commités (`5d4f09e`).
+- **Template hors ligne** : `ModelCard.from_template` avec le template local de `huggingface_hub` 2.7.0 fonctionne,
+  le réseau étant bloqué. Il laisse 36 champs « [More Information Needed] » à remplir, et les métadonnées YAML se
+  relisent.
+- **`model-v2` relu** (`dvc status` à jour, Gold md5 `d415e3c3…`) : PR-AUC test 0,0724, ROC-AUC 0,803, 3 / 5 arrêts,
+  4,7 fausses alertes par semaine. Ce sont les chiffres du 09/12 et de B7, à l'identique.
+- **Fiche de collecte** [COLLECTE_B8.md](COLLECTE_B8.md) : chaque champ du template avec sa valeur et sa source.
+  Faits ajoutés :
+  - les dates du découpage (test : 06/02 – 22/05/2026) ;
+  - le matériel (Ryzen 5 PRO 5650U, aucun GPU) ;
+  - la durée de l'étude Optuna du 09/12 (9 min 23 s, lue dans `optuna.db`) ;
+  - le top 5 SHAP.
+- **Décision SHAP de B7 confirmée** : notée dans `B7_SYNTHESE.md` et dans `CONTEXTE.md`.
+- **Écarts relevés, sans rien modifier** :
+  - `card.json` (sous DVC) cite des chemins d'avant le rangement de `docs/` ;
+  - le commit du code (`baf7bda`) diffère de celui du tag (`e92ec17`) ;
+  - l'énergie de l'étude du 09/12 n'a pas été mesurée (estimation étiquetée proposée pour B8-3) ;
+  - l'URL du dépôt contient le nom du compte GitHub (choix à faire en B8-1).
+- **Choix faits le 16/12, après B8-0** :
+  - contact : « issues du dépôt GitHub du projet », **sans URL** (pas de nom de compte dans la fiche) ;
+  - CO₂ de l'étude Optuna du 09/12 : **estimation étiquetée** (durée × puissance mesurée sur ce poste), avec sa
+    méthode, à côté des mesures CodeCarbon de B7.
 
 ### Phase B8-1 — Remplir le template (étape 2)
 - Module `src/indusense/modelcard.py`.
