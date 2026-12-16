@@ -612,3 +612,22 @@ def missing_sections(text: str) -> list[str]:
             if label not in out:
                 out.append(label)
     return out
+
+
+def section(text: str, heading: str) -> str:
+    """Contenu d'une section de la fiche (titre exact, sans les #), jusqu'au titre suivant de même niveau ou plus
+    haut ; commentaires HTML du template retirés. Sert au notebook et aux tests."""
+    lines, out, level = text.splitlines(), [], None
+    for line in lines:
+        if line.startswith("#"):
+            hashes = len(line) - len(line.lstrip("#"))
+            if level is not None and hashes <= level:
+                break
+            if level is None and line.lstrip("#").strip() == heading:
+                level = hashes
+                continue
+        if level is not None and not line.strip().startswith("<!--"):
+            out.append(line)
+    if level is None:
+        raise KeyError(heading)
+    return "\n".join(out).strip()

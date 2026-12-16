@@ -249,7 +249,7 @@ Livrables demandés :
 - Test ajouté ; `test_modelcard.py` : **12 passed**. Suite complète, lancée juste avant les dernières retouches de
   texte : 123 passed.
 
-### Phase B8-4 — Contrôles et livraison
+### Phase B8-4 — Contrôles et livraison — ✅ 16/12
 - Tests pytest :
   - il ne reste aucun `{{` ;
   - aucun `[More Information Needed]` dans les sections obligatoires ;
@@ -260,6 +260,33 @@ Livrables demandés :
 - Notebook `IA_B8_ModelCard.ipynb` (les 4 étapes de la consigne, exécuté de bout en bout) ; support pour l'oral
   `SUPPORT_ORAL_B8.md` ; README ; `docs/MODEL_VERSIONS.md` (lien vers la fiche) ; index `docs/README.md` ;
   journal ; `CONTEXTE.md` ; push avec votre accord.
+
+**Résultats (16/12)**
+- **Notebook `IA_B8_ModelCard.ipynb`** (22 cellules, réseau coupé dans la première, exécuté sans erreur) :
+  - les 4 étapes de la consigne : collecte ; squelette vide (38 champs) puis fiche remplie (3 vides) ; usages,
+    limites et point de réflexion ; évaluation, impact et contact ;
+  - écriture de la fiche et tableau de contrôles : régénération identique, aucune variable de template, aucun
+    e-mail ni URL GitHub, métadonnées relues.
+- `modelcard.section()` : extrait une section de la fiche ; utilisée par le notebook et testée.
+- **Support pour l'oral** [SUPPORT_ORAL_B8.md](SUPPORT_ORAL_B8.md) :
+  - contexte ;
+  - les 5 phases ;
+  - 8 choix argumentés ;
+  - 4 messages forts ;
+  - 7 questions probables ;
+  - démonstration en 2 minutes.
+- **Liens** :
+  - `docs/MODEL_VERSIONS.md` : ligne « Model card » dans la section MODEL-V2. Le code ajoute les nouvelles
+    versions en tête de fichier et garde la suite : la ligne ne sera pas effacée.
+  - README : arborescence, et section « B8 — Model card de `model-v2` » avec les commandes.
+  - Index `docs/README.md`.
+- **Contrôles** :
+  - aucun lien cassé ;
+  - notebook valide ;
+  - aucun secret ni e-mail ;
+  - `build_model_card.py --check` : fiche à jour ;
+  - **125 passed** (13 tests de la model card).
+- Push de `feature/b8-modelcard` : **avec votre accord**.
 
 ## 4. Questions pour le formulaire
 

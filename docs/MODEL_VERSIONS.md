@@ -113,6 +113,8 @@ Images (n, 128, 128, 3) en float32 dans [0, 1], préparées par `dataset.prepare
 
 **Retrouver cette version** : `git switch --detach model-v2` puis `uv run dvc checkout` (ou `uv run dvc pull` si le cache est vide) ; `joblib.load("models/logreg_v2/model.joblib")`.
 
+**Model card (B8, 16/12/2026)** : [b8_modelcard/MODEL_CARD_MODEL_V2.md](b8_modelcard/MODEL_CARD_MODEL_V2.md), au format Hugging Face (usages, limites, évaluation par arrêt, impact environnemental). Générée par `scripts/build_model_card.py` à partir de la fiche de ce modèle : ne pas la modifier à la main.
+
 ## MODEL-V1 — 08/12/2026
 
 **Décision** : premier modèle (B5) : régression logistique pondérée, sans one-hot machine, C et seuil réglés sur la validation, test évalué une seule fois ; contrôles des phases 1 à 7 OK.

@@ -40,14 +40,16 @@ indusense/
 │   │   ├── data.py  model.py  train.py  evaluate.py  tune.py  carbon.py  explain.py
 │   │   └── phases/                # déroulé de chaque exercice : b5, comparison, optimization, b7
 │   ├── vision/                    # B6 : MVTec AD (dataset, augment), auto-encodeur PyTorch (model, train), anomaly, synthetic, patchcore, figures
+│   ├── modelcard.py               # B8 : model card de model-v2 (template Hugging Face local, sources versionnées)
 │   └── ml.py, ml_compare.py, ml_optimize.py, ml_b7.py   # réexports (compatibilité des notebooks)
 ├── scripts/
 │   ├── run_maintenance_pipeline.py  # pipeline ML en une commande (B7)
 │   ├── run_vision_pipeline.py       # B6 : pipeline DL en une commande (auto-encodeur retenu ou --method patchcore)
-│   └── download_data.py             # B6 : téléchargement de MVTec AD (--mvtec), révision figée, manifeste md5
+│   ├── download_data.py             # B6 : téléchargement de MVTec AD (--mvtec), révision figée, manifeste md5
+│   └── build_model_card.py          # B8 : génère la model card de model-v2 (--check : fiche à jour ?)
 ├── reports/maintenance/           # rapports B7 : référence, carbone, SHAP, arbitrage, sorties du script
 ├── reports/vision/                # B6 : figures/, entrainement/ (étude, émissions), evaluation/ (test), pipeline/
-├── tests/                         # tests pytest (contrats, bronze, réception, maintenance, pipeline, vision)
+├── tests/                         # tests pytest (contrats, bronze, réception, maintenance, pipeline, vision, model card)
 ├── dictionary/silver.yaml         # dictionnaire Silver (règles de transformation)
 ├── dictionary/gold.yaml           # dictionnaire Gold (généré depuis gold.py)
 ├── contracts/gold/gold.yaml       # contrat du Gold (contrôlé à l'export)
@@ -56,7 +58,7 @@ indusense/
 ├── data/manifests/                # B6 : manifeste md5 des images (dans Git)
 ├── models/                        # modèles (model.joblib + card.json) — suivis par DVC, seuls les *.dvc dans Git
 ├── .dvc/                          # configuration DVC (réserve locale dans .dvc/config.local, non versionné)
-├── docs/                          # un dossier par TP (medallion, b5_ml, b7_…, b6_…) + MODEL_VERSIONS.md ; index : docs/README.md
+├── docs/                          # un dossier par TP (medallion, b5_ml, b7_…, b6_…, b8_modelcard) + MODEL_VERSIONS.md ; index : docs/README.md
 ├── IA_Ident_files.ipynb           # notebook d'identification des fichiers
 ├── IA_Contracts.ipynb             # notebook de contrôle des data contracts
 ├── IA_Bronze.ipynb                # notebook d'ingestion Bronze
@@ -67,6 +69,7 @@ indusense/
 ├── IA_B6_Vision_Donnees.ipynb     # B6 partie 1 : images MVTec AD, préparation et augmentation (parties 1 et 2)
 ├── IA_B6_AutoEncodeur.ipynb       # B6 partie 2 : auto-encodeur, entraînement, seuil, heatmaps, évaluation (parties 1 à 4)
 ├── IA_B6_PatchCore.ipynb          # B6 pour aller plus loin : PatchCore, test, comparaison avec l'auto-encodeur (parties 0 à 5)
+├── IA_B8_ModelCard.ipynb          # B8 : model card de model-v2, les 4 étapes de la consigne, contrôles
 ├── pyproject.toml / uv.lock       # dépendances (gérées avec uv)
 └── README.md
 ```
@@ -388,6 +391,35 @@ uv run python scripts/run_vision_pipeline.py --method patchcore  # ~6 min, même
 ```
 
 Puis ouvrir `IA_B6_PatchCore.ipynb` et **Run All** (la banque est relue, ou reconstruite en 4 min si elle manque).
+
+### B8 — Model card de `model-v2`
+
+La fiche : [docs/b8_modelcard/MODEL_CARD_MODEL_V2.md](docs/b8_modelcard/MODEL_CARD_MODEL_V2.md) (template officiel
+Hugging Face). Support pour l'oral : [docs/b8_modelcard/SUPPORT_ORAL_B8.md](docs/b8_modelcard/SUPPORT_ORAL_B8.md) ;
+plan : [docs/b8_modelcard/PLAN_B8.md](docs/b8_modelcard/PLAN_B8.md) ; choix :
+[docs/b8_modelcard/FORMULAIRE_B8.md](docs/b8_modelcard/FORMULAIRE_B8.md) ; source de chaque fait :
+[docs/b8_modelcard/COLLECTE_B8.md](docs/b8_modelcard/COLLECTE_B8.md).
+
+- La fiche s'ouvre sur un encadré **« Quand faire confiance / quand se méfier »** : environ 9 alertes sur 10 sans
+  panne, 2 pannes sur 5 non annoncées, jamais de décision automatique.
+- Le contenu suit le template :
+  - trois usages (direct, en aval, hors périmètre) ;
+  - biais, risques et limites, et recommandations ;
+  - évaluation détaillée par arrêt, seuil 0,1950 et sa règle ;
+  - impact environnemental : mesuré par CodeCarbon, et estimé pour l'étude Optuna du 09/12 ;
+  - métadonnées `model-index`.
+- La fiche est **générée par le code** à partir des sources versionnées : fiche du modèle (DVC), Gold, rapports de
+  B7. Elle est rangée dans `docs/`, et non à côté du modèle, pour ne pas changer l'empreinte DVC du tag `model-v2`.
+- **Aucune sortie réseau** : template livré avec `huggingface_hub`, ni `validate()` ni `push_to_hub`. Aucun e-mail,
+  aucun nom de compte.
+
+```bash
+uv run dvc pull models/logreg_v2.dvc data/gold/gold.parquet.dvc   # si le modèle ou le Gold manquent
+uv run python scripts/build_model_card.py --check                 # la fiche versionnée est-elle à jour ?
+uv run python scripts/build_model_card.py                         # régénère la fiche (identique à l'octet)
+```
+
+Puis ouvrir `IA_B8_ModelCard.ipynb` et **Run All** (les 4 étapes de la consigne, réseau coupé dans la première cellule).
 
 ## Étape 6 — Versionner avec Git
 

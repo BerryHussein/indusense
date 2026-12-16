@@ -163,3 +163,11 @@ def test_script_options():
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     assert mod.parse_args([]).check is False and mod.parse_args(["--check"]).check is True
+
+
+def test_section_extrait_une_section_sans_commentaires():
+    text = "## A\n<!-- aide -->\ntexte A\n### A1\nsous A\n## B\ntexte B\n"
+    assert mc.section(text, "A") == "texte A\n### A1\nsous A"
+    assert mc.section(text, "A1") == "sous A"
+    with pytest.raises(KeyError):
+        mc.section(text, "C")

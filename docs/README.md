@@ -13,7 +13,8 @@ Un dossier par TP. Chaque TP suit la même méthode : un **plan d'action** (`PLA
 | [etats_des_lieux/](etats_des_lieux/) | Points d'étape datés (09/12, 14/12, 15/12, 16/12) | — |
 
 **À la racine** : [MODEL_VERSIONS.md](MODEL_VERSIONS.md), le registre commun des modèles versionnés (`model-v1`,
-`model-v2`, `model-ae-v1`, `model-patchcore-v1`). Il reste ici parce que le code y écrit les fiches.
+`model-v2`, `model-ae-v1`, `model-patchcore-v1`). Il reste ici parce que le code y écrit les fiches. La model card
+de `model-v2` est dans [b8_modelcard/](b8_modelcard/).
 
 ## medallion/
 
@@ -59,3 +60,4 @@ Un dossier par TP. Chaque TP suit la même méthode : un **plan d'action** (`PLA
 | [PLAN_B8.md](b8_modelcard/PLAN_B8.md), [FORMULAIRE_B8.md](b8_modelcard/FORMULAIRE_B8.md) | plan et choix |
 | [COLLECTE_B8.md](b8_modelcard/COLLECTE_B8.md) | fiche de collecte : chaque fait de la model card et sa source |
 | [MODEL_CARD_MODEL_V2.md](b8_modelcard/MODEL_CARD_MODEL_V2.md) | la model card (générée par `scripts/build_model_card.py`, ne pas modifier à la main) |
+| [SUPPORT_ORAL_B8.md](b8_modelcard/SUPPORT_ORAL_B8.md) | support pour l'oral |
