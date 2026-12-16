@@ -22,6 +22,14 @@ tags:
 
 Régression logistique qui signale chaque jour, pour chaque machine du parc, un risque d'**arrêt non planifié dans les 7 jours**. C'est une aide à la planification de la maintenance : elle dit *quelles machines regarder*, pas *quand elles vont tomber en panne*.
 
+> **Quand faire confiance / quand se méfier**
+>
+> - ✅ **Pour choisir quelles machines inspecter en priorité.** Sur la dernière période de test, le modèle a annoncé 3 des 5 pannes imprévues, environ 4 jours à l'avance (valeur médiane).
+> - ⚠️ **Une alerte ne veut pas dire panne.** Environ 9 alertes sur 10 ne sont suivies d'aucune panne dans la semaine : compter près de 5 jours d'alerte « pour rien » par semaine sur tout le parc.
+> - ⚠️ **Pas d'alerte ne veut pas dire pas de risque.** 2 pannes sur 5 n'ont pas été annoncées (elles tombaient juste après la fin des données : 1 et 2 jours d'observation seulement).
+> - ⛔ **Jamais de décision automatique.** Ne pas arrêter une machine, commander une pièce ou juger une équipe sur la seule base de ce score : une personne de la maintenance décide.
+> - ⚠️ **Se méfier davantage si quelque chose change** (machines, capteurs, organisation) : le modèle n'a vu que 15 machines d'un seul parc, du 09/06/2025 au 22/05/2026.
+
 ## Model Details
 
 ### Model Description
@@ -56,31 +64,70 @@ Il a été produit le 09/12/2026 par le TP d'optimisation des hyperparamètres (
 
 <!-- This section is for the model use without fine-tuning or plugging into a larger ecosystem/app. -->
 
-[More Information Needed]
+**Liste quotidienne des machines à surveiller.** Chaque nuit à 00:00 UTC, à partir des données jusqu'à la veille, le modèle donne un score par machine ; les machines au-dessus du seuil (0,1950) forment une liste d'inspections à prioriser.
+
+- **Utilisateurs prévus** : responsable et techniciens de maintenance, pour **planifier** des contrôles (visite, mesure, graissage) ; ils restent seuls juges de l'action.
+- **Entrées** : les colonnes `input_columns` du Gold canonique `gold-v1`, lignes `usable` uniquement (une ligne par machine et par jour).
+- **Sortie** : un score entre 0 et 1, **non calibré**, et une alerte oui / non. Le score sert à **classer** les machines, pas à lire une probabilité de panne.
 
 ### Downstream Use [optional]
 
 <!-- This section is for the model use when fine-tuned for a task, or when plugged into a larger ecosystem/app -->
 
-[More Information Needed]
+- **Tableau de bord de maintenance (GMAO)** : afficher la liste du jour à côté de l'historique de la machine (incidents, dernières interventions), pour que la personne qui décide voie pourquoi elle est signalée.
+- **Point de comparaison** : `model-v2` est la référence que tout futur modèle doit battre, avec le même découpage et les mêmes métriques. Piste retenue après l'analyse SHAP de B7 : un **gold-v2** avec des variables relatives à chaque machine (écart à sa propre normale) et à la saison.
+- Toute intégration en aval garde les règles d'usage de cette fiche (seuil, contrôle humain, hors périmètre).
 
 ### Out-of-Scope Use
 
 <!-- This section addresses misuse, malicious use, and uses that the model will not work well for. -->
 
-[More Information Needed]
+- **Toute décision automatique** : arrêt ou redémarrage de machine, commande de pièces, report d'une maintenance planifiée, sans validation humaine.
+- **Lire le score comme une probabilité de panne** : il n'est pas calibré (les arrêts pèsent 1,8 fois plus à l'apprentissage). « 0,40 » ne veut pas dire « 40 % de risque ».
+- **Garantir l'absence de panne** : une machine sans alerte peut tomber en panne (2 pannes sur 5 manquées au test).
+- **Évaluer des personnes** (opérateurs, équipes, prestataires) : le modèle ne mesure ni le travail ni la responsabilité de quiconque, et n'a pas été conçu pour cela.
+- **Autres usines, autres machines, autre horizon** : le modèle ne connaît que 15 machines d'un seul parc et l'horizon de 7 jours ; il faut le réévaluer avant tout autre usage.
+- **Données d'entrée d'une autre version du Gold** (gold-v2 ou suivant) : les colonnes et leur préparation doivent être exactement celles de `gold-v1`.
+- **Sécurité des personnes** : ce n'est pas un dispositif de sécurité ; il ne remplace aucune alarme ni aucune consigne.
 
 ## Bias, Risks, and Limitations
 
 <!-- This section is meant to convey both technical and sociotechnical limitations. -->
 
-[More Information Needed]
+**Limites techniques**
+
+- **Signal faible.** PR-AUC test 0,072 (IC 90 % 0,033 – 0,137) pour un hasard à 0,015 : le modèle classe nettement mieux que le hasard (× 4,8), mais reste loin d'un détecteur fiable (validation : 0,105).
+- **Très peu de pannes pour apprendre et pour juger.** 24 arrêts au total (16 / 3 / 5 en entraînement / validation / test), sur 13 des 15 machines : tous les intervalles sont larges ; gain sur model-v1 non significatif (bootstrap apparié sur le test : +0,018, IC 90 % −0,004 ; +0,051), mais de même sens en validation croisée, en validation et sur le test.
+- **Faux négatifs.** 2 pannes sur 5 manquées au test ; rappel 25 % des jours à risque. Les 2 pannes manquées tombaient juste après la fin des données (1 et 2 jours observés au lieu de 7) : le test ne dit donc pas si elles auraient été vues à temps.
+- **Fausses alertes.** Précision 8 % : 4,7 jours d'alerte à tort par semaine pour le parc, regroupés en 2,8 épisodes : risque de **lassitude** (on finit par ignorer les alertes).
+- **Score non calibré** : il classe, il ne mesure pas un risque.
+- **Réglage fragile** : réglage retenu = pic isolé de la recherche (écart-type entre plis 0,029).
+
+**Ce que le modèle regarde (SHAP, B7)**
+
+- Impact **diffus** (les 5 premières variables font 19 %) : pas de variable unique à surveiller, mais pas non plus de signal fort.
+- **Incidents déjà survenus** (10 % de l'impact) : une partie des alertes annonce une machine *déjà* en difficulté, que l'équipe connaît peut-être.
+- **Qualité des données** (11 % de l'impact, heures de mesure atypiques) : un capteur en panne ou une donnée manquante peut déclencher ou masquer une alerte.
+
+**Biais et risques socio-techniques**
+
+- **Périmètre étroit** : un seul parc, 15 machines, du 09/06/2025 au 22/05/2026 (moins d'un an : une saison n'est vue qu'une fois). Toute dérive (nouvelles machines, capteurs remplacés, organisation de la maintenance modifiée) peut dégrader le modèle sans bruit.
+- **Attention inégale entre machines** : la machine n'est pas une entrée, mais son modèle, sa ligne, son âge et sa capacité le sont (5 % de l'impact). Les familles de machines qui ont souvent eu des pannes dans le passé peuvent être plus signalées, et les autres moins surveillées.
+- **Excès de confiance** : un score affiché peut sembler plus sûr qu'il ne l'est ; le risque principal est de **relâcher la maintenance préventive** des machines sans alerte.
+- **Personnes** : aucune donnée personnelle en entrée ; le risque est un détournement du score pour juger des équipes (hors périmètre).
+- **Fichier du modèle** : `joblib` repose sur pickle ; charger un fichier modifié peut exécuter du code.
 
 ### Recommendations
 
 <!-- This section is meant to convey recommendations with respect to the bias, risk, and technical limitations. -->
 
-Users (both direct and downstream) should be made aware of the risks, biases and limitations of the model. More information needed for further recommendations.
+- **Garder un humain dans la boucle** : chaque alerte est une *proposition d'inspection*, validée par la maintenance. Le plan de maintenance préventive reste en place pour **toutes** les machines.
+- **Montrer le contexte avec le score** : derniers incidents, qualité des mesures, interventions récentes, pour repérer les alertes « déjà connues » ou dues à un capteur.
+- **Suivre le modèle chaque mois** : pannes annoncées et manquées, fausses alertes par semaine. Réévaluer si les fausses alertes sortent nettement de la plage mesurée (4,3 à 4,7 jours par semaine pour le parc) ou si une panne observable plusieurs jours n'a pas été annoncée.
+- **Réévaluer à chaque nouvelle version du Gold**, à chaque changement de parc ou de capteurs, et avant tout usage hors du parc d'origine.
+- **Ne pas changer le seuil sur un coup d'œil** : le seuil se règle sur une période de validation, jamais sur les pannes qu'on vient de vivre.
+- **Ne charger que le fichier versionné** (`git switch --detach model-v2` + `dvc checkout`, empreinte md5 vérifiée par DVC).
+- **Améliorer les données avant le modèle** : plus d'historique de pannes, et le gold-v2 prévu (variables relatives à chaque machine et à la saison).
 
 ## How to Get Started with the Model
 

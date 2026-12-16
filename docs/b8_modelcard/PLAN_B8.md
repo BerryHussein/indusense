@@ -144,7 +144,7 @@ Livrables demandés :
 
   **122 passed.**
 
-### Phase B8-2 — Usages, biais, risques, limites (étape 3)
+### Phase B8-2 — Usages, biais, risques, limites (étape 3) — ✅ 16/12
 - Rédiger les trois usages.
   - **Direct Use** : liste quotidienne des machines à surveiller, par machine et par jour, comme aide à la
     planification de maintenance.
@@ -167,6 +167,47 @@ Livrables demandés :
   réévaluation à chaque nouveau Gold, `joblib` = pickle (fichiers de confiance seulement).
 - **Point de réflexion de la consigne** : un encadré en langage simple, « Quand faire confiance / quand se méfier »,
   relu comme par un lecteur non technique (B8-Q9).
+
+**Résultats (16/12)**
+- `modelcard.py` :
+  - `summary_box`, `uses`, `risks` : chaque chiffre du texte est calculé depuis `card.json`, les rapports SHAP et
+    la lecture par arrêt (`evaluate.event_view`, le code de B5 et B7) ;
+  - le test n'est pas relu pour décider quoi que ce soit.
+- **Encadré « Quand faire confiance / quand se méfier »**, en tête de fiche, 5 lignes sans jargon (B8-Q9) :
+  - 3 pannes annoncées sur 5, environ 4 jours avant ;
+  - environ 9 alertes sur 10 sans panne, près de 5 jours d'alerte « pour rien » par semaine ;
+  - 2 pannes manquées, qui tombaient juste après la fin des données (1 et 2 jours observés) ;
+  - jamais de décision automatique ;
+  - méfiance si quelque chose change (15 machines, du 09/06/2025 au 22/05/2026).
+- **Direct Use** : liste quotidienne des machines à inspecter, pour la maintenance, qui décide. **Downstream** :
+  tableau de bord GMAO, référence pour gold-v2. **Out-of-Scope** (7 cas) :
+  - aucune décision automatique ;
+  - le score n'est pas une probabilité ;
+  - il ne garantit pas l'absence de panne ;
+  - il ne sert pas à évaluer des personnes ;
+  - il ne vaut pas pour une autre usine ou un autre horizon ;
+  - il ne prend pas un autre Gold en entrée ;
+  - ce n'est pas un dispositif de sécurité.
+- **Bias, Risks, and Limitations** :
+  - limites techniques : signal faible (0,072 contre 0,015), 24 arrêts sur 13 machines, faux négatifs, fausses
+    alertes (lassitude), score non calibré, réglage fragile ;
+  - ce que dit SHAP : impact diffus, 10 % de l'impact sur les incidents déjà survenus, 11 % sur la qualité des
+    données ;
+  - risques socio-techniques : périmètre étroit et dérive, attention inégale entre familles de machines (5 % de
+    l'impact), excès de confiance, détournement contre des équipes, pickle.
+- **Recommendations** (7) :
+  - un humain dans la boucle, la maintenance préventive gardée pour toutes les machines ;
+  - le contexte affiché à côté du score ;
+  - un suivi mensuel, avec réévaluation si les fausses alertes sortent de la plage de 4,3 à 4,7 par semaine ;
+  - une réévaluation à chaque nouveau Gold ou changement de parc ;
+  - un seuil jamais réglé sur les pannes récentes ;
+  - seulement le fichier versionné ;
+  - améliorer les données d'abord (gold-v2).
+- **Point de réflexion de la consigne** : un lecteur non technique trouve la réponse dans l'encadré, avant toute
+  métrique. Chaque ligne commence par la règle d'usage (en gras), puis donne le chiffre qui la justifie, en mots
+  courants (« pannes », « jours d'alerte pour rien »).
+- Test ajouté (usages, limites, encadré, cohérence avec la fiche du modèle) ; `test_modelcard.py` : **11 passed**.
+  Restent vides : B8-3 (évaluation, examen, impact) et Funded by, Paper, Demo.
 
 ### Phase B8-3 — Évaluation, impact, contact (étape 4)
 - **Evaluation** :

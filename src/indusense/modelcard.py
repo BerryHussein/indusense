@@ -95,8 +95,18 @@ def collect(with_splits: bool = True) -> dict:
         "hardware": _hardware(),
     }
     if with_splits:
+        import joblib
         from indusense.maintenance import data as md
-        facts["splits"] = md.split_summary(md.prepare(md.load_gold())).set_index("partie")
+        from indusense.maintenance import evaluate as ev
+        prepared = md.prepare(md.load_gold())
+        facts["splits"] = md.split_summary(prepared).set_index("partie")
+        model = joblib.load(MODEL_DIR / "model.joblib")
+        facts["events"] = {}                 # lecture par arrêt (code de B5/B7 ; test déjà lu, aucune décision ici)
+        for part in ("train", "valid", "test"):
+            d = prepared[part]
+            per_stop, _ = ev.event_view(d["meta"], d["y"], model.predict_proba(d["X"])[:, 1],
+                                        card["decision_threshold"])
+            facts["events"][part] = per_stop
     return facts
 
 
@@ -108,7 +118,7 @@ def _hardware() -> dict:
             "gpu": None if pd.isna(row["gpu_model"]) else row["gpu_model"]}
 
 
-# ---------------------------------------------------------------- champs du template (B8-1 : sections factuelles)
+# ---------------------------------------------------------------- champs du template (B8-1 faits, B8-2 usages et limites)
 
 def details(f: dict) -> dict:
     c, p, o = f["card"], f["card"]["pipeline"], f["card"]["optimization"]
@@ -255,6 +265,164 @@ def references(f: dict) -> dict:
     }
 
 
+def _trust(f: dict) -> dict:
+    """Chiffres simples pour l'encadré et les usages (B8-Q9), tous lus dans les sources."""
+    t = f["card"]["metrics"]["test"]
+    ev = f["events"]["test"]
+    missed = ev[~ev["détecté"]]
+    stops = pd.concat(f["events"].values())
+    s = f["splits"]
+    return {"stops": int(t["arrêts"]), "found": int(t["arrêts détectés"]),
+            "lead": t["anticipation médiane (j)"], "wrong_share": 1 - t["précision"],
+            "false_days_week": t["fausses alertes par semaine (parc)"],
+            "episodes_week": t["épisodes par semaine (parc)"],
+            "missed_days": sorted(int(x) for x in missed["jours observés avant"]),
+            "machines": int(s["machines"].max()), "machines_with_stop": stops["machine"].nunique(),
+            "total_stops": int(s["arrêts"].sum()),
+            "start": fr_date(s.loc["train", "début"]), "end": fr_date(s.loc["test", "fin"])}
+
+
+def _shap_share(f: dict, families) -> float:
+    sh = f["shap"]
+    return float(sh.loc[sh["famille"].isin(families), "part de l'impact"].sum())
+
+
+def summary_box(f: dict) -> dict:
+    """Résumé + encadré « Quand faire confiance / quand se méfier » en tête de fiche (B8-Q9), sans jargon."""
+    k = _trust(f)
+    missed = " et ".join(str(d) for d in k["missed_days"])
+    box = (
+        "> **Quand faire confiance / quand se méfier**\n>\n"
+        f"> - ✅ **Pour choisir quelles machines inspecter en priorité.** Sur la dernière période de test, le modèle a "
+        f"annoncé {k['found']} des {k['stops']} pannes imprévues, environ {fr(k['lead'], 0)} jours à l'avance "
+        "(valeur médiane).\n"
+        f"> - ⚠️ **Une alerte ne veut pas dire panne.** Environ {round(k['wrong_share'] * 10)} alertes sur 10 ne sont "
+        f"suivies d'aucune panne dans la semaine : compter près de {fr(k['false_days_week'], 0)} jours d'alerte "
+        "« pour rien » par semaine sur tout le parc.\n"
+        f"> - ⚠️ **Pas d'alerte ne veut pas dire pas de risque.** {k['stops'] - k['found']} pannes sur {k['stops']} "
+        f"n'ont pas été annoncées (elles tombaient juste après la fin des données : {missed} jours "
+        "d'observation seulement).\n"
+        "> - ⛔ **Jamais de décision automatique.** Ne pas arrêter une machine, commander une pièce ou juger une "
+        "équipe sur la seule base de ce score : une personne de la maintenance décide.\n"
+        f"> - ⚠️ **Se méfier davantage si quelque chose change** (machines, capteurs, organisation) : le modèle "
+        f"n'a vu que {k['machines']} machines d'un seul parc, du {k['start']} au {k['end']}.")
+    return {"model_summary": details(f)["model_summary"] + "\n\n" + box}
+
+
+def uses(f: dict) -> dict:
+    """Les trois usages de la consigne : direct, en aval, hors périmètre (étape 3)."""
+    k, c = _trust(f), f["card"]
+    return {
+        "direct_use": (
+            "**Liste quotidienne des machines à surveiller.** Chaque nuit à 00:00 UTC, à partir des données "
+            "jusqu'à la veille, le modèle donne un score par machine ; les machines au-dessus du seuil "
+            f"({fr(c['decision_threshold'], 4)}) forment une liste d'inspections à prioriser.\n\n"
+            "- **Utilisateurs prévus** : responsable et techniciens de maintenance, pour **planifier** des contrôles "
+            "(visite, mesure, graissage) ; ils restent seuls juges de l'action.\n"
+            "- **Entrées** : les colonnes `input_columns` du Gold canonique `gold-v1`, lignes `usable` uniquement "
+            "(une ligne par machine et par jour).\n"
+            "- **Sortie** : un score entre 0 et 1, **non calibré**, et une alerte oui / non. Le score sert à "
+            "**classer** les machines, pas à lire une probabilité de panne."),
+        "downstream_use": (
+            "- **Tableau de bord de maintenance (GMAO)** : afficher la liste du jour à côté de l'historique de la "
+            "machine (incidents, dernières interventions), pour que la personne qui décide voie pourquoi elle est "
+            "signalée.\n"
+            "- **Point de comparaison** : `model-v2` est la référence que tout futur modèle doit battre, avec le même "
+            "découpage et les mêmes métriques. Piste retenue après l'analyse SHAP de B7 : un **gold-v2** avec des "
+            "variables relatives à chaque machine (écart à sa propre normale) et à la saison.\n"
+            "- Toute intégration en aval garde les règles d'usage de cette fiche (seuil, contrôle humain, hors "
+            "périmètre)."),
+        "out_of_scope_use": (
+            "- **Toute décision automatique** : arrêt ou redémarrage de machine, commande de pièces, report d'une "
+            "maintenance planifiée, sans validation humaine.\n"
+            "- **Lire le score comme une probabilité de panne** : il n'est pas calibré (les arrêts pèsent "
+            f"{fr(c['pipeline']['class_weight']['1'], 1)} fois plus à l'apprentissage). « 0,40 » ne veut pas dire "
+            "« 40 % de risque ».\n"
+            "- **Garantir l'absence de panne** : une machine sans alerte peut tomber en panne "
+            f"({k['stops'] - k['found']} pannes sur {k['stops']} manquées au test).\n"
+            "- **Évaluer des personnes** (opérateurs, équipes, prestataires) : le modèle ne mesure ni le travail ni "
+            "la responsabilité de quiconque, et n'a pas été conçu pour cela.\n"
+            f"- **Autres usines, autres machines, autre horizon** : le modèle ne connaît que {k['machines']} machines "
+            f"d'un seul parc et l'horizon de 7 jours ; il faut le réévaluer avant tout autre usage.\n"
+            "- **Données d'entrée d'une autre version du Gold** (gold-v2 ou suivant) : les colonnes et leur "
+            "préparation doivent être exactement celles de `gold-v1`.\n"
+            "- **Sécurité des personnes** : ce n'est pas un dispositif de sécurité ; il ne remplace aucune alarme "
+            "ni aucune consigne."),
+    }
+
+
+def risks(f: dict) -> dict:
+    """Biais, risques et limites, puis recommandations (étape 3)."""
+    k, c = _trust(f), f["card"]
+    t, v = c["metrics"]["test"], c["metrics"]["valid"]
+    fa = sorted((v["fausses alertes par semaine (parc)"], t["fausses alertes par semaine (parc)"]))
+    lim = c["limits"]
+    gain = next(x for x in lim if x.startswith("gain sur model-v1"))
+    peak = next(x for x in lim if x.startswith("réglage retenu"))
+    incidents = _shap_share(f, ["incidents"])
+    quality = _shap_share(f, ["qualité Silver"])
+    machine = _shap_share(f, [x for x in f["shap"]["famille"].unique() if x.startswith("machine")])
+    top5 = float(f["shap"]["part cumulée"].iloc[4])
+    missed = " et ".join(str(d) for d in k["missed_days"])
+    pct = lambda x: f"{round(100 * x)} %"                                                  # noqa: E731
+    return {
+        "bias_risks_limitations": (
+            "**Limites techniques**\n\n"
+            f"- **Signal faible.** PR-AUC test {fr(t['PR-AUC'])} (IC 90 % {fr(t['IC 90 % bas'])} – "
+            f"{fr(t['IC 90 % haut'])}) pour un hasard à {fr(t['plancher'])} : le modèle classe nettement mieux que le "
+            f"hasard (× {fr(t['PR-AUC'] / t['plancher'], 1)}), mais reste loin d'un détecteur fiable "
+            f"(validation : {fr(v['PR-AUC'])}).\n"
+            f"- **Très peu de pannes pour apprendre et pour juger.** {k['total_stops']} arrêts au total "
+            f"({' / '.join(str(int(f['splits'].loc[p, 'arrêts'])) for p in ('train', 'valid', 'test'))} en "
+            f"entraînement / validation / test), sur {k['machines_with_stop']} des {k['machines']} machines : tous "
+            f"les intervalles sont larges ; {gain}.\n"
+            f"- **Faux négatifs.** {k['stops'] - k['found']} pannes sur {k['stops']} manquées au test ; rappel "
+            f"{pct(t['rappel'])} des jours à risque. Les 2 pannes manquées tombaient juste après la fin des données "
+            f"({missed} jours observés au lieu de 7) : le test ne dit donc pas si elles auraient été vues à temps.\n"
+            f"- **Fausses alertes.** Précision {pct(t['précision'])} : {fr(t['fausses alertes par semaine (parc)'], 1)} "
+            f"jours d'alerte à tort par semaine pour le parc, regroupés en {fr(t['épisodes par semaine (parc)'], 1)} "
+            "épisodes : risque de **lassitude** (on finit par ignorer les alertes).\n"
+            "- **Score non calibré** : il classe, il ne mesure pas un risque.\n"
+            f"- **Réglage fragile** : {peak}.\n\n"
+            "**Ce que le modèle regarde (SHAP, B7)**\n\n"
+            f"- Impact **diffus** (les 5 premières variables font {pct(top5)}) : pas de variable unique à surveiller, "
+            "mais pas non plus de signal fort.\n"
+            f"- **Incidents déjà survenus** ({pct(incidents)} de l'impact) : une partie des alertes annonce une "
+            "machine *déjà* en difficulté, que l'équipe connaît peut-être.\n"
+            f"- **Qualité des données** ({pct(quality)} de l'impact, heures de mesure atypiques) : un capteur en "
+            "panne ou une donnée manquante peut déclencher ou masquer une alerte.\n\n"
+            "**Biais et risques socio-techniques**\n\n"
+            f"- **Périmètre étroit** : un seul parc, {k['machines']} machines, du {k['start']} au {k['end']} (moins "
+            "d'un an : une saison n'est vue qu'une fois). Toute dérive (nouvelles machines, capteurs remplacés, "
+            "organisation de la maintenance modifiée) peut dégrader le modèle sans bruit.\n"
+            f"- **Attention inégale entre machines** : la machine n'est pas une entrée, mais son modèle, sa ligne, "
+            f"son âge et sa capacité le sont ({pct(machine)} de l'impact). Les familles de machines qui ont souvent "
+            "eu des pannes dans le passé peuvent être plus signalées, et les autres moins surveillées.\n"
+            "- **Excès de confiance** : un score affiché peut sembler plus sûr qu'il ne l'est ; le risque principal "
+            "est de **relâcher la maintenance préventive** des machines sans alerte.\n"
+            "- **Personnes** : aucune donnée personnelle en entrée ; le risque est un détournement du score pour "
+            "juger des équipes (hors périmètre).\n"
+            "- **Fichier du modèle** : `joblib` repose sur pickle ; charger un fichier modifié peut exécuter du code."),
+        "bias_recommendations": (
+            "- **Garder un humain dans la boucle** : chaque alerte est une *proposition d'inspection*, validée par la "
+            "maintenance. Le plan de maintenance préventive reste en place pour **toutes** les machines.\n"
+            "- **Montrer le contexte avec le score** : derniers incidents, qualité des mesures, interventions "
+            "récentes, pour repérer les alertes « déjà connues » ou dues à un capteur.\n"
+            "- **Suivre le modèle chaque mois** : pannes annoncées et manquées, fausses alertes par semaine. "
+            f"Réévaluer si les fausses alertes sortent nettement de la plage mesurée ({fr(fa[0], 1)} à "
+            f"{fr(fa[1], 1)} jours par semaine pour le parc) ou si une panne observable plusieurs jours n'a pas été "
+            "annoncée.\n"
+            "- **Réévaluer à chaque nouvelle version du Gold**, à chaque changement de parc ou de capteurs, et avant "
+            "tout usage hors du parc d'origine.\n"
+            "- **Ne pas changer le seuil sur un coup d'œil** : le seuil se règle sur une période de validation, "
+            "jamais sur les pannes qu'on vient de vivre.\n"
+            "- **Ne charger que le fichier versionné** (`git switch --detach model-v2` + `dvc checkout`, empreinte "
+            "md5 vérifiée par DVC).\n"
+            "- **Améliorer les données avant le modèle** : plus d'historique de pannes, et le gold-v2 prévu "
+            "(variables relatives à chaque machine et à la saison)."),
+    }
+
+
 def card_data(f: dict):
     from huggingface_hub import ModelCardData
     return ModelCardData(
@@ -267,7 +435,7 @@ def card_data(f: dict):
 def fields(f: dict) -> dict:
     """Tous les champs connus du template. Ceux qui manquent gardent la valeur par défaut du template."""
     out = {}
-    for part in (details, get_started, training, technical, references):
+    for part in (details, summary_box, uses, risks, get_started, training, technical, references):
         out.update(part(f))
     return out
 

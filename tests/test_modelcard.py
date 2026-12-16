@@ -115,6 +115,24 @@ def test_modelcard_optuna_conforme_a_la_base():
     assert start[:19] == mc.OPTUNA_STUDY["début"] and end[:19] == mc.OPTUNA_STUDY["fin"]
 
 
+@needs_data
+def test_modelcard_usages_limites_et_encadre(facts, card_text):
+    """B8-2 : trois usages, limites et recommandations remplis ; encadré en tête ; chiffres cohérents."""
+    missing = mc.missing_sections(card_text)
+    for section in ("Direct Use", "Downstream Use [optional]", "Out-of-Scope Use",
+                    "Bias, Risks, and Limitations", "Recommendations"):
+        assert section not in missing
+    head = card_text.split("## Model Details")[0]
+    assert "Quand faire confiance / quand se méfier" in head
+    assert head.count("\n> - ") == 5, "encadré de 5 lignes (B8-Q9)"
+    t = facts["card"]["metrics"]["test"]
+    events = facts["events"]["test"]
+    assert int(events["détecté"].sum()) == int(t["arrêts détectés"]) and len(events) == int(t["arrêts"])
+    assert f"{int(t['arrêts détectés'])} des {int(t['arrêts'])} pannes" in head
+    assert sorted(events.loc[~events["détecté"], "jours observés avant"]) == [1, 2]
+    assert "décision automatique" in card_text.split("### Out-of-Scope Use")[1].split("## Bias")[0]
+
+
 def test_missing_sections_repere_les_champs_vides():
     text = "## Uses\n### Direct Use\n[More Information Needed]\n- **Hours used:** [More Information Needed]\n" \
            "### Recommendations\nUsers ... More information needed for further recommendations.\n"
