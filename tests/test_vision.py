@@ -10,7 +10,7 @@ import pandas as pd
 import pytest
 
 from indusense import config
-from indusense.vision import anomaly, augment, dataset, model, train
+from indusense.vision import anomaly, augment, dataset, model, patchcore, train
 
 SCRIPT = config.PROJECT_ROOT / "scripts" / "run_vision_pipeline.py"
 
@@ -573,3 +573,37 @@ def test_figures_heatmaps_et_confusion(tmp_path):
     m = anomaly.confusion(np.array([0.1, 0.9]), np.array([0, 1]), 0.5)
     f2 = figures.save(figures.confusion_figure(m), "c.png", tmp_path)
     assert f1.stat().st_size > 0 and f2.stat().st_size > 0
+
+
+# ------------------------------------------------------------------ PatchCore : réseau pré-entraîné (B6-11)
+
+def test_poids_du_reseau_verifies(tmp_path):
+    """Fichier absent → message qui dit quoi faire ; fichier modifié → refusé (empreinte SHA-256)."""
+    with pytest.raises(FileNotFoundError, match="dvc pull"):
+        patchcore.check_backbone(backbones_dir=tmp_path)
+    patchcore.backbone_file(backbones_dir=tmp_path).write_bytes(b"faux poids")
+    with pytest.raises(ValueError, match="SHA-256"):
+        patchcore.backbone(backbones_dir=tmp_path)
+
+
+def test_reseau_pre_entraine_charge_sans_reseau(monkeypatch):
+    """B6-Q28 : après le téléchargement unique, le réseau se charge depuis models/backbones/ sans aucune sortie
+    réseau ; il est figé et donne les grilles de patchs attendues (28 × 28 et 14 × 14 pour une image 224)."""
+    torch = pytest.importorskip("torch")
+    if not patchcore.backbone_file().exists():
+        pytest.skip("poids absents : dvc pull models/backbones")
+    import socket
+
+    def interdit(*a, **k):
+        raise AssertionError("sortie réseau interdite")
+    monkeypatch.setattr(socket.socket, "connect", interdit)
+    monkeypatch.setattr(socket, "create_connection", interdit)
+    net = patchcore.backbone()
+    assert sum(p.numel() for p in net.parameters()) == patchcore.BACKBONES["wide_resnet50_2"]["paramètres"]
+    assert not net.training and not any(p.requires_grad for p in net.parameters())
+    shapes = {}
+    for name in patchcore.LAYERS:
+        getattr(net, name).register_forward_hook(lambda m, i, o, name=name: shapes.__setitem__(name, tuple(o.shape)))
+    with torch.no_grad():
+        net(torch.zeros(1, 3, 224, 224))
+    assert shapes == {"layer2": (1, 512, 28, 28), "layer3": (1, 1024, 14, 14)}

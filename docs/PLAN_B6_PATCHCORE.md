@@ -70,7 +70,7 @@ qui ne ressemble à aucun patch sain est suspect, même si un réseau saurait le
 
 ## 4. Phases
 
-### Phase B6-11 — Cadrage et environnement
+### Phase B6-11 — Cadrage et environnement — ✅ 16/12
 - Branche (Q27), formulaire reporté.
 - **Vérifier sans rien installer** qu'une version de `torchvision` compatible avec torch 2.15.0 existe pour
   Python 3.15 sous Windows. Si non : arrêter et revenir vers vous avec les options (Q28).
@@ -78,6 +78,23 @@ qui ne ressemble à aucun patch sain est suspect, même si un réseau saurait le
 - Télécharger les poids **une fois**, dans `models/backbones/` (hors Git), et noter leur md5. Le chargement passe
   ensuite par ce fichier, jamais par Internet (`TORCH_HOME` dans le projet, test « aucune sortie réseau »).
 - Versionner les poids avec DVC (Q37) pour pouvoir tout refaire hors ligne.
+
+**Résultats (16/12)**
+- Branche `feature/b6-patchcore` créée depuis `feature/b6-auto-encodeur` ; plan et formulaire commités (`92dd351`).
+- **Vérification avant installation** (index PyPI) : `torchvision` **0.29.2** a une roue Windows `py3-none`,
+  valable pour toute version de Python 3 dont 3.15 ; publiée le même jour que torch 2.15.0 (28/10/2026) ; exige
+  `torch>=2.14.0`. Garde-fou de Q28 non déclenché.
+- `uv add --group dl torchvision==0.29.2` : verrou comparé paquet par paquet, **1 ajout (torchvision), 0 retrait,
+  0 changement**.
+- Poids WideResNet-50-2 (`IMAGENET1K_V1`) téléchargés **une fois** depuis l'adresse officielle donnée par
+  torchvision : 138 223 492 octets (131,8 Mo), SHA-256 `95faca4d…` vérifiée, en 3 s. Rangés dans
+  `models/backbones/`, versionnés avec DVC (`models/backbones.dvc`) et poussés dans la réserve locale.
+- `vision/patchcore.py` (début) : `backbone()` construit l'architecture **sans poids** puis charge le fichier
+  local (`weights_only=True`), après contrôle de l'empreinte ; réseau figé. `download_backbone()` est la seule
+  fonction qui touche au réseau.
+- Contrôle **avec le réseau bloqué** : 68 883 240 paramètres (nombre officiel), couches `layer2` 512 × 28 × 28 et
+  `layer3` 1 024 × 14 × 14 pour une image 224 ; chargement en 11 s.
+- 2 tests ajoutés (empreinte vérifiée, chargement sans réseau) ; **107 passed**.
 
 ### Phase B6-12 — PatchCore : caractéristiques, banque, coreset
 - Nouveau module `vision/patchcore.py` :

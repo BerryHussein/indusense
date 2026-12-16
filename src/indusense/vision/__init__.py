@@ -12,6 +12,7 @@ n'existe pas pour Python 3.15 (décisions B6-Q3 et B6-Q14).
 | `train.py` | entraînement + MLflow + CodeCarbon, sauvegarde | codé (B6-7) ; MLflow et CodeCarbon réutilisent `maintenance` |
 | `anomaly.py` | carte d'erreur (MSE, SSIM), score, seuil, AUROC image / pixel, bootstrap, confusion | codé (B7-7, B6-8, B6-9) |
 | `synthetic.py` | faux défauts sur les saines de validation (choix sans le test) | codé (B6-8) |
+| `patchcore.py` | PatchCore : réseau pré-entraîné figé (chargé hors ligne), banque, coreset, score | réseau codé (B6-11) |
 
 """
 
