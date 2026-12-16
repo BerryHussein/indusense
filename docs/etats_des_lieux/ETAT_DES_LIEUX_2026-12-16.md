@@ -3,7 +3,8 @@
 _Projet indusense — point arrêté le 16/12/2026. Travaux du jour :_
 - _B6 « pour aller plus loin » : PatchCore contre l'auto-encodeur (consigne `b6_deep_learning_auto_encodeur.md`,
   section « Pour aller plus loin ») ;_
-- _rangement du dossier `docs/` par TP._
+- _rangement du dossier `docs/` par TP ;_
+- _B8 : model card de `model-v2` au format Hugging Face (consigne `b8_modelcard.md`)._
 
 ## En bref
 
@@ -13,9 +14,16 @@ _Projet indusense — point arrêté le 16/12/2026. Travaux du jour :_
 - **Prix à payer** : un téléchargement unique (`torchvision` et les poids d'un réseau ImageNet), autorisé
   explicitement (Q28), et 195 Mo à déployer au lieu de 0,75 Mo.
 - **`docs/` est rangé par TP** : 5 dossiers au lieu de 47 fichiers à plat, avec un index `docs/README.md`.
-- **Tests** : **112 OK** (`uv run pytest -q`), contre 105 le 15/12.
-- **Notebook** `IA_B6_PatchCore.ipynb` : 26 cellules, exécuté sans erreur.
-- **Git** : toutes les branches sont à jour sur GitHub ; tag `model-patchcore-v1` poussé.
+- **B8 est fait, commité et poussé** : la model card de `model-v2` suit le template officiel Hugging Face. Elle
+  s'ouvre sur un encadré « Quand faire confiance / quand se méfier » et elle est **générée par le code** à partir
+  des sources versionnées. La **décision SHAP de B7 est confirmée** : `model-v2` reste la référence, gold-v2 est une
+  piste.
+- **Tests** : **125 OK** (`uv run pytest -q`), contre 105 le 15/12 (112 après PatchCore, 13 tests de model card
+  ensuite).
+- **Notebooks** : `IA_B6_PatchCore.ipynb` (26 cellules) et `IA_B8_ModelCard.ipynb` (22 cellules), exécutés sans
+  erreur.
+- **Git** : toutes les branches sont à jour sur GitHub ; tag `model-patchcore-v1` poussé ; nouvelle branche
+  `feature/b8-modelcard` poussée.
 
 | Phase | Contenu | Commit |
 |---|---|---|
@@ -25,6 +33,12 @@ _Projet indusense — point arrêté le 16/12/2026. Travaux du jour :_
 | B6-13 | Seuil sur la validation, lecture unique du test, comparaison avec l'auto-encodeur | `12561cc` |
 | B6-14 | Pipeline `--method patchcore`, DVC `model-patchcore-v1`, synthèse, README | `8281713` |
 | Rangement | `docs/` par TP, liens et chemins mis à jour | `0fe2d1d` |
+| B8 plan, formulaire | Plan d'action, 10 questions (B8-Q1 à Q10), toutes les recommandations + notebook + oral | `5d4f09e` |
+| B8-0 | Collecte : chaque fait de la fiche et sa source ; `model-v2` relu ; décision SHAP confirmée | `0256178` |
+| B8-1 | `modelcard.py` + `build_model_card.py` : template HF local, sections factuelles | `4559d7c` |
+| B8-2 | Usages, biais, risques, limites, recommandations, encadré de confiance | `4b76402` |
+| B8-3 | Évaluation par arrêt, examen SHAP, impact CO₂ (mesuré + estimé), `model-index` | `042e153` |
+| B8-4 | Notebook `IA_B8_ModelCard.ipynb`, support pour l'oral, liens | `49591bd` |
 
 Toutes les phases sont terminées (✅).
 
@@ -123,6 +137,8 @@ Seuil fixé à **1,712** sur les 44 saines de validation, **avant** de regarder 
 | `b6_deep_learning/` | 10 (données, auto-encodeur, PatchCore) |
 | `etats_des_lieux/` | 4 (avec celui-ci) |
 
+Un sixième dossier, `b8_modelcard/`, a été créé ensuite pour B8 (section 7).
+
 - `MODEL_VERSIONS.md` reste à la racine (registre commun, le code y écrit les fiches). Index :
   [docs/README.md](../README.md).
 - Liens et mentions mis à jour dans 70 fichiers : documents, code, notebooks, README, skills, journal. Les rapports
@@ -131,7 +147,46 @@ Seuil fixé à **1,712** sur les 44 saines de validation, **avant** de regarder 
 - Vérifié : aucun lien cassé par le déplacement ; 112 tests OK.
 - Le rangement n'existe que sur `feature/b6-patchcore` ; les branches plus anciennes gardent `docs/` à plat.
 
-## 7. Où se trouvent les résultats
+## 7. B8 — Model card de `model-v2`
+
+**Le besoin** : une fiche de référence du modèle validé, lisible par le client comme par un auditeur, au format du
+template officiel Hugging Face.
+
+**Choix (formulaire B8-Q1 à Q10, toutes les recommandations retenues)** :
+- documenter `model-v2` seul (la logistique produite le 09/12 par l'optimisation Optuna, confirmée en B7) ;
+- ranger la fiche dans `docs/b8_modelcard/`. Si on l'ajoutait dans `models/logreg_v2/`, l'empreinte DVC du tag
+  `model-v2` changerait ;
+- licence `other` (données de formation, licence non précisée) ;
+- auteur « équipe projet indusense » ; contact « issues du dépôt GitHub », **sans URL ni e-mail** ;
+- titres du template en anglais, contenu en français ;
+- CO₂ de l'étude Optuna du 09/12 : **estimation étiquetée**, car il n'avait pas été mesuré.
+
+**La fiche** [MODEL_CARD_MODEL_V2.md](../b8_modelcard/MODEL_CARD_MODEL_V2.md) :
+
+| Section | Contenu |
+|---|---|
+| Encadré de tête | 3 pannes sur 5 annoncées, environ 4 jours avant ; environ 9 alertes sur 10 sans panne ; 2 pannes manquées (1 et 2 jours d'observation seulement) ; jamais de décision automatique ; méfiance si quelque chose change |
+| Uses | direct : liste quotidienne des machines à inspecter ; en aval : tableau de bord GMAO, référence pour gold-v2 ; 7 usages hors périmètre |
+| Bias, Risks, Limitations | signal faible (PR-AUC 0,072 contre 0,015 pour le hasard), 24 arrêts, faux négatifs, fausses alertes, SHAP (incidents 10 %, qualité des données 11 %), risques socio-techniques ; 7 recommandations |
+| Evaluation | test lu une fois ; résultats **par arrêt** (pas par machine : 5 arrêts sur 15 machines) ; seuil 0,1950 (F2 sur la validation) ; comparaison avec XGBoost (non départagés) |
+| Environmental Impact | environ 0,19 gCO₂eq au total : **0,0033 g mesurés** (CodeCarbon, B7) + **environ 0,19 g estimés** pour l'étude du 09/12 (29 W × 563 s, ordre de grandeur) |
+
+- **Générée par le code** (`src/indusense/modelcard.py`, `scripts/build_model_card.py --check`) : aucun chiffre
+  recopié à la main ; la fiche se régénère à l'identique, réseau coupé.
+- **Vérifié** :
+  - l'exemple de code de la fiche redonne exactement les scores du modèle ;
+  - les chiffres de la fiche sont égaux à ceux de la fiche technique du modèle ;
+  - aucun e-mail ni nom de compte ;
+  - seuls Funded by, Paper et Demo restent vides, par décision.
+- **Autres livrables** :
+  - fiche de collecte [COLLECTE_B8.md](../b8_modelcard/COLLECTE_B8.md) ;
+  - notebook `IA_B8_ModelCard.ipynb` ;
+  - support pour l'oral [SUPPORT_ORAL_B8.md](../b8_modelcard/SUPPORT_ORAL_B8.md) ;
+  - liens dans `MODEL_VERSIONS.md`, le README et l'index de `docs/`.
+- **Écarts relevés, sans rien modifier** : la fiche technique `card.json` de `model-v2` (sous DVC, dans le tag)
+  cite des chemins `docs/` d'avant le rangement ; la model card donne les chemins actuels.
+
+## 8. Où se trouvent les résultats
 
 | Emplacement | Contenu | Dans Git ? |
 |---|---|---|
@@ -143,26 +198,33 @@ Seuil fixé à **1,712** sur les 44 saines de validation, **avant** de regarder 
 | `reports/vision/evaluation/` | tableaux du test et de la comparaison | oui |
 | `reports/vision/figures/b6_pc_*.png` | 6 figures | oui |
 | `reports/vision/pipeline/metal_nut/patchcore-wrn50-10pc/` | sorties du pipeline | oui |
+| `src/indusense/modelcard.py`, `scripts/build_model_card.py` | génération de la model card | oui |
+| `docs/b8_modelcard/` | plan, formulaire, collecte, model card, support pour l'oral | oui |
+| `IA_B8_ModelCard.ipynb` | les 4 étapes de la consigne B8 | oui (sans sorties) |
 
-## 8. État de Git
+## 9. État de Git
 
 | Branche | Créée depuis | Sur GitHub |
 |---|---|---|
-| `feature/b6-patchcore` | `feature/b6-auto-encodeur` | **à jour** |
+| `feature/b8-modelcard` | `feature/b6-patchcore` | **à jour** (nouvelle) |
+| `feature/b6-patchcore` | `feature/b6-auto-encodeur` | à jour (`8fc4845`) |
 | `feature/b6-auto-encodeur` | `feature/b6-vision-donnees` | à jour (`5ed66bb`) |
 | `feature/b6-vision-donnees` | `feature/b7-optimisation-explicabilite` | à jour (`a62af51`) |
 
-- Lien pour le formateur : https://github.com/BerryHussein/indusense/tree/feature/b6-patchcore
+- Liens pour le formateur : https://github.com/BerryHussein/indusense/tree/feature/b6-patchcore (PatchCore) et
+  https://github.com/BerryHussein/indusense/tree/feature/b8-modelcard (B8).
 - Tags : `gold-v1`, `model-v1`, `model-v2`, `mvtec-metal-nut-v1`, `model-ae-v1` et **`model-patchcore-v1`**
   (nouveau, poussé).
 - Aucune PR ouverte : elles attendent la validation du formateur.
 
-## 9. Reste à faire
+## 10. Reste à faire
 
-1. Après validation du formateur : ouvrir les PR de B6 (données, auto-encodeur, PatchCore), de B7 et des branches
-   précédentes.
+1. Après validation du formateur : ouvrir les PR de B8, de B6 (données, auto-encodeur, PatchCore), de B7 et des
+   branches précédentes.
 2. Si PatchCore devait servir pour de vrai : mesurer les fausses alertes sur beaucoup plus de pièces saines, et
    vérifier les défauts les plus discrets.
-3. Toujours en attente du 14/12 :
-   - confirmer la décision SHAP (garder `model-v2`, puis gold-v2) ;
-   - B8 : note d'arbitrage et model card.
+3. ~~Confirmer la décision SHAP~~ : **fait** le 16/12 (B8-Q2).
+4. ~~B8 : model card~~ : **faite**. La **note d'arbitrage** citée en B7 n'est pas demandée par la consigne B8 ; à
+   faire si le formateur la demande.
+5. Piste ouverte par la model card : gold-v2 (variables relatives à chaque machine et à la saison), puis un nouveau
+   modèle à comparer à `model-v2`.
