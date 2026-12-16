@@ -1,6 +1,6 @@
 # Contexte du projet indusense
 
-_Dernière mise à jour : 2026-12-15_
+_Dernière mise à jour : 2026-12-16_
 
 ## Objectif
 
@@ -146,6 +146,13 @@ référentiel machines/maintenance).
   - B6-10 fait : `scripts/run_vision_pipeline.py` de bout en bout et idempotent (même md5 de poids que l'étude),
     MLflow `indusense-vision-pipeline` ; `models/ae_v1` en DVC, fiche « NON utilisable », tag local `model-ae-v1` ;
     synthèse `docs/B6_AUTOENCODEUR.md`, README ; 105 tests. Branche et tag poussés le 15/12.
+  - État des lieux de fin de journée `docs/ETAT_DES_LIEUX_2026-12-15.md` (parties 1 et 2), poussé (`aa3b0e7`).
+
+- **B6 PatchCore en préparation** (16/12, « pour aller plus loin » de la consigne) : plan `docs/PLAN_B6_PATCHCORE.md`,
+  formulaire `docs/FORMULAIRE_B6_PATCHCORE.md` (Q27–Q38, toutes les recommandations). Branche prévue
+  `feature/b6-patchcore` ; **exception à la règle « aucun modèle téléchargé »** : `torchvision` et les poids de
+  WideResNet-50-2, une fois, versionnés avec DVC, puis hors ligne. Implémentation dans le projet (pas d'anomalib),
+  réglages de l'article figés, test lu une fois, tag `model-patchcore-v1`. Phases B6-11 à B6-14.
 
 ## Règles et décisions en vigueur
 
@@ -231,4 +238,5 @@ référentiel machines/maintenance).
 - [2026-12-08](2026-12-08.md) — rapport des métriques d'évaluation ; ML B5 phases 1 à 7 (préparation, déséquilibre, logistique, réglage sans machine, seuil F2, test, modèle `model-v1` versionné par DVC).
 - [2026-12-09](2026-12-09.md) — comparaison de modèles : plan, formulaire (C1–C7), branche `feature/ml-comparaison`, phases C0 à C5 (forêt aléatoire et gradient boosting contre `model-v1`, rapport `docs/COMPARAISON_ML.md`, `model-v1` gardé) ; optimisation des hyperparamètres : plan, formulaire (O1–O11), branche `feature/ml-optimisation`, phases O0 à O6 (Optuna, validation croisée temporelle, `model-v2`, MLflow, synthèse `docs/OPTIMISATION_ML.md`).
 - [2026-12-14](2026-12-14.md) — B7 : plan, formulaire (Q1–Q16), branche `feature/b7-optimisation-explicabilite`, phase B7-0 (xgboost, shap, codecarbon hors ligne, essai à blanc réseau bloqué), B7-1 à B7-4 (baseline XGBoost, Optuna, CodeCarbon, SHAP), B7-5 (refactor `maintenance/`, 60 tests), B7-6 (pipeline ML en une commande), B7-7 (squelette DL), B7-8 (synthèse : `model-v2` recommandé, test lu une fois).
-- [2026-12-15](2026-12-15.md) — B6 partie 1 : plan, formulaire (Q1–Q12), branche `feature/b6-vision-donnees`, phase B6-0 (groupe `dl`, albumentations 1.4.18, sorties réseau cachées coupées), B6-1 (téléchargement `metal_nut`, manifeste, DVC), B6-2 (chargement, split, géométrie des pièces), B6-3 (augmentation, rotation 0–360°), B6-4 (synthèse `docs/B6_DONNEES.md`, README) ; B6 partie 2 : plan, formulaire (Q13–Q26), branche `feature/b6-auto-encodeur`, B6-5 (torch CPU, reproductibilité), B6-6 (auto-encodeur, summary, SSIM), B6-7 (entraînement 2 × 2, 200 époques), B6-8 (faux défauts, choix A-SSIM / carte MSE avant le test), B6-9 (test : AUROC 0,30, analyse critique), B6-10 (pipeline DL idempotent, DVC `model-ae-v1`, synthèse `docs/B6_AUTOENCODEUR.md`).
+- [2026-12-15](2026-12-15.md) — B6 partie 1 : plan, formulaire (Q1–Q12), branche `feature/b6-vision-donnees`, phase B6-0 (groupe `dl`, albumentations 1.4.18, sorties réseau cachées coupées), B6-1 (téléchargement `metal_nut`, manifeste, DVC), B6-2 (chargement, split, géométrie des pièces), B6-3 (augmentation, rotation 0–360°), B6-4 (synthèse `docs/B6_DONNEES.md`, README) ; B6 partie 2 : plan, formulaire (Q13–Q26), branche `feature/b6-auto-encodeur`, B6-5 (torch CPU, reproductibilité), B6-6 (auto-encodeur, summary, SSIM), B6-7 (entraînement 2 × 2, 200 époques), B6-8 (faux défauts, choix A-SSIM / carte MSE avant le test), B6-9 (test : AUROC 0,30, analyse critique), B6-10 (pipeline DL idempotent, DVC `model-ae-v1`, synthèse `docs/B6_AUTOENCODEUR.md`), push de la branche et du tag `model-ae-v1`, état des lieux de fin de journée.
+- [2026-12-16](2026-12-16.md) — B6 PatchCore : plan, formulaire (Q27–Q38) et report des réponses (téléchargement de torchvision et de WideResNet-50-2 autorisé).
